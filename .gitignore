@@ -1,0 +1,12 @@
+node_modules
+dist
+.env
+.env.local
+*.log
+.env.test.local
+
+.vercel
+
+# App iPhone : projet Xcode généré par la compilation (GitHub Actions)
+ios/
+*.ipa

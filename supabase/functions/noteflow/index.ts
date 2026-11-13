@@ -1,0 +1,130 @@
+// Connecteur NoteFlow : NoteFlow (emploi du temps Pronote + routine) envoie les 14 prochains jours avec le jeton
+// personnel du joueur (en-tête x-noteflow-token). La fonction :
+// 1. remplace les créneaux datés « NoteFlow » (cours, trajets, repas, rappels) : le programme les préfère au
+//    créneau « Cours » de la semaine type ce jour-là ;
+// 2. prof absent (cours annulé) : avance la prochaine séance juste après le retour à la maison ce jour-là ;
+// 3. renvoie les séances à venir, que NoteFlow affiche en rappels (lien vers la séance, mode focus).
+// Elle garde aussi la clé du focus NoteFlow : une séance terminée arrête le focus qu'elle lançait (déclencheur
+// « noteflow_session_done » de la base, migration 20261103090000).
+import "jsr:@supabase/functions-js/edge-runtime.d.ts";
+import { createClient } from "npm:@supabase/supabase-js@2.46.1";
+
+const cors = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "content-type, x-noteflow-token",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+};
+const SITE = "https://prepa-basket.vercel.app";
+const UUID = /^[0-9a-f-]{36}$/i;
+const DATE = /^\d{4}-\d{2}-\d{2}$/;
+const LABEL = "NoteFlow";
+const SESSION_TYPES = ["workout", "basket", "test", "match"];
+const FOCUS_KEY = /^[\w-]{20,64}$/;
+// Séances lourdes pour les jambes (mêmes modèles que l'app) : jamais avancées un jour de club ou de match, ni la veille d'un match
+const HEAVY = new Set(["detente", "muscle", "vitesse", "explosivite", "force", "appuis", "endurance"]);
+const isHeavy = (e: { type: string; payload?: Record<string, unknown> | null }) =>
+  e.type === "test" || (e.type === "workout" && (!!e.payload?.heavy || HEAVY.has(String(e.payload?.template ?? ""))));
+const addDay = (d: string, n: number) => new Date(Date.parse(d + "T12:00:00Z") + n * 864e5).toISOString().slice(0, 10);
+const weekdayOf = (d: string) => (new Date(d + "T12:00:00Z").getUTCDay() + 6) % 7; // lundi = 0
+
+type Span = { start: number; end: number; label?: string; canceled?: boolean };
+type Day = { date: string; lessons?: Span[]; busy?: Span[]; freeFrom?: number | null };
+
+const json = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), { status, headers: { ...cors, "Content-Type": "application/json" } });
+const minutes = (v: unknown) => (typeof v === "number" && v >= 0 && v <= 1440 ? Math.round(v) : null);
+const clean = (s: unknown) => (typeof s === "string" ? s.slice(0, 60) : "");
+const parisToday = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Paris" }).format(new Date());
+const parisMinutes = () => {
+  const [h, m] = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Paris", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(new Date()).split(":");
+  return Number(h) * 60 + Number(m);
+};
+
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
+  if (req.method !== "POST") return json({ error: "POST attendu" }, 405);
+  const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+  const body = await req.json().catch(() => ({}));
+  const token = req.headers.get("x-noteflow-token") ?? "";
+  if (!UUID.test(token)) return json({ error: "Jeton invalide" }, 401);
+  const { data: p } = await db.from("profiles").select("id, latest_min, session_minutes, noteflow_focus_key").eq("noteflow_token", token).maybeSingle();
+  if (!p) return json({ error: "Compte Prépa Basket introuvable pour ce jeton" }, 403);
+
+  const today = parisToday();
+  const days: Day[] = (Array.isArray(body.days) ? body.days : []).filter((d: Day) => DATE.test(d?.date) && d.date >= today).slice(0, 21);
+
+  // 1. Créneaux datés NoteFlow : on remplace ceux des jours reçus
+  if (days.length) {
+    const dates = days.map((d) => d.date);
+    const del = await db.from("schedule_slots").delete().eq("user_id", p.id).like("label", `${LABEL}%`).in("on_date", dates);
+    if (del.error) return json({ error: del.error.message }, 500);
+    const rows = days.flatMap((d) => [
+      ...(d.lessons ?? []).filter((l) => !l.canceled).map((l) => ({ kind: "class", label: `${LABEL} · ${clean(l.label) || "Cours"}`, start: minutes(l.start), end: minutes(l.end), date: d.date })),
+      ...(d.busy ?? []).map((b) => ({ kind: "blocked", label: `${LABEL} · ${clean(b.label) || "Occupé"}`, start: minutes(b.start), end: minutes(b.end), date: d.date })),
+    ]).filter((r) => r.start != null && r.end != null && r.end > r.start)
+      .map((r) => ({ user_id: p.id, kind: r.kind, week: "*", weekday: null, on_date: r.date, start_min: r.start, end_min: r.end, label: r.label }));
+    if (rows.length) {
+      const ins = await db.from("schedule_slots").insert(rows.slice(0, 400));
+      if (ins.error) return json({ error: ins.error.message }, 500);
+    }
+  }
+
+  // 2. Prof absent : la prochaine séance (dans les 7 jours) est avancée juste après les cours ce jour-là
+  const moved: { date: string; start: number; title: string }[] = [];
+  const horizon = new Date(Date.now() + 9 * 86400000).toISOString().slice(0, 10);
+  const { data: upcoming } = await db.from("events").select("id, date, start_min, end_min, type, title, source, status, payload")
+    .eq("user_id", p.id).gte("date", today).lte("date", horizon).order("date").order("start_min");
+  const events = upcoming ?? [];
+  const { data: clubSlots } = await db.from("schedule_slots").select("weekday, on_date").eq("user_id", p.id).eq("kind", "club");
+  // Jour chargé : entraînement club (semaine type ou trajet « Basket » de NoteFlow), match ce jour-là ou le lendemain
+  const loaded = (d: Day) => (clubSlots ?? []).some((c) => c.on_date ? c.on_date === d.date : c.weekday === weekdayOf(d.date))
+    || (d.busy ?? []).some((b) => /basket|entra[iî]nement|club/i.test(b.label ?? ""))
+    || events.some((e) => e.type === "match" && (e.date === d.date || e.date === addDay(d.date, 1)));
+  for (const d of days) {
+    const free = minutes(d.freeFrom);
+    if (free == null || !(d.lessons ?? []).some((l) => l.canceled)) continue;
+    const start = Math.ceil(Math.max(free + 15, d.date === today ? parisMinutes() : 0) / 15) * 15;  // le temps de poser son sac, jamais dans le passé
+    // Déjà avancée ce jour-là : on ne la reprend que si l'élève est finalement libre plus tôt (trajet recalculé, autre absence)
+    // Séance déplacée à la main dans Prépa Basket (payload.pinned) : NoteFlow n'y touche plus
+    const already = events.find((e) => e.date === d.date && e.payload?.noteflow === "absence");
+    if (already && (already.payload?.pinned || already.status !== "planned" || already.start_min == null || start >= already.start_min)) continue;
+    const next = already ?? events.find((e) => e.type === "workout" && e.status === "planned" && e.source === "program" && e.date >= d.date && e.start_min != null
+      && !e.payload?.pinned && !(isHeavy(e) && loaded(d)));
+    if (!next) continue;
+    const length = (next.end_min ?? next.start_min + p.session_minutes) - next.start_min;
+    const end = start + length;
+    if (end > (p.latest_min ?? 21 * 60)) continue;
+    // Pas par-dessus un match, un entraînement club ou un autre créneau occupé ce jour-là
+    const others = events.filter((e) => e.date === d.date && e.id !== next.id && e.start_min != null && e.type !== "rest");
+    const clash = others.some((e) => e.start_min < end && (e.end_min ?? e.start_min + 90) > start)
+      || (d.busy ?? []).some((b) => b.start < end && b.end > start);
+    if (clash) continue;
+    const up = await db.from("events").update({
+      date: d.date, start_min: start, end_min: end, source: "manual",
+      payload: { ...next.payload, noteflow: "absence", note: "Prof absent : séance avancée juste après les cours (NoteFlow)" },
+    }).eq("id", next.id);
+    if (!up.error) {
+      Object.assign(next, { date: d.date, start_min: start, end_min: end, payload: { ...next.payload, noteflow: "absence" } });
+      moved.push({ date: d.date, start, title: next.title });
+    }
+  }
+
+  const focusKey = typeof body.focusKey === "string" && FOCUS_KEY.test(body.focusKey) ? body.focusKey : null;
+  await db.from("profiles").update({
+    noteflow_synced_at: new Date().toISOString(),
+    ...(focusKey && focusKey !== p.noteflow_focus_key ? { noteflow_focus_key: focusKey } : {}),
+  }).eq("id", p.id);
+
+  // 3. Séances à venir pour NoteFlow (rappels avec lien et mode focus)
+  const to = new Date(Date.now() + 21 * 86400000).toISOString().slice(0, 10);
+  const { data: sessions } = await db.from("events").select("id, date, start_min, end_min, type, title")
+    .eq("user_id", p.id).eq("status", "planned").in("type", SESSION_TYPES).gte("date", today).lte("date", to)
+    .not("start_min", "is", null).order("date").order("start_min").limit(60);
+  return json({
+    ok: true, moved,
+    sessions: (sessions ?? []).map((e) => ({
+      id: e.id, date: e.date, start: e.start_min, end: e.end_min ?? e.start_min + p.session_minutes, type: e.type, title: e.title,
+      url: `${SITE}/evenement/${e.id}`,
+    })),
+  });
+});
