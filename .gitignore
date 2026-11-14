@@ -10,3 +10,6 @@ dist
 # App iPhone : projet Xcode généré par la compilation (GitHub Actions)
 ios/
 *.ipa
+
+# Modèle Core ML téléchargé à la compilation
+native-ios/*.mlmodel
