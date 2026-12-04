@@ -51,7 +51,7 @@ async function geminiViaNoteFlow(system: string, parts: Json[]): Promise<Json> {
 const MODELS = ["gemini-flash-latest", "gemini-flash-lite-latest", "gemini-2.5-flash"];
 
 // Groq (API compatible OpenAI) : clé GROQ_API_KEY dans les secrets de la fonction. Modèle avec vision pour les photos.
-const GROQ_MODELS = (Deno.env.get("GROQ_MODELS") ?? "meta-llama/llama-4-scout-17b-16e-instruct,meta-llama/llama-4-maverick-17b-128e-instruct").split(",");
+const GROQ_MODELS = (Deno.env.get("GROQ_MODELS") ?? "qwen/qwen3.8-27b").split(",");
 
 async function groq(key: string, system: string, parts: Json[]): Promise<Json> {
   if (parts.some((p) => p.inlineData && !String(p.inlineData.mimeType).startsWith("image/"))) throw new Error("Cette IA lit les photos, pas les PDF.");
@@ -74,7 +74,7 @@ async function groq(key: string, system: string, parts: Json[]): Promise<Json> {
     if (!res) continue;
     if (res.status === 429) throw new Error("Trop de demandes à l'IA, réessaie dans une minute.");
     if (res.status === 401 || res.status === 403) throw new Error("NO_AI_KEY");
-    if (!res.ok) { last = `IA ${res.status}`; continue; }
+    if (!res.ok) { console.error("groq", model, res.status, (await res.text().catch(() => "")).slice(0, 300)); last = `IA ${res.status}`; continue; }
     const data = await res.json();
     const parsed = parseJson(data.choices?.[0]?.message?.content ?? "");
     if (parsed) return parsed;
@@ -113,7 +113,7 @@ async function gemini(system: string, parts: Json[]): Promise<Json> {
 }
 
 function parseJson(raw: string): Json | null {
-  const s = raw.trim().replace(/^```json\s*/i, "").replace(/^```\s*/i, "").replace(/\s*```$/i, "");
+  const s = raw.replace(/<think>[\s\S]*?<\/think>/gi, "").trim().replace(/^```json\s*/i, "").replace(/^```\s*/i, "").replace(/\s*```$/i, "");
   try { return JSON.parse(s); } catch { /* on cherche l'objet */ }
   const m = s.match(/\{[\s\S]*\}/);
   try { return m ? JSON.parse(m[0]) : null; } catch { return null; }
