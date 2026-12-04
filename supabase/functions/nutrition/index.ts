@@ -1,6 +1,6 @@
 // Nutrition : scan IA d'un plat, ingrédients du frigo, idées de repas (repris de l'app health-snap-macros)
 // et menu de la cantine lu sur PRONOTE (le collège le publie chaque semaine en PDF dans « Informations & sondages »).
-// IA : Groq (clé GROQ_API_KEY), sinon Gemini par le pont « prepa-bridge » de NoteFlow (sa clé reste dans les secrets de NoteFlow), ou avec une clé
+// IA : Groq (clé GROQ_API_KEY) avec Gemini (GEMINI_API_KEY) en secours parallèle après 10 s, sinon Gemini par le pont « prepa-bridge » de NoteFlow (sa clé reste dans les secrets de NoteFlow), ou avec une clé
 // GEMINI_API_KEY propre à Prépa Basket si elle est un jour ajoutée. PRONOTE : la connexion déjà faite dans NoteFlow,
 // par le même pont ; à défaut, un jeton pawnote (jamais le mot de passe).
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
@@ -83,11 +83,31 @@ async function groq(key: string, system: string, parts: Json[]): Promise<Json> {
   throw new Error(last);
 }
 
+const HEDGE_MS = 10000;
+
+/** IA : Groq d'abord ; si Groq échoue ou ne répond pas en 10 s, Gemini part en parallèle et la première réponse réussie gagne. */
 async function gemini(system: string, parts: Json[]): Promise<Json> {
-  const groqKey = Deno.env.get("GROQ_API_KEY");
-  if (groqKey) return await groq(groqKey, system, parts);
-  const key = Deno.env.get("GEMINI_API_KEY");
-  if (!key) return await geminiViaNoteFlow(system, parts);
+  const groqKey = Deno.env.get("GROQ_API_KEY"), geminiKey = Deno.env.get("GEMINI_API_KEY");
+  if (!groqKey && !geminiKey) return await geminiViaNoteFlow(system, parts);
+  if (!geminiKey) return await groq(groqKey!, system, parts);
+  if (!groqKey) return await geminiDirect(geminiKey, system, parts);
+  return await new Promise<Json>((resolve, reject) => {
+    const errors: unknown[] = [];
+    let launched = false, settled = false;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const ok = (r: Json) => { if (!settled) { settled = true; clearTimeout(timer); resolve(r); } };
+    const ko = (e: unknown) => {
+      errors.push(e);
+      launchGemini(); // Groq a échoué avant les 10 s : Gemini part tout de suite
+      if (errors.length >= 2 && !settled) { settled = true; clearTimeout(timer); reject(errors[errors.length - 1]); }
+    };
+    const launchGemini = () => { if (!launched) { launched = true; geminiDirect(geminiKey, system, parts).then(ok, ko); } };
+    groq(groqKey, system, parts).then(ok, ko);
+    timer = setTimeout(launchGemini, HEDGE_MS);
+  });
+}
+
+async function geminiDirect(key: string, system: string, parts: Json[]): Promise<Json> {
   let last = "Service IA indisponible";
   for (const model of MODELS) {
     const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
