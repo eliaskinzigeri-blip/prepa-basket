@@ -85,17 +85,15 @@ async function groq(key: string, system: string, parts: Json[]): Promise<Json> {
 
 const HEDGE_MS = 10000;
 
-/** IA : sur une photo, Gemini d'abord (bien meilleur pour estimer les poids) ; sans photo (recette, texte), Groq d'abord.
- *  Si le premier échoue ou ne répond pas en 10 s, l'autre part en parallèle et la première réponse réussie gagne. */
+/** IA : Groq d'abord (le plus rapide) ; s'il échoue ou ne répond pas en 10 s, Gemini part en parallèle et la première réponse réussie gagne. */
 async function gemini(system: string, parts: Json[]): Promise<Json> {
   const groqKey = Deno.env.get("GROQ_API_KEY"), geminiKey = Deno.env.get("GEMINI_API_KEY");
   if (!groqKey && !geminiKey) return await geminiViaNoteFlow(system, parts);
   if (!geminiKey) return await groq(groqKey!, system, parts);
   if (!groqKey) return await geminiDirect(geminiKey, system, parts);
-  const hasImage = parts.some((p) => p.inlineData);
   const viaGroq = () => groq(groqKey, system, parts);
   const viaGemini = () => geminiDirect(geminiKey, system, parts);
-  const [first, second] = hasImage ? [viaGemini, viaGroq] : [viaGroq, viaGemini];
+  const [first, second] = [viaGroq, viaGemini];
   return await new Promise<Json>((resolve, reject) => {
     const errors: unknown[] = [];
     let launched = false, settled = false;
@@ -103,7 +101,7 @@ async function gemini(system: string, parts: Json[]): Promise<Json> {
     const ok = (r: Json) => { if (!settled) { settled = true; clearTimeout(timer); resolve(r); } };
     const ko = (e: unknown) => {
       errors.push(e);
-      launchSecond(); // le premier a échoué avant les 10 s : l'autre part tout de suite
+      launchSecond(); // Groq a échoué avant les 10 s : Gemini part tout de suite
       if (errors.length >= 2 && !settled) { settled = true; clearTimeout(timer); reject(errors[errors.length - 1]); }
     };
     const launchSecond = () => { if (!launched) { launched = true; second().then(ok, ko); } };
@@ -177,12 +175,28 @@ Méthode, à suivre dans l'ordre (raisonne en silence, ne rends que le JSON) :
    fourchette ≈ 19 cm, cuillère à soupe ≈ 15 ml, verre ≈ 20 cl, pot de yaourt 125 g, tranche de pain de mie ≈ 25 g, baguette entière ≈ 250 g.
    S'il y a plusieurs photos du plat, ce sont des angles du MÊME repas : utilise la vue de biais pour l'épaisseur, ne compte rien deux fois.
 3. Estime la surface et l'épaisseur de chaque aliment, donc son volume, puis son poids avec sa densité (aliment cuit, tel que servi).
+   COMPTE les unités (nombre de nuggets, de tranches, de morceaux, de pâtes en tas…) au lieu de deviner une masse globale, puis multiplie
+   par les repères ci-dessous. Vu de dessus, une photo aplatit les épaisseurs : un tas de riz, de pâtes ou de purée est plus épais qu'il ne paraît.
    Les modèles sous-estiment souvent les grosses assiettes : vérifie que le poids est cohérent avec une assiette d'ado affamé.
+   REPÈRES (aliments cuits, tels que servis, en grammes) :
+   - Féculents : pâtes, riz, semoule = 1 louche pleine ≈ 100 g ; assiette de cantine bien servie 200-300 g ; purée 1 louche ≈ 150 g ;
+     pomme de terre moyenne ≈ 120 g ; frites petite barquette 100 g, moyenne 150 g ; pain : tranche de baguette 20 g, quart de baguette 60 g.
+   - Viandes et poissons : steak haché 100-125 g ; blanc de poulet ou escalope 120-150 g ; cuisse de poulet ≈ 110 g de chair ; filet de poisson 120-150 g ;
+     saucisse 70 g ; nugget 18-20 g ; tranche de jambon 40 g ; œuf entier 55 g, omelette de 2 œufs 130 g.
+   - Légumes cuits : portion 150-200 g ; salade verte (bol) 60 g ; tomate 120 g ; carottes râpées (portion) 80 g.
+   - Fruits : pomme, poire, orange 150-180 g ; banane pelée 120 g ; clémentine 70 g ; kiwi 75 g ; poignée de raisin 80 g ; compote (pot) 100 g.
+   - Laitages : yaourt 125 g ; fromage blanc (pot) 100 g ; portion de fromage 30 g ; verre de lait 200 ml.
+   - Plats : part de pizza (1/6 de 30 cm) 110 g, pizza entière 450-550 g ; burger complet 200-250 g ; kebab ou sandwich 250-300 g ;
+     demi-baguette jambon-beurre 130 g ; lasagnes ou gratin, portion 300-350 g ; portion de soupe 250 ml.
+   - Sucré et gras : carré de chocolat 6 g, tablette 100 g ; biscuit sec 8 g ; cuillère à café de pâte à tartiner 12 g ; bol de céréales 40 g (+ 150 ml de lait) ;
+     huile ou beurre : cuillère à café 5 g, cuillère à soupe 10-12 g.
+   CONTRÔLE : un plat complet pour un ado de 13 ans pèse en général 350-600 g de solide. Si ta somme est sous 250 g pour une assiette bien remplie,
+   tu sous-estimes : revois chaque aliment à la hausse. Les liquides sont en ml.
 4. Pour chaque aliment, donne ses valeurs pour 100 g telles que dans la table CIQUAL de l'ANSES (aliment cuit si cuit).
    Ne calcule pas les totaux, ils sont calculés à partir des grammes.
 
 Réponds STRICTEMENT en JSON :
-{"dish":"nom du plat en français","confidence":"low|medium|high","portion_estimate":"poids total et repère, ex. « environ 450 g, assiette bien remplie »",
+{"reperes":"une phrase : l'échelle utilisée et ce que tu as compté (ex. « assiette 26 cm, 8 nuggets, 1 louche de riz »)","dish":"nom du plat en français","confidence":"low|medium|high","portion_estimate":"poids total et repère, ex. « environ 450 g, assiette bien remplie »",
  "foods":[{"name":"aliment précis (ex. « pâtes cuites », « huile d'olive »)","grams":<poids en g, ou ml pour une boisson>,"unit":"g|ml",
    "per100":{"kcal":<n>,"protein_g":<n>,"carbs_g":<n>,"fat_g":<n>},"hidden":<true si invisible mais probable>}],
  "notes":"une remarque courte et bienveillante : ce qui est incertain (ex. quantité d'huile) ou ce qui manque pour bien récupérer"}
