@@ -66,7 +66,7 @@ async function groq(key: string, system: string, parts: Json[]): Promise<Json> {
       method: "POST",
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}` },
       body: JSON.stringify({
-        model, temperature: 0.4, response_format: { type: "json_object" },
+        model, temperature: 0.2, response_format: { type: "json_object" },
         messages: [{ role: "system", content: `${system}\nRéponds uniquement par un objet JSON valide.` }, { role: "user", content }],
       }),
       signal: AbortSignal.timeout(45000),
@@ -85,12 +85,17 @@ async function groq(key: string, system: string, parts: Json[]): Promise<Json> {
 
 const HEDGE_MS = 10000;
 
-/** IA : Groq d'abord ; si Groq échoue ou ne répond pas en 10 s, Gemini part en parallèle et la première réponse réussie gagne. */
+/** IA : sur une photo, Gemini d'abord (bien meilleur pour estimer les poids) ; sans photo (recette, texte), Groq d'abord.
+ *  Si le premier échoue ou ne répond pas en 10 s, l'autre part en parallèle et la première réponse réussie gagne. */
 async function gemini(system: string, parts: Json[]): Promise<Json> {
   const groqKey = Deno.env.get("GROQ_API_KEY"), geminiKey = Deno.env.get("GEMINI_API_KEY");
   if (!groqKey && !geminiKey) return await geminiViaNoteFlow(system, parts);
   if (!geminiKey) return await groq(groqKey!, system, parts);
   if (!groqKey) return await geminiDirect(geminiKey, system, parts);
+  const hasImage = parts.some((p) => p.inlineData);
+  const viaGroq = () => groq(groqKey, system, parts);
+  const viaGemini = () => geminiDirect(geminiKey, system, parts);
+  const [first, second] = hasImage ? [viaGemini, viaGroq] : [viaGroq, viaGemini];
   return await new Promise<Json>((resolve, reject) => {
     const errors: unknown[] = [];
     let launched = false, settled = false;
@@ -98,12 +103,12 @@ async function gemini(system: string, parts: Json[]): Promise<Json> {
     const ok = (r: Json) => { if (!settled) { settled = true; clearTimeout(timer); resolve(r); } };
     const ko = (e: unknown) => {
       errors.push(e);
-      launchGemini(); // Groq a échoué avant les 10 s : Gemini part tout de suite
+      launchSecond(); // le premier a échoué avant les 10 s : l'autre part tout de suite
       if (errors.length >= 2 && !settled) { settled = true; clearTimeout(timer); reject(errors[errors.length - 1]); }
     };
-    const launchGemini = () => { if (!launched) { launched = true; geminiDirect(geminiKey, system, parts).then(ok, ko); } };
-    groq(groqKey, system, parts).then(ok, ko);
-    timer = setTimeout(launchGemini, HEDGE_MS);
+    const launchSecond = () => { if (!launched) { launched = true; second().then(ok, ko); } };
+    first().then(ok, ko);
+    timer = setTimeout(launchSecond, HEDGE_MS);
   });
 }
 
@@ -116,7 +121,7 @@ async function geminiDirect(key: string, system: string, parts: Json[]): Promise
       body: JSON.stringify({
         systemInstruction: { parts: [{ text: system }] },
         contents: [{ role: "user", parts }],
-        generationConfig: { responseMimeType: "application/json", temperature: 0.4 },
+        generationConfig: { responseMimeType: "application/json", temperature: 0.2 },
       }),
       signal: AbortSignal.timeout(45000),
     }).catch(() => null);
