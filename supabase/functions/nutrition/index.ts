@@ -1,6 +1,6 @@
 // Nutrition : scan IA d'un plat, ingrédients du frigo, idées de repas (repris de l'app health-snap-macros)
 // et menu de la cantine lu sur PRONOTE (le collège le publie chaque semaine en PDF dans « Informations & sondages »).
-// IA : Gemini, par le pont « prepa-bridge » de NoteFlow (sa clé reste dans les secrets de NoteFlow), ou avec une clé
+// IA : Groq (clé GROQ_API_KEY), sinon Gemini par le pont « prepa-bridge » de NoteFlow (sa clé reste dans les secrets de NoteFlow), ou avec une clé
 // GEMINI_API_KEY propre à Prépa Basket si elle est un jour ajoutée. PRONOTE : la connexion déjà faite dans NoteFlow,
 // par le même pont ; à défaut, un jeton pawnote (jamais le mot de passe).
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
@@ -50,7 +50,42 @@ async function geminiViaNoteFlow(system: string, parts: Json[]): Promise<Json> {
 // ---------- IA ----------
 const MODELS = ["gemini-flash-latest", "gemini-flash-lite-latest", "gemini-2.5-flash"];
 
+// Groq (API compatible OpenAI) : clé GROQ_API_KEY dans les secrets de la fonction. Modèle avec vision pour les photos.
+const GROQ_MODELS = (Deno.env.get("GROQ_MODELS") ?? "meta-llama/llama-4-scout-17b-16e-instruct,meta-llama/llama-4-maverick-17b-128e-instruct").split(",");
+
+async function groq(key: string, system: string, parts: Json[]): Promise<Json> {
+  if (parts.some((p) => p.inlineData && !String(p.inlineData.mimeType).startsWith("image/"))) throw new Error("Cette IA lit les photos, pas les PDF.");
+  const content: Json[] = [];
+  for (const p of parts) {
+    if (p.text) content.push({ type: "text", text: p.text });
+    else if (p.inlineData) content.push({ type: "image_url", image_url: { url: `data:${p.inlineData.mimeType};base64,${p.inlineData.data}` } });
+  }
+  let last = "Service IA indisponible";
+  for (const model of GROQ_MODELS) {
+    const res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}` },
+      body: JSON.stringify({
+        model, temperature: 0.4, response_format: { type: "json_object" },
+        messages: [{ role: "system", content: `${system}\nRéponds uniquement par un objet JSON valide.` }, { role: "user", content }],
+      }),
+      signal: AbortSignal.timeout(45000),
+    }).catch(() => null);
+    if (!res) continue;
+    if (res.status === 429) throw new Error("Trop de demandes à l'IA, réessaie dans une minute.");
+    if (res.status === 401 || res.status === 403) throw new Error("NO_AI_KEY");
+    if (!res.ok) { last = `IA ${res.status}`; continue; }
+    const data = await res.json();
+    const parsed = parseJson(data.choices?.[0]?.message?.content ?? "");
+    if (parsed) return parsed;
+    last = "Réponse illisible de l'IA";
+  }
+  throw new Error(last);
+}
+
 async function gemini(system: string, parts: Json[]): Promise<Json> {
+  const groqKey = Deno.env.get("GROQ_API_KEY");
+  if (groqKey) return await groq(groqKey, system, parts);
   const key = Deno.env.get("GEMINI_API_KEY");
   if (!key) return await geminiViaNoteFlow(system, parts);
   let last = "Service IA indisponible";
@@ -365,7 +400,7 @@ Deno.serve(async (req) => {
     return json({ error: "Action inconnue" }, 400);
   } catch (e) {
     const msg = (e as Error).message;
-    if (msg === "NO_AI_KEY") return json({ error: "L'IA n'est pas encore configurée (clé GEMINI_API_KEY manquante).", noAiKey: true }, 503);
+    if (msg === "NO_AI_KEY") return json({ error: "L'IA n'est pas encore configurée (clé GROQ_API_KEY manquante).", noAiKey: true }, 503);
     return json({ error: msg }, 502);
   }
 });
