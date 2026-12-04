@@ -139,11 +139,18 @@ const MEAL_SYSTEM = `Tu es diététicien et tu estimes ce que contient un repas 
 ${ATHLETE}
 
 Méthode, à suivre dans l'ordre (raisonne en silence, ne rends que le JSON) :
+0. Si le mangeur donne une RECETTE ou des QUANTITÉS (g, ml, nombre d'œufs, cuillères, « toute la boîte »…), ce sont des faits mesurés,
+   bien plus fiables que la photo : reprends CHAQUE ingrédient avec sa quantité exacte, tel qu'il a été pesé (cru : farine, lait, œufs…),
+   avec ses valeurs CIQUAL pour 100 g de l'ingrédient cru. Ajoute seulement ce que la recette ne dit pas mais que la photo montre ou que
+   la cuisson impose (matière grasse de la poêle, garniture en plus, couche de pâte à tartiner plus épaisse que prévu).
+   Sauf s'il précise n'en avoir mangé qu'une partie, compte toute la recette. La photo ne sert alors qu'à vérifier, jamais à réduire.
+   Une image peut être une capture d'écran de recette, de liste d'ingrédients ou d'étiquette nutritionnelle : lis-la, ses quantités
+   font foi comme ci-dessus (ce n'est pas une photo du plat).
 1. Identifie chaque aliment visible séparément (féculent, viande ou poisson, légumes, sauce, pain, laitage, dessert, boisson).
    Ajoute les ingrédients cachés probables : huile ou beurre de cuisson, sauce, fromage râpé, vinaigrette, sucre.
 2. Prends une échelle : assiette plate standard ≈ 26 cm de diamètre, assiette creuse ≈ 22 cm, plateau de cantine ≈ 46 × 32 cm,
    fourchette ≈ 19 cm, cuillère à soupe ≈ 15 ml, verre ≈ 20 cl, pot de yaourt 125 g, tranche de pain de mie ≈ 25 g, baguette entière ≈ 250 g.
-   S'il y a plusieurs photos, ce sont des angles du MÊME repas : utilise la vue de biais pour l'épaisseur, ne compte rien deux fois.
+   S'il y a plusieurs photos du plat, ce sont des angles du MÊME repas : utilise la vue de biais pour l'épaisseur, ne compte rien deux fois.
 3. Estime la surface et l'épaisseur de chaque aliment, donc son volume, puis son poids avec sa densité (aliment cuit, tel que servi).
    Les modèles sous-estiment souvent les grosses assiettes : vérifie que le poids est cohérent avec une assiette d'ado affamé.
 4. Pour chaque aliment, donne ses valeurs pour 100 g telles que dans la table CIQUAL de l'ANSES (aliment cuit si cuit).
@@ -154,7 +161,7 @@ Réponds STRICTEMENT en JSON :
  "foods":[{"name":"aliment précis (ex. « pâtes cuites », « huile d'olive »)","grams":<poids en g, ou ml pour une boisson>,"unit":"g|ml",
    "per100":{"kcal":<n>,"protein_g":<n>,"carbs_g":<n>,"fat_g":<n>},"hidden":<true si invisible mais probable>}],
  "notes":"une remarque courte et bienveillante : ce qui est incertain (ex. quantité d'huile) ou ce qui manque pour bien récupérer"}
-confidence = high si tout est visible avec une échelle claire, low si l'assiette est coupée, floue ou cachée.
+confidence = high si les quantités sont données ou si tout est visible avec une échelle claire, low si l'assiette est coupée, floue ou cachée.
 Si l'entrée ne montre pas de nourriture : {"error":"Aucun plat détecté sur la photo."}.`;
 
 const n = (x: unknown) => { const v = Number(x); return Number.isFinite(v) && v >= 0 ? v : 0; };
@@ -185,14 +192,14 @@ const PLACES: Record<string, string> = { cantine: "à la cantine du collège (Fr
 async function analyzeMeal(b: Json) {
   // Jusqu'à 3 photos du même repas (ex. vue de dessus + vue de biais) ; « image » seule reste acceptée.
   const imgs = (Array.isArray(b.images) ? b.images : [b.image]).slice(0, 3).map(imagePart).filter(Boolean) as Json[];
-  const desc = String(b.description ?? "").slice(0, 600).trim();
+  const desc = String(b.description ?? "").slice(0, 1500).trim();
   if (!imgs.length && desc.length < 3) return json({ error: "Prends une photo ou décris ton plat." }, 400);
-  const what = imgs.length > 1 ? `ces ${imgs.length} photos du MÊME repas` : imgs.length ? "ce repas en photo" : `ce repas décrit : « ${desc} »`;
+  const what = imgs.length > 1 ? `ces ${imgs.length} images du MÊME repas (photos du plat, ou capture de la recette suivie)` : imgs.length ? "ce repas en photo" : `ce repas décrit : « ${desc} »`;
   const context = [
     b.meal ? `Repas : ${String(b.meal).slice(0, 40)}` : "",
     b.taken_at ? `Pris le ${String(b.taken_at).slice(0, 40)}` : "",
     PLACES[b.place] ? `Lieu : ${PLACES[b.place]}` : "",
-    imgs.length && desc ? `Précisions du mangeur : ${desc}` : "",
+    imgs.length && desc ? `Précisions du mangeur (recette ou quantités : à respecter exactement) : ${desc}` : "",
   ].filter(Boolean).join("\n");
   const parts: Json[] = [{ text: `Analyse ${what}.${context ? "\n" + context : ""}` }, ...imgs];
   const r = await gemini(MEAL_SYSTEM, parts);
@@ -229,7 +236,7 @@ async function suggest(b: Json) {
 ${ATHLETE} Aujourd'hui : ${DAY_LABEL[b.dayType] ?? "journée normale"}.
 ${taste}
 Cible approximative pour ce repas : ~${Math.round(t.calories ?? 700)} kcal, ~${Math.round(t.protein_g ?? 25)} g de protéines, ~${Math.round(t.carbs_g ?? 90)} g de glucides.
-${cantine.length ? `À midi, il a mangé à la cantine : ${cantine.join(", ")}. Varie : évite de reproposer les mêmes aliments, complète ce qui manquait.\n` : ""}${b.prefs ? `Préférences : ${String(b.prefs).slice(0, 300)}\n` : ""}${ingredients.length ? `Ingrédients disponibles (privilégie-les très fortement) : ${ingredients.join(", ")}\n` : ""}Aliments simples, pas de compléments alimentaires, pas de boisson énergisante.
+${cantine.length ? `À midi, il a mangé à la cantine : ${cantine.join(", ")}. Varie : évite de reproposer les mêmes aliments, complète ce qui manquait.\n` : ""}${b.prefs ? `Préférences : ${String(b.prefs).slice(0, 300)}\n` : ""}${ingredients.length ? `Ingrédients disponibles (privilégie-les très fortement) : ${ingredients.join(", ")}\n` : ""}Aliments simples, pas de compléments alimentaires, pas de boisson énergétique.
 Réponds STRICTEMENT en JSON :
 {"suggestions":[{"dish":"nom","emoji":"emoji","ingredients":["ingrédient + quantité"],"have":["ingrédients fournis déjà présents"],"missing":["ingrédients manquants"],
 "portion_estimate":"portion","calories":<kcal>,"protein_g":<g>,"carbs_g":<g>,"fat_g":<g>,"prep_min":<minutes>,"why":"1 phrase : pourquoi ce plat aide aujourd'hui","recipe":"3 à 5 étapes courtes séparées par ' · '"}]}
