@@ -81,19 +81,29 @@ async function clubMatches(clubId: string): Promise<Json[]> {
   return Array.isArray(d.matches) ? d.matches : [];
 }
 
-/** Nom de l'équipe dans le club (« U15 M2 ») à partir de l'engagement choisi à l'inscription. */
-async function teamNameOf(clubId: string, team: { id: string; label?: string }, all: Json[]): Promise<string | null> {
-  try { // La poule de l'engagement, puis le nom d'équipe des matchs de cette poule
-    const t = await get(`/club/${encodeURIComponent(clubId)}/teams`, 12000);
-    const poule = (t.teams ?? []).find((x: Json) => String(x.engagement_id) === String(team.id))?.poule_id;
-    const hit = poule && all.find((m) => String(m.pouleId) === String(poule));
-    if (hit) return hit.team;
-  } catch { /* route lente : on se rabat sur le nom de la compétition */ }
-  const label = String(team.label ?? "");
-  const n = Number(/\(équipe (\d+)\)$/.exec(label)?.[1] ?? 1);
-  const comp = label.split(" · ").slice(1).join(" · ").replace(/ \(équipe \d+\)$/, "");
-  const names = [...new Set(all.filter((m) => m.competition === comp).map((m) => String(m.team)))].sort();
-  return names[n - 1] ?? names[0] ?? null;
+const basePhase = (c: string) => String(c ?? "").replace(/\s*-\s*Phase\s*\d+\s*$/i, "").trim();
+const phaseOf = (c: string) => Number(/Phase\s*(\d+)\s*$/i.exec(String(c ?? ""))?.[1] ?? 1);
+
+/**
+ * Poules de l'équipe choisie. L'engagement mémorisé peut dater d'une phase passée : on retrouve la même équipe
+ * (même compétition sans « Phase N » + même numéro) dans toutes les phases, la plus récente en tête.
+ * Les matchs sont ensuite filtrés par poule : le champ « team » de l'API n'est que le nom du club
+ * (« HEM S B B - 2 ») et mélangerait toutes les catégories.
+ */
+async function poulesOf(clubId: string, team: { id: string; label?: string }): Promise<string[] | null> {
+  try {
+    const t = await get(`/club/${encodeURIComponent(clubId)}/teams`, 15000);
+    const list: Json[] = t.teams ?? [];
+    const mine = list.find((x) => String(x.engagement_id) === String(team.id));
+    if (mine) {
+      const base = basePhase(mine.competition);
+      return list
+        .filter((x) => basePhase(x.competition) === base && String(x.team_number) === String(mine.team_number))
+        .sort((a, b) => phaseOf(b.competition) - phaseOf(a.competition))
+        .map((x) => String(x.poule_id));
+    }
+  } catch { /* route lente : repli sur le libellé */ }
+  return null;
 }
 
 function toMatch(m: Json) {
@@ -117,10 +127,18 @@ function toMatch(m: Json) {
 
 async function matches(clubId: string, team: { id: string; label?: string }) {
   const all = await clubMatches(clubId);
-  const name = await teamNameOf(clubId, team, all);
-  if (!name) return [];
-  return all
-    .filter((m) => m.team === name && /^\d{4}-\d{2}-\d{2}$/.test(String(m.dateISO)))
+  const poules = await poulesOf(clubId, team);
+  let mine: Json[];
+  if (poules?.length) {
+    mine = all.filter((m) => poules.includes(String(m.pouleId)));
+  } else { // Repli : compétition du libellé + numéro d'équipe (« - 2 » en fin de nom, sinon équipe 1)
+    const label = String(team.label ?? "");
+    const n = Number(/\(équipe (\d+)\)$/.exec(label)?.[1] ?? 1);
+    const comp = basePhase(label.split(" · ").slice(1).join(" · ").replace(/ \(équipe \d+\)$/, ""));
+    mine = all.filter((m) => basePhase(m.competition) === comp && Number(/ - (\d+)$/.exec(String(m.team))?.[1] ?? 1) === n);
+  }
+  return mine
+    .filter((m) => /^\d{4}-\d{2}-\d{2}$/.test(String(m.dateISO)))
     // « Adversaire Inconnu » sans score : journée d'exemption, pas un match
     .filter((m) => !(/adversaire inconnu/i.test(String(m.opponent)) && m.scoreLocal == null))
     .map(toMatch)
@@ -167,6 +185,11 @@ Deno.serve(async (req) => {
           payload: { opponent: m.opponent, home: m.home, venue: m.venue, address: m.address, competition: m.competition, team: team.label, ...score },
         });
       }
+      // Supprime les anciens matchs FFBB à venir qui ne sont plus dans le calendrier de l'équipe.
+      const keep = new Set(rows.map((r) => r.external_id));
+      const { data: old } = await supabase.from("events").select("id, external_id").eq("source", "ffbb").gte("date", new Date().toISOString().slice(0, 10));
+      const stale = (old ?? []).filter((e: Json) => !keep.has(e.external_id)).map((e: Json) => e.id);
+      if (rows.length && stale.length) await supabase.from("events").delete().in("id", stale);
       if (rows.length) {
         const { error } = await supabase.from("events").upsert(rows, { onConflict: "user_id,source,external_id" });
         if (error) throw error;

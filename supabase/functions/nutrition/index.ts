@@ -148,7 +148,12 @@ function imagePart(dataUrl: string): Json | null {
   return m ? { inlineData: { mimeType: m[1], data: m[2] } } : null;
 }
 
-const ATHLETE = "Le mangeur est un garçon de 13 ans, basketteur, en pleine croissance (environ 51 kg, 168 cm).";
+/** Phrase de profil du mangeur, d'après son profil réel (âge, poids, taille). */
+function athleteOf(p: Json | null): string {
+  const age = p?.birth_date ? Math.floor((Date.now() - Date.parse(p.birth_date)) / 31557600000) : null;
+  const bits = [Number(p?.weight_kg) > 0 ? `environ ${Math.round(Number(p.weight_kg))} kg` : "", Number(p?.height_cm) > 0 ? `${Math.round(Number(p.height_cm))} cm` : ""].filter(Boolean);
+  return `Le mangeur est un garçon${age && age > 8 && age < 25 ? ` de ${age} ans` : " adolescent"}, basketteur, en pleine croissance${bits.length ? ` (${bits.join(", ")})` : ""}. Adapte les portions et les repères à sa taille et à son poids.`;
+}
 
 // Consigne du scan, d'après la recherche du 10/11/2026 (rapport « Reconnaître et peser un plat en photo ») :
 // - sur une photo seule, les LLM se trompent d'environ 25 à 35 % sur les calories et sous-estiment les grosses
@@ -158,7 +163,7 @@ const ATHLETE = "Le mangeur est un garçon de 13 ans, basketteur, en pleine croi
 //   et le joueur peut corriger les grammes ;
 // - le contexte (heure du repas, lieu) réduit l'erreur (ACETADA) ; décomposer le plat et ajouter l'huile, le beurre
 //   et les sauces cachés améliore les grammes (Open-KNEAD 2026) ; les assiettes et couverts servent d'échelle.
-const MEAL_SYSTEM = `Tu es diététicien et tu estimes ce que contient un repas en photo (et/ou décrit), aliment par aliment.
+const mealSystem = (ATHLETE: string) => `Tu es diététicien et tu estimes ce que contient un repas en photo (et/ou décrit), aliment par aliment.
 ${ATHLETE}
 
 Méthode, à suivre dans l'ordre (raisonne en silence, ne rends que le JSON) :
@@ -190,7 +195,7 @@ Méthode, à suivre dans l'ordre (raisonne en silence, ne rends que le JSON) :
      demi-baguette jambon-beurre 130 g ; lasagnes ou gratin, portion 300-350 g ; portion de soupe 250 ml.
    - Sucré et gras : carré de chocolat 6 g, tablette 100 g ; biscuit sec 8 g ; cuillère à café de pâte à tartiner 12 g ; bol de céréales 40 g (+ 150 ml de lait) ;
      huile ou beurre : cuillère à café 5 g, cuillère à soupe 10-12 g.
-   CONTRÔLE : un plat complet pour un ado de 13 ans pèse en général 350-600 g de solide. Si ta somme est sous 250 g pour une assiette bien remplie,
+   CONTRÔLE : un plat complet pour un ado de cet âge pèse en général 350-600 g (plus s'il est grand et lourd) de solide. Si ta somme est sous 250 g pour une assiette bien remplie,
    tu sous-estimes : revois chaque aliment à la hausse. Les liquides sont en ml.
 4. Pour chaque aliment, donne ses valeurs pour 100 g telles que dans la table CIQUAL de l'ANSES (aliment cuit si cuit).
    Ne calcule pas les totaux, ils sont calculés à partir des grammes.
@@ -228,7 +233,7 @@ function totals(foods: Json[]) {
 
 const PLACES: Record<string, string> = { cantine: "à la cantine du collège (France)", maison: "à la maison, fait maison (France)", dehors: "à l'extérieur (restaurant, snack, boulangerie)" };
 
-async function analyzeMeal(b: Json) {
+async function analyzeMeal(b: Json, athlete: string) {
   // Jusqu'à 3 photos du même repas (ex. vue de dessus + vue de biais) ; « image » seule reste acceptée.
   const imgs = (Array.isArray(b.images) ? b.images : [b.image]).slice(0, 3).map(imagePart).filter(Boolean) as Json[];
   const desc = String(b.description ?? "").slice(0, 1500).trim();
@@ -241,7 +246,7 @@ async function analyzeMeal(b: Json) {
     imgs.length && desc ? `Précisions du mangeur (recette ou quantités : à respecter exactement) : ${desc}` : "",
   ].filter(Boolean).join("\n");
   const parts: Json[] = [{ text: `Analyse ${what}.${context ? "\n" + context : ""}` }, ...imgs];
-  const r = await gemini(MEAL_SYSTEM, parts);
+  const r = await gemini(mealSystem(athlete), parts);
   if (r.error) return json({ error: r.error }, 422);
   const foods = (Array.isArray(r.foods) ? r.foods : []).map(food).filter(Boolean) as Json[];
   if (!foods.length) return json({ error: "L'IA n'a reconnu aucun aliment. Reprends la photo avec l'assiette entière, bien éclairée." }, 422);
@@ -264,7 +269,7 @@ async function analyzeFridge(b: Json) {
 const MEAL_LABEL: Record<string, string> = { "petit-dej": "un petit-déjeuner", dejeuner: "un déjeuner", gouter: "un goûter", diner: "un dîner", collation: "une collation de récupération après l'entraînement" };
 const DAY_LABEL: Record<string, string> = { repos: "jour de repos", entrainement: "jour d'entraînement", match: "jour de match" };
 
-async function suggest(b: Json) {
+async function suggest(b: Json, ATHLETE: string) {
   const mealType = MEAL_LABEL[b.mealType] ? b.mealType : "diner";
   const count = Math.min(4, Math.max(1, Number(b.count) || 3));
   const t = b.target ?? {};
@@ -421,12 +426,13 @@ Deno.serve(async (req) => {
   const admin = createClient(url, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
   const b = await req.json().catch(() => ({}));
   userAuth = auth;
+  const athlete = async () => athleteOf((await admin.from("profiles").select("birth_date, height_cm, weight_kg").eq("id", user.id).maybeSingle()).data);
 
   try {
     switch (b.action) {
-      case "analyze_meal": return await analyzeMeal(b);
+      case "analyze_meal": return await analyzeMeal(b, await athlete());
       case "analyze_fridge": return await analyzeFridge(b);
-      case "suggest": return await suggest(b);
+      case "suggest": return await suggest(b, await athlete());
     }
     if (!PRONOTE_USERS.includes(user.id)) return json({ error: "PRONOTE n'est pas disponible pour ce compte." }, 403);
     switch (b.action) {
