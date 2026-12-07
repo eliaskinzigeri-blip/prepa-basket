@@ -48,10 +48,10 @@ async function geminiViaNoteFlow(system: string, parts: Json[]): Promise<Json> {
 }
 
 // ---------- IA ----------
-const MODELS = ["gemini-flash-latest", "gemini-flash-lite-latest", "gemini-2.5-flash"];
+const MODELS = ["gemini-flash-latest", "gemini-2.5-flash", "gemini-flash-lite-latest", "gemini-2.5-flash-lite"];
 
 // Groq (API compatible OpenAI) : clé GROQ_API_KEY dans les secrets de la fonction. Modèle avec vision pour les photos.
-const GROQ_MODELS = (Deno.env.get("GROQ_MODELS") ?? "qwen/qwen3.8-27b").split(",");
+const GROQ_MODELS = (Deno.env.get("GROQ_MODELS") ?? "qwen/qwen3.8-27b,meta-llama/llama-4-scout-17b-16e-instruct").split(",");
 
 async function groq(key: string, system: string, parts: Json[]): Promise<Json> {
   if (parts.some((p) => p.inlineData && !String(p.inlineData.mimeType).startsWith("image/"))) throw new Error("Cette IA lit les photos, pas les PDF.");
@@ -74,7 +74,7 @@ async function groq(key: string, system: string, parts: Json[]): Promise<Json> {
     if (!res) continue;
     if (res.status === 429) throw new Error("Trop de demandes à l'IA, réessaie dans une minute.");
     if (res.status === 401 || res.status === 403) throw new Error("NO_AI_KEY");
-    if (!res.ok) { console.error("groq", model, res.status, (await res.text().catch(() => "")).slice(0, 300)); last = `IA ${res.status}`; continue; }
+    if (!res.ok) { const body = (await res.text().catch(() => "")).slice(0, 200); console.error("groq", model, res.status, body); last = `Groq ${model} ${res.status} ${body}`; continue; }
     const data = await res.json();
     const parsed = parseJson(data.choices?.[0]?.message?.content ?? "");
     if (parsed) return parsed;
@@ -102,7 +102,7 @@ async function gemini(system: string, parts: Json[]): Promise<Json> {
     const ko = (e: unknown) => {
       errors.push(e);
       launchSecond(); // Groq a échoué avant les 10 s : Gemini part tout de suite
-      if (errors.length >= 2 && !settled) { settled = true; clearTimeout(timer); reject(errors[errors.length - 1]); }
+      if (errors.length >= 2 && !settled) { settled = true; clearTimeout(timer); reject(new Error(errors.map((e) => (e as Error)?.message ?? String(e)).join(" | "))); }
     };
     const launchSecond = () => { if (!launched) { launched = true; second().then(ok, ko); } };
     first().then(ok, ko);
@@ -125,7 +125,7 @@ async function geminiDirect(key: string, system: string, parts: Json[]): Promise
     }).catch(() => null);
     if (!res) continue;
     if (res.status === 429) throw new Error("Trop de demandes à l'IA, réessaie dans une minute.");
-    if (!res.ok) { last = `IA ${res.status}`; continue; }
+    if (!res.ok) { const body = (await res.text().catch(() => "")).slice(0, 200); console.error("gemini", model, res.status, body); last = `Gemini ${model} ${res.status} ${body}`; continue; }
     const data = await res.json();
     const text = data.candidates?.[0]?.content?.parts?.map((p: Json) => p.text ?? "").join("") ?? "";
     const parsed = parseJson(text);
