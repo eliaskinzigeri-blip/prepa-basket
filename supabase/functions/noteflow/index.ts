@@ -8,6 +8,8 @@
 // avancée ces jours-là ; les périodes sont gardées dans profiles.frozen_ranges pour que le programme n'y touche plus non plus.
 // Elle garde aussi la clé du focus NoteFlow : une séance terminée arrête le focus qu'elle lançait (déclencheur
 // « noteflow_session_done » de la base, migration 20261103090000).
+// action « move » (assistant vocal Jarvis, via la fonction « noteflow-jarvis » de NoteFlow) : déplace une séance prévue
+// à une autre date ou heure, même durée ; elle passe en « manual » pour que le programme ne la replace pas.
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2.46.1";
 
@@ -58,6 +60,28 @@ Deno.serve(async (req) => {
   if (!p) return json({ error: "Compte Prépa Basket introuvable pour ce jeton" }, 403);
 
   const today = parisToday();
+
+  // Jarvis : déplacer une séance prévue (même durée)
+  if (body.action === "move") {
+    const id = String(body.id ?? "");
+    const date = typeof body.date === "string" && DATE.test(body.date) ? body.date : null;
+    const start = minutes(body.start);
+    if (!UUID.test(id)) return json({ error: "Séance inconnue." }, 400);
+    if (!date || start == null || start >= 1440) return json({ error: "Date ou heure invalide." }, 400);
+    if (date < today || (date === today && start < parisMinutes() - 5)) return json({ error: "Cette heure est déjà passée." }, 400);
+    const { data: e } = await db.from("events").select("id, date, start_min, end_min, type, title, status, payload")
+      .eq("id", id).eq("user_id", p.id).maybeSingle();
+    if (!e || e.status !== "planned") return json({ error: "Cette séance n'est plus prévue." }, 404);
+    const length = e.start_min != null ? (e.end_min ?? e.start_min + p.session_minutes) - e.start_min : p.session_minutes;
+    const end = Math.min(1440, start + Math.max(5, length));
+    const up = await db.from("events").update({
+      date, start_min: start, end_min: end, source: "manual",
+      payload: { ...(e.payload ?? {}), noteflow: "jarvis", note: "Séance déplacée par Jarvis" },
+    }).eq("id", id);
+    if (up.error) return json({ error: up.error.message }, 500);
+    return json({ ok: true, id, date, start, end, title: e.title, type: e.type, url: `${SITE}/evenement/${id}` });
+  }
+
   // Jours protégés : ceux reçus de NoteFlow (liste complète à chaque envoi), sinon ceux déjà gardés
   const frozen: Range[] = Array.isArray(body.frozen) ? cleanRanges(body.frozen, today) : cleanRanges(p.frozen_ranges, today);
   const isFrozen = (d: string) => frozen.some((r) => d >= r.start && d <= r.end);
