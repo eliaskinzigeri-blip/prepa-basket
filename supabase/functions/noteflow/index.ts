@@ -4,6 +4,8 @@
 //    créneau « Cours » de la semaine type ce jour-là ;
 // 2. prof absent (cours annulé) : avance la prochaine séance juste après le retour à la maison ce jour-là ;
 // 3. renvoie les séances à venir, que NoteFlow affiche en rappels (lien vers la séance, mode focus).
+// Jours protégés (body.frozen : [{start, end, label}], bornes comprises) : aucun créneau remplacé et aucune séance
+// avancée ces jours-là ; les périodes sont gardées dans profiles.frozen_ranges pour que le programme n'y touche plus non plus.
 // Elle garde aussi la clé du focus NoteFlow : une séance terminée arrête le focus qu'elle lançait (déclencheur
 // « noteflow_session_done » de la base, migration 20261103090000).
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
@@ -24,6 +26,11 @@ const FOCUS_KEY = /^[\w-]{20,64}$/;
 const HEAVY = new Set(["detente", "muscle", "vitesse", "explosivite", "force", "appuis", "endurance"]);
 const isHeavy = (e: { type: string; payload?: Record<string, unknown> | null }) =>
   e.type === "test" || (e.type === "workout" && (!!e.payload?.heavy || HEAVY.has(String(e.payload?.template ?? ""))));
+type Range = { start: string; end: string; label?: string };
+const cleanRanges = (raw: unknown, today: string): Range[] =>
+  (Array.isArray(raw) ? raw : []).slice(0, 12)
+    .filter((r: Range) => DATE.test(r?.start) && DATE.test(r?.end) && r.end >= r.start && r.end >= today)
+    .map((r: Range) => ({ start: r.start, end: r.end, label: clean(r.label) }));
 const addDay = (d: string, n: number) => new Date(Date.parse(d + "T12:00:00Z") + n * 864e5).toISOString().slice(0, 10);
 const weekdayOf = (d: string) => (new Date(d + "T12:00:00Z").getUTCDay() + 6) % 7; // lundi = 0
 
@@ -47,11 +54,14 @@ Deno.serve(async (req) => {
   const body = await req.json().catch(() => ({}));
   const token = req.headers.get("x-noteflow-token") ?? "";
   if (!UUID.test(token)) return json({ error: "Jeton invalide" }, 401);
-  const { data: p } = await db.from("profiles").select("id, latest_min, session_minutes, noteflow_focus_key").eq("noteflow_token", token).maybeSingle();
+  const { data: p } = await db.from("profiles").select("id, latest_min, session_minutes, noteflow_focus_key, frozen_ranges").eq("noteflow_token", token).maybeSingle();
   if (!p) return json({ error: "Compte Prépa Basket introuvable pour ce jeton" }, 403);
 
   const today = parisToday();
-  const days: Day[] = (Array.isArray(body.days) ? body.days : []).filter((d: Day) => DATE.test(d?.date) && d.date >= today).slice(0, 21);
+  // Jours protégés : ceux reçus de NoteFlow (liste complète à chaque envoi), sinon ceux déjà gardés
+  const frozen: Range[] = Array.isArray(body.frozen) ? cleanRanges(body.frozen, today) : cleanRanges(p.frozen_ranges, today);
+  const isFrozen = (d: string) => frozen.some((r) => d >= r.start && d <= r.end);
+  const days: Day[] = (Array.isArray(body.days) ? body.days : []).filter((d: Day) => DATE.test(d?.date) && d.date >= today && !isFrozen(d.date)).slice(0, 21);
 
   // 1. Créneaux datés NoteFlow : on remplace ceux des jours reçus
   if (days.length) {
@@ -89,7 +99,7 @@ Deno.serve(async (req) => {
     const already = events.find((e) => e.date === d.date && e.payload?.noteflow === "absence");
     if (already && (already.payload?.pinned || already.status !== "planned" || already.start_min == null || start >= already.start_min)) continue;
     const next = already ?? events.find((e) => e.type === "workout" && e.status === "planned" && e.source === "program" && e.date >= d.date && e.start_min != null
-      && !e.payload?.pinned && !(isHeavy(e) && loaded(d)));
+      && !e.payload?.pinned && !isFrozen(e.date) && !(isHeavy(e) && loaded(d)));  // une séance d'un jour protégé n'est jamais avancée
     if (!next) continue;
     const length = (next.end_min ?? next.start_min + p.session_minutes) - next.start_min;
     const end = start + length;
@@ -112,6 +122,7 @@ Deno.serve(async (req) => {
   const focusKey = typeof body.focusKey === "string" && FOCUS_KEY.test(body.focusKey) ? body.focusKey : null;
   await db.from("profiles").update({
     noteflow_synced_at: new Date().toISOString(),
+    ...(Array.isArray(body.frozen) ? { frozen_ranges: frozen } : {}),
     ...(focusKey && focusKey !== p.noteflow_focus_key ? { noteflow_focus_key: focusKey } : {}),
   }).eq("id", p.id);
 

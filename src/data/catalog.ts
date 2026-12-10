@@ -139,6 +139,10 @@ export const HOLIDAYS: Record<"A" | "B" | "C", [string, string][]> = {
   B: [["2026-10-17", "2026-11-02"], ["2026-12-19", "2027-01-04"], ["2027-02-20", "2027-03-08"], ["2027-04-17", "2027-05-03"], ["2027-05-07", "2027-05-08"], ["2027-07-03", "2027-09-01"]],
   C: [["2026-10-17", "2026-11-02"], ["2026-12-19", "2027-01-04"], ["2027-02-06", "2027-02-22"], ["2027-04-03", "2027-04-19"], ["2027-05-07", "2027-05-08"], ["2027-07-03", "2027-09-01"]],
 };
+/** Jour protégé par NoteFlow : le programme n'y touche plus. */
+export function isFrozen(profile: { frozen_ranges?: { start: string; end: string }[] | null }, date: string): boolean {
+  return (profile.frozen_ranges ?? []).some((r) => date >= r.start && date <= r.end);
+}
 export function isHoliday(zone: "A" | "B" | "C" | null, date: string): boolean {
   if (!zone) return false;
   return HOLIDAYS[zone].some(([a, b]) => date >= a && date < b);

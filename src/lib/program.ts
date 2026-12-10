@@ -1,6 +1,6 @@
 // Génération du programme : place chaque séance dans un créneau libre précis,
 // en respectant cours, entraînements club, matchs, heure limite et jour de repos.
-import { TEMPLATES, isHoliday, skill } from "../data/catalog";
+import { TEMPLATES, isFrozen, isHoliday, skill } from "../data/catalog";
 import { addDays, diffDays, weekday } from "./format";
 import { hasRower, rowerPlan } from "./rower/plans";
 import type { CalEvent, EventPayload, Place, Profile, Slot } from "./types";
@@ -181,7 +181,7 @@ export function generateProgram(profile: Profile, slots: Slot[], fixed: CalEvent
 
   for (let w = 0; w < weeks; w++) {
     const monday = addDays(start, w * 7);
-    const days = Array.from({ length: 7 }, (_, i) => addDays(monday, i)).filter((d) => d >= fromDate);
+    const days = Array.from({ length: 7 }, (_, i) => addDays(monday, i)).filter((d) => d >= fromDate && !isFrozen(profile, d));  // jours protégés : rien n'y est ajouté
     if (!days.length) continue;
     const holidayWeek = days.filter((d) => isHoliday(profile.vacation_zone, d)).length >= 4;
     const minutes = holidayWeek ? Math.min(profile.session_minutes + 15, 90) : profile.session_minutes;
@@ -320,9 +320,11 @@ export function generateProgram(profile: Profile, slots: Slot[], fixed: CalEvent
 /** Après un imprévu ou un déplacement : nouveau créneau le plus proche, même jour d'abord (US6). */
 export function relocate(ev: CalEvent, profile: Profile, slots: Slot[], events: CalEvent[]): { date: string; start_min: number; end_min: number } | null {
   const len = (ev.end_min ?? 0) - (ev.start_min ?? 0) || profile.session_minutes + WARMUP_MIN;
+  if (isFrozen(profile, ev.date)) return null;  // jour protégé : la séance n'en bouge pas
   for (let k = 0; k < 7; k++) {
     for (const d of k === 0 ? [ev.date] : [addDays(ev.date, k), addDays(ev.date, -k)]) {
       if (d < ev.date && k > 0) continue; // on ne replace pas dans le passé
+      if (isFrozen(profile, d)) continue;  // ni sur un jour protégé
       if (events.some((e) => e.date === d && e.type === "rest")) continue;
       if (events.some((e) => e.id !== ev.id && e.date === d && (e.type === "workout" || e.type === "basket" || e.type === "test"))) continue;
       if (isHeavySession(ev) && heavyForbidden(d, profile, slots, events)) continue;

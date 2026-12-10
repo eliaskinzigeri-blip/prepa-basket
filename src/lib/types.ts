@@ -25,6 +25,8 @@ export interface Profile {
   ab_weeks: boolean;
   ab_reference: string | null;
   vacation_zone: "A" | "B" | "C" | null;
+  /** Jours protégés (envoyés par NoteFlow) : aucune séance n'y est ajoutée, déplacée ni supprimée. Bornes comprises. */
+  frozen_ranges?: { start: string; end: string; label?: string }[] | null;
   latest_min: number;
   session_minutes: 30 | 45 | 60 | 90;
   /** Une session de tests toutes les N semaines (réglable dans le profil). */
