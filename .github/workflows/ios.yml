@@ -2,9 +2,9 @@
 # Lancement : à chaque push sur main, ou à la main (onglet Actions → « IPA iPhone » → Run workflow).
 name: IPA iPhone
 
+# L'appli iPhone se fabrique maintenant dans le dépôt prepa-basket-ios (coquille qui charge le site en ligne) :
+# cette version tout-en-un ne part plus qu'à la main.
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
 
 # Écriture des versions GitHub (IPA) et de la branche « sidestore » (source.json)
