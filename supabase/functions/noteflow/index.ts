@@ -8,6 +8,9 @@
 // avancée ces jours-là ; les périodes sont gardées dans profiles.frozen_ranges pour que le programme n'y touche plus non plus.
 // Elle garde aussi la clé du focus NoteFlow : une séance terminée arrête le focus qu'elle lançait (déclencheur
 // « noteflow_session_done » de la base, migration 20261103090000).
+// action « injury » (« Signaler une absence » de NoteFlow) : blessure sur les bras et/ou les jambes à partir de `from`
+// jusqu'à une date ; gardée dans profiles.injuries (le programme n'y place plus de séance qui sollicite la zone) et
+// appliquée tout de suite aux séances prévues : retirées, ou passées en « Jambes · sans les bras » / haut du corps.
 // action « move » (assistant vocal Jarvis, via la fonction « noteflow-jarvis » de NoteFlow) : déplace une séance prévue
 // à une autre date ou heure, même durée ; elle passe en « manual » pour que le programme ne la replace pas.
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
@@ -56,10 +59,51 @@ Deno.serve(async (req) => {
   const body = await req.json().catch(() => ({}));
   const token = req.headers.get("x-noteflow-token") ?? "";
   if (!UUID.test(token)) return json({ error: "Jeton invalide" }, 401);
-  const { data: p } = await db.from("profiles").select("id, latest_min, session_minutes, noteflow_focus_key, frozen_ranges").eq("noteflow_token", token).maybeSingle();
+  const { data: p } = await db.from("profiles").select("id, latest_min, session_minutes, noteflow_focus_key, frozen_ranges, injuries").eq("noteflow_token", token).maybeSingle();
   if (!p) return json({ error: "Compte Prépa Basket introuvable pour ce jeton" }, 403);
 
   const today = parisToday();
+
+  // NoteFlow « Signaler une absence » : blessure bras / jambes
+  if (body.action === "injury") {
+    const from = typeof body.from === "string" && DATE.test(body.from) ? (body.from < today ? today : body.from) : today;
+    const label = clean(body.label) || "Blessure";
+    const add = (Array.isArray(body.injuries) ? body.injuries : []).slice(0, 2)
+      .filter((i: { zone?: string; until?: string }) => (i?.zone === "bras" || i?.zone === "jambes") && DATE.test(i?.until ?? "") && i.until! >= from)
+      .map((i: { zone: "bras" | "jambes"; until: string }) => ({ zone: i.zone, from, until: i.until, label }));
+    if (!add.length) return json({ error: "Aucune blessure valide." }, 400);
+    type Inj = { zone: "bras" | "jambes"; from?: string; until: string; label?: string };
+    const injuries: Inj[] = [...((p.injuries ?? []) as Inj[]).filter((i) => i.until >= today), ...add].slice(-8);
+    const up = await db.from("profiles").update({ injuries }).eq("id", p.id);
+    if (up.error) return json({ error: up.error.message }, 500);
+    const out = (d: string, zone: "bras" | "jambes") => injuries.some((i) => i.zone === zone && d >= (i.from ?? "") && d <= i.until);
+    const last = add.reduce((m: string, i: Inj) => (i.until > m ? i.until : m), from);
+    const { data: evs } = await db.from("events").select("id, date, start_min, end_min, type, title, payload")
+      .eq("user_id", p.id).eq("status", "planned").in("type", ["workout", "basket", "test"]).gte("date", from).lte("date", last);
+    const LEGS = new Set(["muscle", "detente", "vitesse", "explosivite", "force", "appuis", "jambes"]);
+    let removed = 0, changed = 0;
+    for (const e of evs ?? []) {
+      const arm = out(e.date, "bras"), legs = out(e.date, "jambes");
+      if (!arm && !legs) continue;
+      const tpl = String(e.payload?.template ?? "");
+      let next: Record<string, unknown> | null = null;  // null : séance retirée
+      if (arm && !legs && e.type === "workout" && LEGS.has(tpl)) {
+        const { rower: _r, ...rest } = (e.payload ?? {}) as Record<string, unknown>;
+        next = { title: "Jambes · sans les bras", end_min: e.start_min != null ? e.start_min + 60 : e.end_min,
+          payload: { ...rest, template: "jambes", heavy: true, injury: "bras", noteflow: "injury" } };
+      } else if (legs && !arm && e.type === "basket" && e.payload?.mode === "dribble") {
+        continue;  // dribble sur place : les jambes ne travaillent presque pas
+      } else if (legs && !arm && (e.type === "test" || (e.type === "workout" && (LEGS.has(tpl) || !!e.payload?.heavy)))) {
+        next = { type: "workout", title: "Haut du corps (jambes au repos)",
+          payload: { ...(e.payload ?? {}), template: "haut", heavy: false, injury: "jambes", noteflow: "injury" } };
+      } else if (legs && !arm && e.type === "workout") {
+        continue;  // haut du corps, gainage, récupération : faisables les jambes au repos
+      }
+      const r = next ? await db.from("events").update(next).eq("id", e.id) : await db.from("events").delete().eq("id", e.id);
+      if (!r.error) next ? changed++ : removed++;
+    }
+    return json({ ok: true, removed, changed, injuries });
+  }
 
   // Jarvis : déplacer une séance prévue (même durée)
   if (body.action === "move") {

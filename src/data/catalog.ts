@@ -142,8 +142,8 @@ export const HOLIDAYS: Record<"A" | "B" | "C", [string, string][]> = {
   C: [["2026-10-17", "2026-11-02"], ["2026-12-19", "2027-01-04"], ["2027-02-06", "2027-02-22"], ["2027-04-03", "2027-04-19"], ["2027-05-07", "2027-05-08"], ["2027-07-03", "2027-09-01"]],
 };
 /** Blessure en cours ce jour-là sur cette zone (bornes : jusqu'au jour `until` compris). */
-export function injuredOn(profile: { injuries?: { zone: string; until: string }[] | null }, date: string, zone: "bras" | "jambes"): boolean {
-  return (profile.injuries ?? []).some((i) => i.zone === zone && date <= i.until);
+export function injuredOn(profile: { injuries?: { zone: string; from?: string; until: string }[] | null }, date: string, zone: "bras" | "jambes"): boolean {
+  return (profile.injuries ?? []).some((i) => i.zone === zone && date >= (i.from ?? "") && date <= i.until);
 }
 /** Jour protégé par NoteFlow : le programme n'y touche plus. */
 export function isFrozen(profile: { frozen_ranges?: { start: string; end: string }[] | null }, date: string): boolean {

@@ -28,7 +28,7 @@ export interface Profile {
   /** Jours protégés (envoyés par NoteFlow) : aucune séance n'y est ajoutée, déplacée ni supprimée. Bornes comprises. */
   frozen_ranges?: { start: string; end: string; label?: string }[] | null;
   /** Blessures : jusqu'au jour `until` compris, pas de séance qui sollicite cette zone (bras : tir, dribble, haut du corps). */
-  injuries?: { zone: "bras" | "jambes"; until: string; label?: string }[] | null;
+  injuries?: { zone: "bras" | "jambes"; from?: string; until: string; label?: string }[] | null;
   latest_min: number;
   session_minutes: 30 | 45 | 60 | 90;
   /** Une session de tests toutes les N semaines (réglable dans le profil). */
