@@ -71,7 +71,8 @@ const EXPLOSIVE = new Set(["detente", "vitesse", "explosivite", "appuis"]);
 
 /** Le rameur que peut proposer cette séance du calendrier (à la maison, si le rameur est coché). */
 export function rowerOffer(e: Pick<CalEvent, "type" | "location" | "payload">, p: Pick<Profile, "home_equipment"> | null | undefined): { kind: RowerKind; note: string } | null {
-  if (e.type !== "workout" || !hasRower(p) || (e.location ?? "maison") !== "maison" || e.payload.rower) return null;
+  // Bras blessé : pas de rameur (on tire avec les bras)
+  if (e.type !== "workout" || !hasRower(p) || (e.location ?? "maison") !== "maison" || e.payload.rower || e.payload.injury === "bras" || e.payload.template === "jambes") return null;
   const t = e.payload.template ?? "";
   if (t === "recup") return { kind: "recup", note: "Facultatif · 12 min très faciles" };
   if (EXPLOSIVE.has(t)) return { kind: "warmup", note: "Facultatif · 5 min très faciles, rien de plus dur avant cette séance" };
