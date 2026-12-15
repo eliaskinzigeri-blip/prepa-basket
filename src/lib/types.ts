@@ -27,6 +27,8 @@ export interface Profile {
   vacation_zone: "A" | "B" | "C" | null;
   /** Jours protégés (envoyés par NoteFlow) : aucune séance n'y est ajoutée, déplacée ni supprimée. Bornes comprises. */
   frozen_ranges?: { start: string; end: string; label?: string }[] | null;
+  /** Blessures : jusqu'au jour `until` compris, pas de séance qui sollicite cette zone (bras : tir, dribble, haut du corps). */
+  injuries?: { zone: "bras" | "jambes"; until: string; label?: string }[] | null;
   latest_min: number;
   session_minutes: 30 | 45 | 60 | 90;
   /** Une session de tests toutes les N semaines (réglable dans le profil). */
@@ -72,6 +74,8 @@ export interface EventPayload {
   // workout
   template?: string;
   focus?: string;
+  /** Séance adaptée à une blessure (bras : jambes sans les bras ; jambes : haut du corps). */
+  injury?: "bras" | "jambes";
   easy?: number; // exercices que le joueur a lestés de lui-même (trop faciles)
   feel?: number; // ressenti de fin de séance, 1 (très dur) à 5 (facile)
   /** Séance faite au rameur (endurance à la maison). */

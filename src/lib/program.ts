@@ -1,6 +1,6 @@
 // Génération du programme : place chaque séance dans un créneau libre précis,
 // en respectant cours, entraînements club, matchs, heure limite et jour de repos.
-import { TEMPLATES, isFrozen, isHoliday, skill } from "../data/catalog";
+import { TEMPLATES, injuredOn, isFrozen, isHoliday, skill } from "../data/catalog";
 import { addDays, diffDays, weekday } from "./format";
 import { hasRower, rowerPlan } from "./rower/plans";
 import type { CalEvent, EventPayload, Place, Profile, Slot } from "./types";
@@ -181,8 +181,13 @@ export function generateProgram(profile: Profile, slots: Slot[], fixed: CalEvent
 
   for (let w = 0; w < weeks; w++) {
     const monday = addDays(start, w * 7);
-    const days = Array.from({ length: 7 }, (_, i) => addDays(monday, i)).filter((d) => d >= fromDate && !isFrozen(profile, d));  // jours protégés : rien n'y est ajouté
+    // Jours protégés : rien n'y est ajouté. Bras et jambes blessés en même temps : aucune séance.
+    const days = Array.from({ length: 7 }, (_, i) => addDays(monday, i))
+      .filter((d) => d >= fromDate && !isFrozen(profile, d) && !(injuredOn(profile, d, "bras") && injuredOn(profile, d, "jambes")));
     if (!days.length) continue;
+    // Blessure dans la semaine : bras → jambes seulement, sans les bras ; jambes → haut du corps seulement
+    const armOut = days.some((d) => injuredOn(profile, d, "bras"));
+    const legsOut = days.some((d) => injuredOn(profile, d, "jambes"));
     const holidayWeek = days.filter((d) => isHoliday(profile.vacation_zone, d)).length >= 4;
     const minutes = holidayWeek ? Math.min(profile.session_minutes + 15, 90) : profile.session_minutes;
     const placed: NewEvent[] = [];
@@ -245,10 +250,28 @@ export function generateProgram(profile: Profile, slots: Slot[], fixed: CalEvent
       plans.push({ type: "workout", title: "Endurance · rameur", minutes: 30, heavy: false, needs: ["maison"], payload: { template: "endurance", focus: "endurance" } });
     }
 
+    // Blessure : chaque séance devient ce que le joueur peut faire (tests, tir et dribble retirés si le bras est blessé)
+    if (armOut || legsOut) {
+      for (let k = plans.length - 1; k >= 0; k--) {
+        const pl = plans[k];
+        if (armOut && legsOut) { plans.splice(k, 1); continue; }
+        if (armOut) {
+          if (pl.type === "test" || pl.payload.template === "endurance" && hasRower(profile)) { plans.splice(k, 1); continue; }
+          const t = TEMPLATES.jambes;
+          plans[k] = { type: "workout", title: t.title, minutes: Math.min(pl.minutes, 45), heavy: true, needs: ["maison", "salle"], payload: { template: "jambes", focus: pl.payload.focus, injury: "bras" } };
+        } else if (pl.heavy || pl.type === "test") {
+          const t = TEMPLATES.haut;
+          plans[k] = { type: "workout", title: `${t.title} (jambes au repos)`, minutes: pl.minutes, heavy: false, needs: ["maison", "salle"], payload: { template: "haut", focus: pl.payload.focus, injury: "jambes" } };
+        }
+      }
+      // Bras blessé : 3 séances de jambes au plus dans la semaine (48 h entre deux séances lourdes de toute façon)
+      if (armOut) plans.splice(3);
+    }
+
     // Les séances jambes lourdes d'abord : ce sont les plus contraintes.
     plans.sort((a, b) => Number(b.heavy) - Number(a.heavy) || b.minutes - a.minutes);
     // Repli : une séance sans créneau compatible (lieu, durée) devient du dribble, faisable partout.
-    const fallback = (p: Plan): Plan | null => (p.type === "basket" && p.payload.mode === "dribble") || p.type === "test" ? null
+    const fallback = (p: Plan): Plan | null => armOut || (p.type === "basket" && p.payload.mode === "dribble") || p.type === "test" ? null
       : { type: "basket", title: "Dribble · réflexes", minutes: Math.min(p.minutes, 30), heavy: false, needs: null, payload: { mode: "dribble", focus: p.payload.focus, games: ["reflexes", "sequence", "crossover"] } };
     for (const plan of plans) {
       const need = plan.minutes + (plan.type === "basket" && plan.payload.mode === "dribble" ? 0 : WARMUP_MIN);
@@ -305,7 +328,7 @@ export function generateProgram(profile: Profile, slots: Slot[], fixed: CalEvent
 
     // Lendemain de match : récupération légère si le jour est libre (US16).
     for (const d of days) {
-      if (!matchDays.has(addDays(d, -1)) || placed.some((e) => e.date === d && e.type !== "rest")) continue;
+      if (armOut || !matchDays.has(addDays(d, -1)) || placed.some((e) => e.date === d && e.type !== "rest")) continue;
       const i = freeIntervals(d, profile, slots, context()).find((x) => x.end - x.start >= 20);
       if (!i) continue;
       const restIdx = placed.findIndex((e) => e.date === d && e.type === "rest");

@@ -100,3 +100,21 @@ describe("jours protégés (NoteFlow)", () => {
     expect(spot === null || spot.date < "2026-11-23" || spot.date > "2026-11-29").toBe(true);
   });
 });
+
+describe("blessure (poignet cassé)", () => {
+  // Bras jusqu'au 13 décembre (4 semaines), jambes jusqu'au 22 novembre (1re semaine)
+  const hurt = { ...profile, injuries: [{ zone: "bras", until: "2026-12-13" }, { zone: "jambes", until: "2026-11-22" }] } as Profile;
+  const out = generateProgram(hurt, slots, matches, start, 4).filter((e) => e.type !== "rest");
+  it("aucune séance tant que bras et jambes sont blessés", () => {
+    expect(out.filter((e) => e.date <= "2026-11-22")).toEqual([]);
+  });
+  it("ensuite : jambes seulement, sans tir, dribble, tests, rameur ni haut du corps", () => {
+    expect(out.length).toBeGreaterThan(0);
+    for (const e of out) {
+      expect(e.type).toBe("workout");
+      expect(e.payload.template).toBe("jambes");
+    }
+    for (let w = 1; w < 4; w++) expect(week(w).length).toBeGreaterThan(0);
+    for (let w = 1; w < 4; w++) expect(out.filter((e) => e.date >= addDays(start, w * 7) && e.date < addDays(start, w * 7 + 7)).length).toBeLessThanOrEqual(3);
+  });
+});

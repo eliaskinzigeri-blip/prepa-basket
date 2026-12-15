@@ -40,7 +40,9 @@ export const canLest = (e: Exercise) => e.equipment.every((x) => NO_LOAD_GEAR.ha
 
 export function exercisesFor(template: string, location: string | null | undefined, profile: Pick<Profile, "home_equipment">, minutes: number, seed = "", prog: Level = BEGINNER): Exercise[] {
   const t = TEMPLATES[template] ?? TEMPLATES.haut;
-  const eq = equipmentFor(location, profile);
+  // Bras blessé : rien dans les mains (poids du corps) et aucun appui sur les mains ou les bras
+  const armSafe = template === "jambes";
+  const eq = armSafe ? new Set<string>() : equipmentFor(location, profile);
   const count = minutes <= 30 ? 4 : minutes <= 45 ? 5 : minutes <= 60 ? 6 : 8;
   // récupération : toujours facile ; avant 15 ans, pas de mouvements olympiques ni de barre lourde au niveau avancé
   const stage = t.style === "light" ? 1 : prog.stage;
@@ -51,6 +53,7 @@ export function exercisesFor(template: string, location: string | null | undefin
     if (out.length >= count) break;
     // séance légère : aucun exercice qui charge fortement les jambes
     const pool = EXERCISES.filter((e) => e.pattern === pattern && canDo(e, eq) && !used.has(e.id) && (t.heavyLegs || !e.heavyLegs)
+      && !(armSafe && ARM_LOAD.test(e.name))
       && e.level <= stage && !(young && e.level === 3 && e.equipment.includes("barre")));
     // le plus dur débloqué d'abord (on progresse), puis le matériel du lieu (en salle : barres et machines), puis tirage
     const top = Math.max(0, ...pool.map((e) => e.level));
@@ -70,6 +73,8 @@ export function exercisesFor(template: string, location: string | null | undefin
 }
 
 const EXPLOSIVE = new Set(["saut", "puissance", "lateral", "cheville"]);
+/** Exercices en appui sur les mains ou qui font travailler les bras : exclus quand le bras est blessé. */
+const ARM_LOAD = /quatre pattes|planche|pompe|burpee|mountain|bras|épaule|traction|ramper/i;
 
 /**
  * Dosage selon l'objectif de la séance et le palier : le volume monte de palier en palier
