@@ -6,7 +6,7 @@ App mobile (PWA) de préparation physique et technique pour joueurs de basket, c
 - **Back** : Supabase (projet `prepa-basket`, `emlwxdeugtzmbhlixgbb`, région Paris) : auth, base Postgres avec RLS, temps réel, Edge Functions.
 - **Caméra** : MediaPipe Tasks Vision, exécuté sur le téléphone. Aucune vidéo n'est envoyée ; les replays restent dans IndexedDB.
 
-**En ligne** : https://prepa-basket.vercel.app (projet Vercel `prepa-basket`, déployé avec `npx vercel deploy --prod`). PageSpeed : 99–100 sur mobile et 100 sur desktop dans les 4 catégories.
+**En ligne** : https://prepa-basket.vercel.app (projet Vercel `prepa-basket`, relié au dépôt GitHub : chaque push sur `main` est déployé tout seul). PageSpeed : 99–100 sur mobile et 100 sur desktop dans les 4 catégories.
 
 ## Lancer
 
