@@ -119,6 +119,15 @@ async function push(p: Pending) {
   if (p.eventDone) await supabase.from("events").update({ status: "done", ...(p.eventPayload ? { payload: p.eventPayload } : {}) }).eq("id", p.eventDone);
 }
 
+/** Séance lancée (écran de la séance ouvert) : notée une fois dans l'événement. La base prévient alors NoteFlow
+ *  (déclencheur « noteflow_session_started »), qui arrête le mode focus lancé avant la séance. */
+export async function markStarted(e: { id: string; status?: string; payload?: object | null } | null | undefined) {
+  if (!e || e.status !== "planned" || (e.payload as { startedAt?: string } | null)?.startedAt) return;
+  try {
+    await supabase.from("events").update({ payload: { ...(e.payload ?? {}), startedAt: new Date().toISOString() } }).eq("id", e.id).eq("status", "planned");
+  } catch { /* hors ligne : le focus finira à l'heure de la séance */ }
+}
+
 export async function saveSession(p: Pending): Promise<"saved" | "queued"> {
   // Ceinture cardio portée pendant la séance : on joint la FC (moyenne, max, temps par zone, courbe)
   if (!p.session.results?.heart && heart.samples.length) {

@@ -7,7 +7,7 @@ import { Icon } from "../components/Icon";
 import { ExerciseAnim } from "../components/ExerciseAnim";
 import { BottomAction, IconButton, Notice, Sheet, Stepper } from "../components/ui";
 import { alternatives, canLest, exercisesFor, NO_LOAD_GEAR, oneRm, sideHint } from "../lib/exercises";
-import { checkRecords, saveSession } from "../lib/data";
+import { checkRecords, markStarted, saveSession } from "../lib/data";
 import { supabase } from "../lib/supabase";
 import { chrono, num } from "../lib/format";
 import { TEMPLATES } from "../data/catalog";
@@ -100,6 +100,9 @@ function WorkoutScreen() {
     setRestEnd(null);
     navigator.vibrate?.([120, 60, 120]);
   }, [rest, paused]);
+
+  // Séance lancée : NoteFlow arrête le focus d'avant-séance
+  useEffect(() => { void markStarted(event); }, [event?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // La séance existe dès l'échauffement fait : on la garde à chaque changement.
   useEffect(() => {

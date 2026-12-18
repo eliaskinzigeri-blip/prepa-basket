@@ -11,6 +11,8 @@
 // action « injury » (« Signaler une absence » de NoteFlow) : blessure sur les bras et/ou les jambes à partir de `from`
 // jusqu'à une date ; gardée dans profiles.injuries (le programme n'y place plus de séance qui sollicite la zone) et
 // appliquée tout de suite aux séances prévues : retirées, ou passées en « Jambes · sans les bras » / haut du corps.
+// actions « add » et « delete » (« Planifier une plage » de NoteFlow) : ajoute une vraie séance (blessures appliquées,
+// source « manual » pour que le programme ne la replace pas) ou retire une séance prévue.
 // action « move » (assistant vocal Jarvis, via la fonction « noteflow-jarvis » de NoteFlow) : déplace une séance prévue
 // à une autre date ou heure, même durée ; elle passe en « manual » pour que le programme ne la replace pas.
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
@@ -126,6 +128,43 @@ Deno.serve(async (req) => {
     return json({ ok: true, id, date, start, end, title: e.title, type: e.type, url: `${SITE}/evenement/${id}` });
   }
 
+  // « Planifier une plage » de NoteFlow : ajouter une vraie séance (règles d'adaptation des blessures appliquées)
+  if (body.action === "add") {
+    const date = typeof body.date === "string" && DATE.test(body.date) ? body.date : null;
+    const start = minutes(body.start), end = minutes(body.end);
+    if (!date || start == null || end == null || end <= start) return json({ error: "Date ou heure invalide." }, 400);
+    if (date < today) return json({ error: "Ce jour est déjà passé." }, 400);
+    type Inj = { zone: "bras" | "jambes"; from?: string; until: string };
+    const hurt = (zone: "bras" | "jambes") => ((p.injuries ?? []) as Inj[]).some((i) => i.zone === zone && date >= (i.from ?? "") && date <= i.until);
+    const arm = hurt("bras"), legs = hurt("jambes");
+    if (arm && legs) return json({ error: "Bras et jambes au repos ce jour-là : pas de séance." }, 409);
+    const { data: clash } = await db.from("events").select("id").eq("user_id", p.id).eq("date", date).eq("status", "planned")
+      .in("type", SESSION_TYPES).lt("start_min", end).gt("end_min", start).limit(1);
+    if (clash?.length) return json({ error: "Une séance est déjà prévue à cette heure." }, 409);
+    const ROTATE = ["explosivite", "force", "appuis", "detente"];
+    const pick = ROTATE[Math.abs([...date].reduce((h, c) => h * 31 + c.charCodeAt(0), 7)) % ROTATE.length];
+    const tpl = arm ? "jambes" : legs ? "haut" : (typeof body.template === "string" && HEAVY.has(body.template) ? body.template : pick);
+    const TITLE: Record<string, string> = { explosivite: "Workout explosivité", force: "Force & prévention", appuis: "Appuis & défense",
+      detente: "Détente · dunk", jambes: "Jambes · sans les bras", haut: "Haut du corps (jambes au repos)" };
+    const range = typeof body.range === "string" ? body.range.slice(0, 40) : undefined;
+    const ins = await db.from("events").insert({
+      user_id: p.id, date, start_min: start, end_min: arm ? Math.min(end, start + 60) : end, type: "workout", title: TITLE[tpl],
+      location: "maison", source: "manual", status: "planned",
+      payload: { template: tpl, heavy: tpl !== "haut", noteflow: "range", ...(range ? { range } : {}), ...(arm ? { injury: "bras" } : legs ? { injury: "jambes" } : {}) },
+    }).select("id, title").single();
+    if (ins.error) return json({ error: ins.error.message }, 500);
+    return json({ ok: true, id: ins.data.id, title: ins.data.title, url: `${SITE}/evenement/${ins.data.id}` });
+  }
+
+  // « Planifier une plage » de NoteFlow : retirer une séance prévue (moins de sport, jour sans sport, séance supprimée)
+  if (body.action === "delete") {
+    const id = String(body.id ?? "");
+    if (!UUID.test(id)) return json({ error: "Séance inconnue." }, 400);
+    const del = await db.from("events").delete().eq("id", id).eq("user_id", p.id).eq("status", "planned").select("id");
+    if (del.error) return json({ error: del.error.message }, 500);
+    return json({ ok: true, removed: del.data?.length ?? 0 });
+  }
+
   // Jours protégés : ceux reçus de NoteFlow (liste complète à chaque envoi), sinon ceux déjà gardés
   const frozen: Range[] = Array.isArray(body.frozen) ? cleanRanges(body.frozen, today) : cleanRanges(p.frozen_ranges, today);
   const isFrozen = (d: string) => frozen.some((r) => d >= r.start && d <= r.end);
@@ -196,7 +235,7 @@ Deno.serve(async (req) => {
 
   // 3. Séances à venir pour NoteFlow (rappels avec lien et mode focus)
   const to = new Date(Date.now() + 21 * 86400000).toISOString().slice(0, 10);
-  const { data: sessions } = await db.from("events").select("id, date, start_min, end_min, type, title")
+  const { data: sessions } = await db.from("events").select("id, date, start_min, end_min, type, title, payload")
     .eq("user_id", p.id).eq("status", "planned").in("type", SESSION_TYPES).gte("date", today).lte("date", to)
     .not("start_min", "is", null).order("date").order("start_min").limit(60);
   return json({
@@ -204,6 +243,10 @@ Deno.serve(async (req) => {
     sessions: (sessions ?? []).map((e) => ({
       id: e.id, date: e.date, start: e.start_min, end: e.end_min ?? e.start_min + p.session_minutes, type: e.type, title: e.title,
       url: `${SITE}/evenement/${e.id}`,
+      // Séance adaptée par une absence (blessure) ou déjà lancée : NoteFlow ne lance pas de focus avant
+      adapted: !!(e.payload?.injury || e.payload?.noteflow === "injury"), started: !!e.payload?.startedAt,
+      // Séance placée par « Planifier une plage » de NoteFlow
+      range: typeof e.payload?.range === "string" ? e.payload.range : undefined,
     })),
   });
 });
