@@ -252,9 +252,9 @@ function WorkoutScreen() {
       {swap ? (
         <Sheet title="Remplacer l'exercice" onClose={() => setSwap(false)}>
           <p className="pb-muted" style={{ margin: "0 0 12px", fontSize: 14 }}>Même muscle, avec le matériel disponible ici.</p>
-          {alternatives(ex, location, profile!).length ? (
+          {alternatives(ex, location, profile!, template).length ? (
             <div className="pb-glass" style={{ padding: "4px 0" }}>
-              {alternatives(ex, location, profile!).map((a) => (
+              {alternatives(ex, location, profile!, template).map((a) => (
                 <button key={a.id} className="pb-li" onClick={() => { setList((l) => l.map((x, i) => (i === idx ? a : x))); setSetNo(1); setLoad(lastLoads.current.get(a.id) ?? 0); setReps(a.reps ?? a.seconds ?? 10); setSwap(false); }}>
                   <div className="t">{a.name}<small>{a.muscles}</small></div><Icon name="swap" size="sm" className="pb-muted" />
                 </button>

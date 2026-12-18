@@ -49,6 +49,17 @@ export function exercisesFor(template: string, location: string | null | undefin
   const young = prog.age != null && prog.age < 15;
   const used = new Set<string>();
   const out: Exercise[] = [];
+  // Bras blessé : liste fixe d'exercices stables (deux pieds au sol ou allongé), sans risque de chute : en tombant,
+  // on se rattrape d'instinct avec les mains. Pas de lest non plus.
+  if (armSafe) {
+    for (const id of ARM_SAFE_LEGS.slice(0, count)) {
+      const e = BY_ID.get(id);
+      if (!e) continue;
+      const ex = prescribe(e, t.style ?? "hyper", prog.step, 1, young);
+      out.push(prog.deload ? { ...ex, sets: Math.max(2, ex.sets - 1) } : ex);
+    }
+    return out;
+  }
   for (const pattern of t.patterns) {
     if (out.length >= count) break;
     // séance légère : aucun exercice qui charge fortement les jambes
@@ -71,6 +82,18 @@ export function exercisesFor(template: string, location: string | null | undefin
   }
   return out;
 }
+
+/** Bras blessé : jambes en sécurité, dans cet ordre (pas de squat sur une jambe, fentes, mollets sur une jambe ni bonds). */
+export const ARM_SAFE_LEGS = [
+  "Bodyweight_Squat",            // squat au poids du corps, deux pieds au sol, lent
+  "3645",                        // pont fessier sur une jambe (allongé)
+  "Platform_Hamstring_Slides",   // glissé d'ischios (allongé)
+  "3561",                        // pont fessier marché (allongé)
+  "Pelvic_Tilt_Into_Bridge",     // bascule du bassin vers le pont (allongé)
+  "Side_Lying_Groin_Stretch",    // étirement des adducteurs (allongé)
+  "Hug_Knees_To_Chest",          // genoux à la poitrine (allongé)
+  "Seated_Floor_Hamstring_Stretch",
+];
 
 const EXPLOSIVE = new Set(["saut", "puissance", "lateral", "cheville"]);
 /** Exercices en appui sur les mains ou qui font travailler les bras : exclus quand le bras est blessé. */
@@ -100,7 +123,8 @@ export function prescribe(e: Exercise, style: DoseStyle, step: number, stage = 1
 }
 
 /** Équivalents : même schéma de mouvement (même muscle), matériel disponible. */
-export function alternatives(ex: Exercise, location: string | null | undefined, profile: Pick<Profile, "home_equipment">): Exercise[] {
+export function alternatives(ex: Exercise, location: string | null | undefined, profile: Pick<Profile, "home_equipment">, template?: string): Exercise[] {
+  if (template === "jambes") return ARM_SAFE_LEGS.filter((id) => id !== ex.id).map((id) => BY_ID.get(id)!).filter(Boolean);
   const eq = equipmentFor(location, profile);
   return EXERCISES.filter((e) => e.id !== ex.id && e.pattern === ex.pattern && canDo(e, eq));
 }

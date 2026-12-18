@@ -85,7 +85,8 @@ export const TEMPLATES: Record<string, { title: string; patterns: string[]; heav
   appuis: { title: "Appuis & défense", patterns: ["lateral", "cheville", "fente", "lateral", "mollet", "lateral_core", "gainage", "mobilite"], heavyLegs: true, style: "power" },
   endurance: { title: "Endurance basket", patterns: ["cardio", "cheville", "fente", "cardio", "gainage", "lateral_core", "mollet", "mobilite"], heavyLegs: true, style: "endu" },
   haut: { title: "Haut du corps · gainage", patterns: ["poussee", "tirage", "epaules", "gainage", "lateral_core", "antirotation", "mobilite", "tirage"], heavyLegs: false, style: "hyper" },
-  // Bras blessé : jambes seulement, au poids du corps, sans appui ni charge dans les mains
+  // Bras blessé : jambes seulement, au poids du corps, sans appui ni charge dans les mains, sans risque de chute
+  // (exercices choisis dans ARM_SAFE_LEGS, src/lib/exercises.ts)
   jambes: { title: "Jambes · sans les bras", patterns: ["squat", "fente", "hanche", "mollet", "lateral", "squat", "cheville", "mobilite"], heavyLegs: true, style: "hyper" },
   recup: { title: "Récupération légère", patterns: ["mobilite", "ischios", "gainage", "lateral_core", "mollet"], heavyLegs: false, style: "light" },
 };
