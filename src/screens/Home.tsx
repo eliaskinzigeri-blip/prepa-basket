@@ -2,6 +2,7 @@ import { samePath, useActiveWorkout } from "../lib/activeWorkout";
 import { useLight, useReadiness } from "../state/readiness";
 import { ReadyDot } from "../components/Readiness";
 import { VfcCard } from "./Sleep";
+import { SessionLauncher } from "../components/SessionLauncher";
 import { STAGE_LABEL, levelIndex } from "../lib/progression";
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
@@ -75,7 +76,9 @@ export function Home() {
       {syncing ? <div style={{ marginTop: 12 }}><Notice>{syncing}</Notice></div> : null}
       {error ? <div style={{ marginTop: 12 }}><Notice tone="error">{error}</Notice></div> : null}
 
-      <div className="grid2" style={{ marginTop: 18 }}>
+      <SessionLauncher />
+
+      <div className="grid2" style={{ marginTop: 14 }}>
         <QuickTile icon="ball" title="Jeu de dribble" sub="Lancer" onClick={() => setPicker(true)} />
         {profile.has_hoop ? <QuickTile icon="hoop" title="Session shoot" sub="Panier maison" onClick={() => nav("/shoot")} />
           : <QuickTile icon="hoop" title="Session shoot" sub="Sur un terrain" onClick={() => nav("/shoot")} />}
