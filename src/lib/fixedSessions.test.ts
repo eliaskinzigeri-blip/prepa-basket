@@ -14,7 +14,7 @@ describe("séances de convalescence du poignet droit", () => {
   it("jambes + bras gauche : tous les exercices existent, rien dans les mains pour les jambes", () => {
     const list = exercisesFor("jambes_gauche", "maison", profile, 60);
     expect(list).toHaveLength(FIXED_SESSIONS.jambes_gauche.length);
-    expect(list.length).toBeLessThanOrEqual(7);
+    expect(list.length).toBeLessThanOrEqual(8);
     expect(list.some((e) => /pont|gainage|abdo/i.test(e.name + e.pattern))).toBe(false);  // aucun abdo dans cette séance
     expect(list.every((e) => !!e.photo)).toBe(true);  // une vraie photo pour chaque exercice
     const legs = list.filter((e) => !["bras_gauche", "avant_bras"].includes(e.pattern));

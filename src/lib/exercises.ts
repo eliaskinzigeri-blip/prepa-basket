@@ -102,10 +102,10 @@ export function exercisesFor(template: string, location: string | null | undefin
 export const FIXED_SESSIONS: Record<string, (string | [id: string, sets: number, reps: number])[]> = {
   // Marche abdominale remplacée par les battements de jambes (même travail allongé, et une vraie photo existe)
   abdos: [["0276", 3, 10], ["Reverse_Crunch", 2, 10], ["PB_Flutter_Kicks", 2, 12], ["PB_Glute_Bridge", 3, 12]],
-  // Courte (7 exercices, environ 30 min) et sans aucun exercice d'abdos ni de pont fessier : 4 pour les jambes, 3 pour le bras gauche
+  // Courte (8 exercices, environ 35 min) et sans aucun exercice d'abdos ni de pont fessier : 4 pour les jambes, 3 pour le bras gauche
   jambes_gauche: [
     "Bodyweight_Squat", "Platform_Hamstring_Slides", "PB_Calf_Raise_Wall", "PB_Side_Leg_Raise",
-    "PB_Hammer_Left", "PB_Triceps_Left", "PB_Wrist_Curl_Left",
+    "PB_Hammer_Left", "PB_Triceps_Left", "PB_Wrist_Curl_Left", "PB_Hand_Grip_Left",
   ],
 };
 
