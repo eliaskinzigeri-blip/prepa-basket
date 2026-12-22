@@ -38,7 +38,7 @@ export function SessionLauncher() {
   if (!profile) return null;
   const arm = injuredOn(profile, t, "bras"), legs = injuredOn(profile, t, "jambes");
   // Blessure : seulement les séances faisables (mêmes règles que le programme)
-  const workoutOk = (tpl: string) => (arm && legs ? false : arm ? tpl === "jambes" : legs ? tpl === "haut" || tpl === "recup" : tpl !== "jambes");
+  const workoutOk = (tpl: string) => (arm && legs ? false : arm ? tpl === "jambes" || tpl === "jambes_gauche" || tpl === "abdos" : legs ? tpl === "haut" || tpl === "recup" : tpl !== "jambes");
   const ballOk = !arm;               // tir et dribble : le bras travaille
   const testsOk = !arm && !legs;
   const rowerOk = hasRower(profile) && !arm && !legs;

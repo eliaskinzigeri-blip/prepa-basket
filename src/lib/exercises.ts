@@ -49,6 +49,16 @@ export function exercisesFor(template: string, location: string | null | undefin
   const young = prog.age != null && prog.age < 15;
   const used = new Set<string>();
   const out: Exercise[] = [];
+  // Séances sur mesure (convalescence du poignet droit) : exercices et doses fixes, dans l'ordre
+  const fixed = FIXED_SESSIONS[template];
+  if (fixed) {
+    return fixed.map((item) => {
+      const [id, sets, reps] = typeof item === "string" ? [item] : item;
+      const e = BY_ID.get(id);
+      return e && { ...e, ...(sets ? { sets } : {}), ...(reps ? { reps } : {}) };
+    }).filter((e): e is Exercise => !!e)
+      .map((e) => (prog.deload ? { ...e, sets: Math.max(2, e.sets - 1) } : e));
+  }
   // Bras blessé : liste fixe d'exercices stables (deux pieds au sol ou allongé), sans risque de chute : en tombant,
   // on se rattrape d'instinct avec les mains. Pas de lest non plus.
   if (armSafe) {
@@ -82,6 +92,20 @@ export function exercisesFor(template: string, location: string | null | undefin
   }
   return out;
 }
+
+/**
+ * Séances fixes pendant la convalescence du poignet droit :
+ * - abdos : la routine choisie par le joueur (dead bug, reverse crunch, marche abdominale, pont fessier) ;
+ * - jambes_gauche : jambes au poids du corps, deux pieds au sol ou allongé (aucun risque de chute, rien dans les mains),
+ *   puis bras et avant-bras gauches assis, haltère dans la main gauche seulement, et hand grip main gauche.
+ */
+export const FIXED_SESSIONS: Record<string, (string | [id: string, sets: number, reps: number])[]> = {
+  abdos: [["0276", 3, 10], ["Reverse_Crunch", 2, 10], ["PB_Abdominal_March", 2, 12], ["PB_Glute_Bridge", 3, 12]],
+  jambes_gauche: [
+    "Bodyweight_Squat", "PB_Wall_Sit", "3645", "Platform_Hamstring_Slides", "PB_Calf_Raise_Wall", "PB_Side_Leg_Raise", "PB_Adductor_Lift",
+    "PB_Curl_Left", "PB_Hammer_Left", "PB_Triceps_Left", "PB_Lateral_Left", "PB_Wrist_Curl_Left", "PB_Wrist_Ext_Left", "PB_Hand_Grip_Left",
+  ],
+};
 
 /** Bras blessé : jambes en sécurité, dans cet ordre (pas de squat sur une jambe, fentes, mollets sur une jambe ni bonds). */
 export const ARM_SAFE_LEGS = [
@@ -124,6 +148,11 @@ export function prescribe(e: Exercise, style: DoseStyle, step: number, stage = 1
 
 /** Équivalents : même schéma de mouvement (même muscle), matériel disponible. */
 export function alternatives(ex: Exercise, location: string | null | undefined, profile: Pick<Profile, "home_equipment">, template?: string): Exercise[] {
+  if (template && FIXED_SESSIONS[template]) {
+    // Remplacement dans la même famille (jambes par jambes, bras gauche par bras gauche), sans risque
+    return FIXED_SESSIONS[template].map((item) => BY_ID.get(typeof item === "string" ? item : item[0])!)
+      .filter((e) => e && e.id !== ex.id && e.pattern === ex.pattern);
+  }
   if (template === "jambes") return ARM_SAFE_LEGS.filter((id) => id !== ex.id).map((id) => BY_ID.get(id)!).filter(Boolean);
   const eq = equipmentFor(location, profile);
   return EXERCISES.filter((e) => e.id !== ex.id && e.pattern === ex.pattern && canDo(e, eq));

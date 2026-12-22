@@ -88,6 +88,9 @@ export const TEMPLATES: Record<string, { title: string; patterns: string[]; heav
   // Bras blessé : jambes seulement, au poids du corps, sans appui ni charge dans les mains, sans risque de chute
   // (exercices choisis dans ARM_SAFE_LEGS, src/lib/exercises.ts)
   jambes: { title: "Jambes · sans les bras", patterns: ["squat", "fente", "hanche", "mollet", "lateral", "squat", "cheville", "mobilite"], heavyLegs: true, style: "hyper" },
+  // Convalescence du poignet droit : séances fixes (listes dans FIXED_SESSIONS, src/lib/exercises.ts)
+  abdos: { title: "Abdos", patterns: ["gainage", "hanche"], heavyLegs: false, style: "light" },
+  jambes_gauche: { title: "Jambes + bras gauche", patterns: ["squat", "hanche", "ischios", "mollet", "lateral", "bras_gauche", "avant_bras"], heavyLegs: false, style: "hyper" },
   recup: { title: "Récupération légère", patterns: ["mobilite", "ischios", "gainage", "lateral_core", "mollet"], heavyLegs: false, style: "light" },
 };
 
