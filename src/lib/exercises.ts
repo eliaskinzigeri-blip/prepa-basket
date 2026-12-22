@@ -100,10 +100,12 @@ export function exercisesFor(template: string, location: string | null | undefin
  *   puis bras et avant-bras gauches assis, haltère dans la main gauche seulement, et hand grip main gauche.
  */
 export const FIXED_SESSIONS: Record<string, (string | [id: string, sets: number, reps: number])[]> = {
-  abdos: [["0276", 3, 10], ["Reverse_Crunch", 2, 10], ["PB_Abdominal_March", 2, 12], ["PB_Glute_Bridge", 3, 12]],
+  // Marche abdominale remplacée par les battements de jambes (même travail allongé, et une vraie photo existe)
+  abdos: [["0276", 3, 10], ["Reverse_Crunch", 2, 10], ["PB_Flutter_Kicks", 2, 12], ["PB_Glute_Bridge", 3, 12]],
+  // Courte (7 exercices, environ 30 min) et sans aucun exercice d'abdos ni de pont fessier : 4 pour les jambes, 3 pour le bras gauche
   jambes_gauche: [
-    "Bodyweight_Squat", "PB_Wall_Sit", "3645", "Platform_Hamstring_Slides", "PB_Calf_Raise_Wall", "PB_Side_Leg_Raise", "PB_Adductor_Lift",
-    "PB_Curl_Left", "PB_Hammer_Left", "PB_Triceps_Left", "PB_Lateral_Left", "PB_Wrist_Curl_Left", "PB_Wrist_Ext_Left", "PB_Hand_Grip_Left",
+    "Bodyweight_Squat", "Platform_Hamstring_Slides", "PB_Calf_Raise_Wall", "PB_Side_Leg_Raise",
+    "PB_Hammer_Left", "PB_Triceps_Left", "PB_Wrist_Curl_Left",
   ],
 };
 
@@ -148,6 +150,8 @@ export function prescribe(e: Exercise, style: DoseStyle, step: number, stage = 1
 
 /** Équivalents : même schéma de mouvement (même muscle), matériel disponible. */
 export function alternatives(ex: Exercise, location: string | null | undefined, profile: Pick<Profile, "home_equipment">, template?: string): Exercise[] {
+  // Exercice d'une séance de convalescence ouvert seul : remplacements pris dans sa séance (jamais d'haltère main droite)
+  template ??= Object.keys(FIXED_SESSIONS).find((k) => ex.id.startsWith("PB_") && FIXED_SESSIONS[k].some((i) => (typeof i === "string" ? i : i[0]) === ex.id));
   if (template && FIXED_SESSIONS[template]) {
     // Remplacement dans la même famille (jambes par jambes, bras gauche par bras gauche), sans risque
     return FIXED_SESSIONS[template].map((item) => BY_ID.get(typeof item === "string" ? item : item[0])!)
