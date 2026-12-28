@@ -2,7 +2,7 @@
 import { useId } from "react";
 import { Sheet } from "./ui";
 import { ARROW_STYLE, SCREEN_BAR_WIDTH, arrowPath, screenBar, zigzag } from "../lib/arrows";
-import type { FlecheType, Pt } from "../lib/practice";
+import type { FlecheType, Pt } from "../lib/scene";
 
 const LEGEND: Record<FlecheType, { titre: string; texte: string }> = {
   passe: {
@@ -17,6 +17,10 @@ const LEGEND: Record<FlecheType, { titre: string; texte: string }> = {
     titre: "Le dribble (drive)",
     texte: "Le joueur qui a le ballon avance en dribblant. Le trait en zigzag rappelle le ballon qui rebondit. Un drive, c'est un dribble qui fonce vers le panier.",
   },
+  tir: {
+    titre: "Le tir",
+    texte: "Le joueur qui a le ballon tire vers le panier. Le trait est en petits points orange, la pointe montre le panier visé. Le tireur ne bouge pas : c'est le ballon qui part.",
+  },
   ecran: {
     titre: "L'écran",
     texte: "Un joueur s'arrête et bloque un défenseur avec son corps pour libérer un coéquipier. Le trait finit par une barre : c'est l'endroit où il se plante, sans bouger, jambes écartées.",
@@ -26,7 +30,7 @@ const LEGEND: Record<FlecheType, { titre: string; texte: string }> = {
 export function ArrowDefs({ uid }: { uid: string }) {
   return (
     <defs>
-      {(["passe", "coupe", "dribble"] as const).map((k) => (
+      {(["passe", "coupe", "dribble", "tir"] as const).map((k) => (
         <marker key={k} id={`${uid}-${k}`} viewBox="0 0 6 6" refX="4.5" refY="3" markerWidth="3.6" markerHeight="3.6" orient="auto">
           <path d="M0 0 6 3 0 6z" fill={ARROW_STYLE[k].color} />
         </marker>
@@ -70,7 +74,7 @@ export function ArrowLegend({ type, onClose }: { type: FlecheType; onClose: () =
   const uid = useId().replace(/:/g, "");
   const { titre, texte } = LEGEND[type];
   const pts: Pt[] = [[15.6, 14], [44.4, 14]];
-  const hasBall = type === "passe" || type === "dribble";
+  const hasBall = type === "passe" || type === "dribble" || type === "tir";
 
   return (
     <Sheet title={titre} onClose={onClose}>

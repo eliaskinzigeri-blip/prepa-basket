@@ -271,3 +271,16 @@ a.pb-btn.primary{color:var(--ink)}
 .court-fade{animation:court-in .5s ease .25s both}
 @keyframes court-in{from{opacity:0}to{opacity:1}}
 @media (prefers-reduced-motion:reduce){.court-unit{transition:none}.court-halo,.court-fade{animation:none}}
+
+/* Tableau animé (dessin) */
+.muted-s{color:var(--ink-muted);font:400 13px/18px var(--font-sans)}
+@media (min-width:700px) and (pointer:coarse){
+  .dz{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(280px,1fr);gap:18px;align-items:start}
+  .dz-court{position:sticky;top:8px}
+  .dz-court svg{max-height:calc(100dvh - 150px) !important}
+}
+@media (min-width:700px) and (pointer:coarse) and (orientation:portrait){
+  .dz{grid-template-columns:1fr}
+  .dz-court{position:static}
+  .dz-court svg{max-height:70dvh !important}
+}

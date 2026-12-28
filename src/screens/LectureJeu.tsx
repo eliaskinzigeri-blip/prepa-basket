@@ -104,6 +104,7 @@ function Intro({ bank, progress, level, me, matchDate, onStart, onReactive }: { 
       <div className="bottom-action" style={{ display: "grid", gap: 10 }}>
         <button className="pb-btn primary lg block" onClick={onReactive}><Icon name="play" size="sm" />Situations réactives (terrain animé)</button>
         <button className="pb-btn lg block" onClick={() => onStart(10)}>Questions de leçons · 10 situations</button>
+        <Link to="/dessin" className="pb-btn lg block">Tableau animé : dessine, la défense réagit</Link>
       </div>
     </main>
   );

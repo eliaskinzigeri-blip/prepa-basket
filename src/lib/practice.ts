@@ -1,13 +1,8 @@
 // Pratique après chaque leçon : types des exercices, positions nommées du terrain et correction du tracé.
-export type Pt = [number, number];
-export type Pos = string | Pt;
-
-export interface SceneUnit { id: string; pos: Pos; balle?: boolean; toi?: boolean }
-export type FlecheType = "passe" | "coupe" | "dribble" | "ecran";
-/** `de` / `vers` : une position nommée, des coordonnées ou l'id d'un joueur de la scène. */
-export interface Fleche { type: FlecheType; de: Pos; vers: Pos; via?: Pos[] }
-export interface Etiquette { pos: Pos; texte: string }
-export interface Scene { attaque: SceneUnit[]; defense: SceneUnit[]; fleches?: Fleche[]; etiquettes?: Etiquette[] }
+import type { Pos, Pt, Scene } from "./scene";
+export { SPOTS, dist, resolve } from "./scene";
+export type { Etiquette, Fleche, FlecheType, Pos, Pt, Scene, SceneUnit } from "./scene";
+import { dist, resolve } from "./scene";
 
 interface Base { consigne: string; explication: string; indice?: string }
 export interface ExChoix extends Base { type: "choix"; options: string[]; bonne: number; scene?: Scene }
@@ -15,15 +10,6 @@ export interface ExJoueur extends Base { type: "joueur"; scene: Scene; reponse: 
 export interface ExTrace extends Base { type: "trace"; scene: Scene; reponse: Pos[]; autres?: Pos[][] }
 export type Exercise = ExChoix | ExJoueur | ExTrace;
 
-/** Demi-terrain vu du dessus : x 0..100 (gauche → droite), y 0..94 (ligne de fond → ligne médiane), panier en (50,10). */
-export const SPOTS: Record<string, Pt> = {
-  sommet: [50, 56], aile_g: [19, 42], aile_d: [81, 42], coin_g: [7, 13], coin_d: [93, 13],
-  coude_g: [34, 39], coude_d: [66, 39], bloc_g: [34, 17], bloc_d: [66, 17], raquette: [50, 26], cercle: [50, 15],
-  mi_g: [22, 30], mi_d: [78, 30], pointe_g: [33, 60], pointe_d: [67, 60], arriere_g: [14, 62], arriere_d: [86, 62], bas: [50, 78],
-};
-
-export const resolve = (p: Pos): Pt => (typeof p === "string" ? SPOTS[p] : p);
-export const dist = (a: Pt, b: Pt) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 
 /** Ajoute des points intermédiaires : un doigt rapide laisse des trous entre deux échantillons. */
 export function densify(path: Pt[], step = 2): Pt[] {

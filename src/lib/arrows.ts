@@ -1,11 +1,13 @@
 // Rendu des flèches de schéma tactique : styles, tracé en zigzag pour le dribble, barre d'écran.
-import { dist, type FlecheType, type Pt } from "./practice";
+import { dist, type FlecheType, type Pt } from "./scene";
 
 export const ARROW_STYLE: Record<FlecheType, { color: string; width: number; dash?: string }> = {
   passe: { color: "#ffffff", width: 0.9, dash: "2.2 1.6" },
   coupe: { color: "#7ad7ff", width: 1.1 },
   dribble: { color: "#ffb054", width: 1.0 },
   ecran: { color: "#ffd54a", width: 1.1 },
+  // Tir : pointillés serrés orange terminés par une pointe vers le panier (convention des diagrammes de jeu)
+  tir: { color: "#ff6a2b", width: 1.3, dash: "0.1 1.7" },
 };
 
 export const ARROW_NAME: Record<FlecheType, string> = {
@@ -13,6 +15,7 @@ export const ARROW_NAME: Record<FlecheType, string> = {
   coupe: "coupe",
   dribble: "dribble (drive)",
   ecran: "écran",
+  tir: "tir",
 };
 
 export const SCREEN_BAR_HALF = 3.6;
