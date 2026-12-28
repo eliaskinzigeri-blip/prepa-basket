@@ -8,6 +8,7 @@ import { supabase } from "../lib/supabase";
 import { DAYS_SHORT, today, weekday } from "../lib/format";
 import { updateProfile } from "../lib/data";
 import { activeWeight, ageOn, bmrOf } from "../lib/energy";
+import { bumpFavorite, deleteFavorite, foodFavorite, loadFavorites, mealFromFavorite, saveFavorite, type Favorite } from "../lib/favorites";
 import { takenAt } from "../lib/photoMeta";
 import {
   MEAL_LABEL, MEAL_ORDER, NutritionError, PROTEIN_G_PER_KG, activitiesOf, baseKcal, dayRange, dayTypeOf, fileToDataUrl, mealAt, rescale, menuItems, nutrition, sumMeals, targetsFor,
@@ -84,6 +85,43 @@ function Bar({ label, value, target, unit, color }: { label: string; value: numb
   );
 }
 
+/** Repas habituels : un appui pour les ajouter à la journée, sans photo. */
+function FavoriteMeals({ onAdded }: { onAdded: () => void }) {
+  const [favs, setFavs] = useState<Favorite[] | null>(null);
+  const [edit, setEdit] = useState(false);
+  const [msg, setMsg] = useState<string | null>(null);
+  useEffect(() => { void loadFavorites().then(setFavs); }, []);
+  const meals = (favs ?? []).filter((f) => f.kind === "meal");
+  if (!meals.length) return null;
+  async function add(f: Favorite) {
+    try {
+      await saveMeal(mealFromFavorite(f, mealAt()));
+      void bumpFavorite(f);
+      setMsg(`${f.name} ajouté`);
+      onAdded();
+    } catch (e) { setMsg((e as Error).message); }
+  }
+  async function del(f: Favorite) {
+    setFavs((l) => (l ?? []).filter((x) => x.id !== f.id));
+    await deleteFavorite(f.id);
+  }
+  return (
+    <section style={{ marginTop: 14 }} aria-label="Mes repas habituels">
+      <div className="row between"><div className="lbl section" style={{ margin: 0 }}>Mes repas habituels</div><button className="link" onClick={() => setEdit((v) => !v)}>{edit ? "Terminé" : "Modifier"}</button></div>
+      <div className="pb-glass" style={{ padding: "4px 0", marginTop: 8 }}>
+        {meals.map((f) => (
+          <div key={f.id} className="pb-li">
+            <div className="t">{f.name}<small>{fmt(f.calories)} kcal · {fmt(f.protein_g)} g de protéines</small></div>
+            {edit ? <button className="pb-icon-btn sm" aria-label={`Supprimer ${f.name} des favoris`} onClick={() => del(f)}><Icon name="trash" /></button>
+              : <button className="pb-btn sm primary" aria-label={`Ajouter ${f.name}`} onClick={() => add(f)}><Icon name="plus" size="sm" />Ajouter</button>}
+          </div>
+        ))}
+      </div>
+      {msg ? <p className="pb-muted" role="status" style={{ fontSize: 13, margin: "8px 4px 0" }}>{msg}</p> : null}
+    </section>
+  );
+}
+
 export default function Nutrition() {
   const date = today();
   const nav = useNavigate();
@@ -131,8 +169,11 @@ export default function Nutrition() {
 
       <div className="col" style={{ marginTop: 12, gap: 10 }}>
         <button className="pb-btn primary lg block" onClick={() => nav("/nutrition/scan")}><Icon name="camera" size="sm" />Scanner un plat</button>
+        <button className="pb-btn lg block" onClick={() => nav("/nutrition/scan")}><Icon name="plus" size="sm" />Composer avec mes aliments</button>
         <button className="pb-btn lg block" onClick={() => nav("/nutrition/idees")}><Icon name="bolt" size="sm" />Idées de repas</button>
       </div>
+
+      <FavoriteMeals onAdded={() => void reload()} />
 
       <div className="lbl section">Mes repas du jour</div>
       <div className="pb-glass" style={{ padding: "4px 0" }}>
@@ -216,6 +257,9 @@ export function MealScan() {
   const [result, setResult] = useState<Analysis | null>(null);
   const [foods, setFoods] = useState<Food[]>([]);
   const [portion, setPortion] = useState(1);
+  const [favFoods, setFavFoods] = useState<Favorite[]>([]);
+  const [note, setNote] = useState<string | null>(null);
+  useEffect(() => { void loadFavorites().then((l) => setFavFoods(l.filter((f) => f.kind === "food"))); }, [note]);
   const cameraRef = useRef<HTMLInputElement>(null);
   const galleryRef = useRef<HTMLInputElement>(null);
   const started = useRef(false);
@@ -248,6 +292,30 @@ export function MealScan() {
     const meal = old && !eatenAt && !preset.mealType ? mealAt(old) : mealType;
     if (old && !eatenAt) { setEatenAt(old); setMealType(meal); }
     void analyze(next.map((s) => s.url), description.trim(), { meal, at, place });
+  }
+
+  /** Ajoute un aliment favori : sans photo ni IA, le repas se compose à la main. */
+  function addFood(f: Favorite) {
+    const food = f.foods[0];
+    if (!food) return;
+    if (!result) setResult({ dish: "Mon repas", foods: [], calories: 0, protein_g: 0, carbs_g: 0, fat_g: 0 });
+    setFoods((l) => [...l, { ...food }]);
+    void bumpFavorite(f);
+  }
+  async function starFood(food: Food) {
+    try { await saveFavorite(foodFavorite({ ...food, calories: food.calories * portion, protein_g: food.protein_g * portion, carbs_g: food.carbs_g * portion, fat_g: food.fat_g * portion, quantity: food.quantity ? Math.round(food.quantity * portion) : food.quantity })); setNote(`${food.name} gardé dans mes aliments`); }
+    catch (e) { setError((e as Error).message); }
+  }
+  async function starMeal() {
+    if (!result) return;
+    try {
+      await saveFavorite({
+        kind: "meal", name: preset.name ?? result.dish, meal_type: mealType,
+        foods: foods.map((f) => ({ ...f, quantity: f.quantity ? Math.round(f.quantity * portion) : f.quantity, calories: f.calories * portion, protein_g: f.protein_g * portion, carbs_g: f.carbs_g * portion, fat_g: f.fat_g * portion })),
+        calories: Math.round(total.calories), protein_g: Math.round(total.protein_g * 10) / 10, carbs_g: Math.round(total.carbs_g * 10) / 10, fat_g: Math.round(total.fat_g * 10) / 10,
+      });
+      setNote("Repas gardé dans mes repas habituels");
+    } catch (e) { setError((e as Error).message); }
   }
 
   function remove(i: number) {
@@ -327,6 +395,15 @@ export function MealScan() {
         </div>
       ) : null}
 
+      {!cantine && favFoods.length ? (
+        <div style={{ marginTop: 14 }}>
+          <span className="lbl">Mes aliments : un appui pour les ajouter</span>
+          <div className="pb-chips chips-wrap" style={{ marginTop: 6 }}>
+            {favFoods.map((f) => <Chip key={f.id} icon="plus" onClick={() => addFood(f)}>{f.name}{f.foods[0]?.quantity ? ` · ${f.foods[0].quantity} ${f.foods[0].unit === "ml" ? "ml" : "g"}` : ""}</Chip>)}
+          </div>
+        </div>
+      ) : null}
+
       <div className="col" style={{ gap: 10, marginTop: 14 }}>
         {busy ? <Spinner label="L'IA reconnaît les aliments et estime leur poids…" /> : null}
         {error ? <Notice tone="error">{error}</Notice> : null}
@@ -364,10 +441,13 @@ export function MealScan() {
                     <span className="pb-muted">{f.unit === "ml" ? "ml" : f.unit === "piece" ? "pièce" : "g"}</span>
                   </label>
                 ) : null}
+                <button className="pb-icon-btn sm" aria-label={`Garder ${f.name} dans mes aliments`} onClick={() => starFood(f)}><Icon name="heart" /></button>
                 <button className="pb-icon-btn sm" aria-label={`Retirer ${f.name}`} onClick={() => setFoods((l) => l.filter((_, j) => j !== i))}><Icon name="minus" /></button>
               </div>
             ))}
           </div>
+          <button className="pb-btn" onClick={starMeal} disabled={busy || !foods.length}><Icon name="heart" size="sm" />Garder dans mes repas habituels</button>
+          {note ? <p className="pb-muted" role="status" style={{ fontSize: 13, margin: 0 }}>{note}</p> : null}
           {result.notes ? <p className="pb-subtle" style={{ fontSize: 13, margin: 0 }}>{result.notes}</p> : null}
           <p className="pb-subtle" style={{ fontSize: 12, margin: 0 }}>Estimation de l'IA : sur une photo, elle peut se tromper d'environ 20 à 30 % sur les quantités. Si tu as pesé un aliment, corrige son poids.</p>
         </section>
