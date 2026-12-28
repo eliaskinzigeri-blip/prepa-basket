@@ -74,7 +74,7 @@ function Intro({ bank, progress, level, me, matchDate, onStart, onReactive }: { 
   return (
     <main className="pb-page screen no-nav" style={{ paddingBottom: 140 }}>
       <div className="hdr"><BackButton /><h1 className="t" style={{ fontSize: 22 }}>Lecture de jeu</h1></div>
-      <p className="lead" style={{ marginTop: 12 }}>Un joueur qui lit vite le jeu joue plus juste. Deux entraînements : des <b>situations réactives</b> où tu as le ballon, la défense bouge à chaque action et un chrono tourne ; et des <b>questions de leçons</b> sur terrain.</p>
+      <p className="lead" style={{ marginTop: 12 }}>Un joueur qui lit vite le jeu joue plus juste. Deux entraînements : le <b>jeu libre</b>, où tu diriges toute l'attaque au doigt contre une défense qui réagit ; et des <b>questions de leçons</b> sur terrain.</p>
       {matchDate ? (
         <div className="pb-glass acc-match" style={{ marginTop: 12, padding: "12px 16px" }}>
           <span className="lbl">Avant ton match</span>
@@ -102,7 +102,7 @@ function Intro({ bank, progress, level, me, matchDate, onStart, onReactive }: { 
       ) : null}
       <p className="pb-subtle" style={{ fontSize: 12, marginTop: 14 }}>Les situations que tu rates reviennent 1, 3, 7 puis 14 jours plus tard : c'est la répétition espacée, la méthode qui fixe le mieux ce qu'on apprend. Ton temps de décision est mesuré à chaque réponse.</p>
       <div className="bottom-action" style={{ display: "grid", gap: 10 }}>
-        <button className="pb-btn primary lg block" onClick={onReactive}><Icon name="play" size="sm" />Situations réactives (terrain animé)</button>
+        <button className="pb-btn primary lg block" onClick={onReactive}><Icon name="play" size="sm" />Jeu libre : dirige l'attaque</button>
         <button className="pb-btn lg block" onClick={() => onStart(10)}>Questions de leçons · 10 situations</button>
         <Link to="/dessin" className="pb-btn lg block">Tableau animé : dessine, la défense réagit</Link>
       </div>
