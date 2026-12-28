@@ -56,3 +56,12 @@ describe("objectifs nutrition", () => {
     expect(menuItems({ date: "2026-11-09", entree: ["Nems"], plat: ["Steak haché"], dessert: ["Fruit"] })).toEqual(["Nems", "Steak haché", "Fruit"]);
   });
 });
+
+describe("objectifs pendant le pic de croissance", () => {
+  it("ajoute environ 150 kcal et un peu de protéines", () => {
+    const base = targetsFor("repos", 51, 1500, []);
+    const peak = targetsFor("repos", 51, 1500, [], true);
+    expect(peak.calories - base.calories).toBe(150);
+    expect(peak.protein_g).toBeGreaterThan(base.protein_g);
+  });
+});

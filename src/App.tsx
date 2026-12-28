@@ -42,6 +42,7 @@ const TestsHub = lazy(loadTestsHub);
 const Recap = lazy(() => import("./screens/Recap"));
 const loadProgress = () => import("./screens/Progress");
 const Progress = lazy(loadProgress);
+const Growth = lazy(() => import("./screens/Growth"));
 const loadBody = () => import("./screens/Body");
 const Body = lazy(loadBody);
 const loadProfile = () => import("./screens/Profile");
@@ -125,6 +126,7 @@ export function App() {
           <Route path="/recap/:sessionId" element={<Recap />} />
           <Route path="/progres" element={<Progress />} />
           <Route path="/mesures" element={<Body />} />
+          <Route path="/croissance" element={<Growth />} />
           <Route path="/pesee" element={<Scale />} />
           <Route path="/nutrition" element={<Nutrition />} />
           <Route path="/nutrition/scan" element={<MealScan />} />

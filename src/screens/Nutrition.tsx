@@ -7,7 +7,7 @@ import { useApp, latest } from "../state/app";
 import { supabase } from "../lib/supabase";
 import { DAYS_SHORT, today, weekday } from "../lib/format";
 import { updateProfile } from "../lib/data";
-import { ageOn, bmrOf } from "../lib/energy";
+import { activeWeight, ageOn, bmrOf } from "../lib/energy";
 import { takenAt } from "../lib/photoMeta";
 import {
   MEAL_LABEL, MEAL_ORDER, NutritionError, PROTEIN_G_PER_KG, activitiesOf, baseKcal, dayRange, dayTypeOf, fileToDataUrl, mealAt, rescale, menuItems, nutrition, sumMeals, targetsFor,
@@ -25,10 +25,12 @@ function useTargets(date: string) {
   const { profile, events, slots, measurements } = useApp();
   const weight = latest(measurements, "weight").value ?? profile?.weight_kg ?? 50;
   const age = ageOn(profile?.birth_date ?? null) ?? 13;
-  const bmr = latest(measurements, "bmr").value ?? bmrOf(weight, profile?.height_cm ?? 165, age, true) ?? 1600;
-  const activities = activitiesOf(events, slots, date, weight);
+  const height = profile?.height_cm ?? 165;
+  const lean = activeWeight(weight, height);
+  const bmr = latest(measurements, "bmr").value ?? bmrOf(lean, height, age, true) ?? 1600;
+  const activities = activitiesOf(events, slots, date, lean);
   const day = dayTypeOf(events, date, activities);
-  return { day, weight, bmr, activities, targets: targetsFor(day, weight, bmr, activities) };
+  return { day, weight, bmr, activities, targets: targetsFor(day, weight, bmr, activities, profile?.growth_phase === "pic") };
 }
 
 function useMeals(date: string) {

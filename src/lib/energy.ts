@@ -24,6 +24,16 @@ export function bmrIom(weightKg: number, heightCm: number, age: number, male: bo
 }
 
 /** kcal/jour, arrondi à 10. null si une donnée manque ou sort de la plage des équations (10-18 ans). */
+/**
+ * Poids « métaboliquement actif » : au-delà d'un IMC de 19,5, l'excédent est surtout de la masse grasse, qui dépense très peu.
+ * On ne compte que 25 % de cet excédent dans le métabolisme et le coût des séances, sinon les objectifs calories explosent
+ * pour un joueur plus lourd. Sans effet sous cet IMC.
+ */
+export function activeWeight(weightKg: number, heightCm: number): number {
+  const ref = 19.5 * (heightCm / 100) ** 2;
+  return weightKg > ref ? Math.round((ref + 0.25 * (weightKg - ref)) * 10) / 10 : weightKg;
+}
+
 export function bmrOf(weightKg: number, heightCm: number, age: number, male: boolean): number | null {
   if (!(weightKg > 20 && heightCm > 100 && age >= 10 && age <= 18)) return null;
   const avg = (bmrReale(weightKg, heightCm, male) + bmrIom(weightKg, heightCm, age, male)) / 2;

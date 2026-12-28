@@ -59,6 +59,8 @@ export function Home() {
   const shootWeek = avg(measurements.filter((m) => m.kind === "shoot_pct" && m.measured_at.slice(0, 10) >= mon).map((m) => m.value));
   const shootPrev = avg(measurements.filter((m) => m.kind === "shoot_pct" && m.measured_at.slice(0, 10) >= addDays(mon, -7) && m.measured_at.slice(0, 10) < mon).map((m) => m.value));
 
+  const lastHeight = measurements.filter((m) => m.kind === "height").map((m) => m.measured_at.slice(0, 10)).sort().at(-1);
+  const growthDue = Boolean(profile?.birth_date) && (!lastHeight || lastHeight < addDays(t, -30));
   if (!profile) return null;
   return (
     <main className="pb-page screen">
@@ -77,6 +79,12 @@ export function Home() {
       {error ? <div style={{ marginTop: 12 }}><Notice tone="error">{error}</Notice></div> : null}
 
       <SessionLauncher />
+
+      {growthDue ? (
+        <Link to="/croissance" className="pb-glass" style={{ marginTop: 14, padding: "12px 16px", display: "flex", alignItems: "center", gap: 12, color: "inherit", textDecoration: "none" }}>
+          <Icon name="chart" /><div style={{ flex: 1 }}><b>Mesure ta taille</b><div className="pb-muted" style={{ fontSize: 13 }}>{profile.growth_phase === "pic" ? "Tu es en pic de croissance : suis-le chaque mois." : "Une fois par mois, pour suivre ta croissance."}</div></div><Icon name="right" size="sm" className="pb-muted" />
+        </Link>
+      ) : null}
 
       <div className="grid2" style={{ marginTop: 14 }}>
         <QuickTile icon="ball" title="Jeu de dribble" sub="Lancer" onClick={() => setPicker(true)} />

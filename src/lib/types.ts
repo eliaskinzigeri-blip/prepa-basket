@@ -12,6 +12,10 @@ export interface Profile {
   /** Allonge debout, bras tendu (cm), pour le calcul du dunk. */
   reach_cm: number | null;
   weight_kg: number | null;
+  /** Taille des parents (cm) et stade de croissance calculé (suivi de croissance). */
+  father_height_cm?: number | null;
+  mother_height_cm?: number | null;
+  growth_phase?: "avant" | "pic" | "apres" | null;
   strong_hand: "droite" | "gauche" | null;
   position: Position | null;
   experience: Experience | null;

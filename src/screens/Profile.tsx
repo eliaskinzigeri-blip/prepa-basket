@@ -47,6 +47,7 @@ export default function Profile() {
 
       <div className="lbl section">Programme</div>
       <div className="pb-glass" style={{ padding: "4px 0" }}>
+        <Row to="/croissance" icon="chart" title="Croissance" sub={p.growth_phase === "pic" ? "Pic de croissance : programme adapté" : "Taille, pic de croissance, taille adulte probable"} />
         <Row to="/objectifs" icon="target" title="Mes objectifs" sub="Ils choisissent tes tests et orientent ton programme" />
         <Row to="/sommeil" icon="heart" title="VFC du matin" sub="Ta zone normale et la tendance sur 7 jours" />
         <Row to="/profil/tests" icon="timer" title="Fréquence des tests" sub={`Toutes les ${p.test_every_weeks ?? 4} semaines`} />

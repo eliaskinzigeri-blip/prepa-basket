@@ -223,7 +223,8 @@ export function generateProgram(profile: Profile, slots: Slot[], fixed: CalEvent
     for (const f of foci) plans.push(planFor(f === "general" ? "" : f, profile, minutes, f === "general" ? generalIdx++ : 0));
     // Semaine chargée (club + match) : une seule séance lourde de jambes. La prise de muscle passe au haut du corps,
     // les jambes travaillent déjà en détente, au club et en match.
-    const maxHeavy = clubWeek + matchWeek >= 2 ? 1 : 2;
+    // Pic de croissance : une seule séance lourde de jambes par semaine (tendons et genoux fragiles).
+    const maxHeavy = clubWeek + matchWeek >= 2 || profile.growth_phase === "pic" ? 1 : 2;
     let heavyCount = 0;
     for (let k = 0; k < plans.length; k++) {
       const pl = plans[k];

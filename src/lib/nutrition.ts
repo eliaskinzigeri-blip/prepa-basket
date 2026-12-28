@@ -80,9 +80,10 @@ export interface Targets { calories: number; protein_g: number; carbs_g: number;
 export const baseKcal = (bmr: number) => Math.round((bmr * REST_PAL) / 10) * 10;
 
 /** Objectifs du jour : base + coût de chaque activité ; la charge (repos, entraînement, match) règle le minimum de glucides. */
-export function targetsFor(day: DayType, weightKg: number, bmr: number, activities: DayActivity[] = []): Targets {
-  const calories = Math.round((baseKcal(bmr) + activities.reduce((n, a) => n + a.kcal, 0)) / 10) * 10;
-  const protein_g = Math.round(weightKg * PROTEIN_G_PER_KG[day]);
+export function targetsFor(day: DayType, weightKg: number, bmr: number, activities: DayActivity[] = [], growthPeak = false): Targets {
+  // Pic de croissance : environ 150 kcal et 0,2 g/kg de protéines en plus.
+  const calories = Math.round((baseKcal(bmr) + activities.reduce((n, a) => n + a.kcal, 0) + (growthPeak ? 150 : 0)) / 10) * 10;
+  const protein_g = Math.round(weightKg * (PROTEIN_G_PER_KG[day] + (growthPeak ? 0.2 : 0)));
   let fat_g = Math.round((calories * 0.3) / 9); // environ 30 % de l'énergie
   const rest = (calories - protein_g * 4 - fat_g * 9) / 4;
   const carbs_g = Math.round(Math.min(weightKg * CARBS_MAX, Math.max(rest, weightKg * CARBS_MIN[day])));
