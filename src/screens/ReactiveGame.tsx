@@ -7,7 +7,7 @@ import { Notice, Stat } from "../components/ui";
 import { supabase } from "../lib/supabase";
 import { num } from "../lib/format";
 import { resolve } from "../lib/practice";
-import { POSITION_NUM, SHOT_CLOCK, evaluate, generate, play, quality, type Niveau, type Option, type Possession } from "../lib/possession";
+import { POSITION_NUM, SHOT_CLOCK, generate, options as optionsOf, play, quality, type Frame, type Niveau, type Option, type Played, type Possession } from "../lib/possession";
 import type { Scene } from "../lib/practice";
 
 const LEN = 10;
@@ -36,19 +36,24 @@ export function ReactiveGame({ position, startLevel, onExit, onAgain }: { positi
   const [lvl] = useState(() => readLevel(startLevel));
   const [poss, setPoss] = useState<Possession>(() => generate(Math.random, lvl.level, toiNum));
   const [scene, setScene] = useState<Scene>(poss.scene);
-  const [options, setOptions] = useState<Option[]>(() => evaluate(poss.scene, poss.toi));
+  const [options, setOptions] = useState<Option[]>(() => optionsOf(poss));
   const [phase, setPhase] = useState<"choose" | "reveal">("choose");
   const [picked, setPicked] = useState<Option | null>(null);
-  const [next, setNext] = useState<Possession | null>(null);
+  const [played, setPlayed] = useState<Played | null>(null);
+  const [shown, setShown] = useState<Frame[]>([]); // images déjà jouées de la décision en cours
   const [reps, setReps] = useState<Rep[]>([]);
   const [left, setLeft] = useState(SHOT_CLOCK[lvl.level]);
   const [done, setDone] = useState(false);
   const t0 = useRef(performance.now());
   const clock = SHOT_CLOCK[lvl.level];
   const finished = useRef(false);
+  const timers = useRef<number[]>([]);
+  useEffect(() => () => timers.current.forEach(clearTimeout), []);
+  const onBall = poss.scene.attaque.find((u) => u.balle)?.id === poss.toi;
 
   const show = useCallback((p: Possession) => {
-    setPoss(p); setScene(p.scene); setOptions(evaluate(p.scene, p.toi)); setPhase("choose"); setPicked(null); setNext(null);
+    timers.current.forEach(clearTimeout); timers.current = [];
+    setPoss(p); setScene(p.scene); setOptions(optionsOf(p)); setPhase("choose"); setPicked(null); setPlayed(null); setShown([]);
     setLeft(SHOT_CLOCK[lvl.level]); t0.current = performance.now();
   }, [lvl.level]);
 
@@ -69,24 +74,24 @@ export function ReactiveGame({ position, startLevel, onExit, onAgain }: { positi
     setPicked(opt);
     setReps((l) => [...l, { q: quality(opt, options), ms, kind: opt?.kind ?? "temps" }]);
     setPhase("reveal");
-    if (opt) {
-      const r = play(poss, opt);
-      // Le terrain bouge : joueurs et défense glissent vers leurs nouvelles places
-      setScene({ ...r.after, fleches: r.arrow ? [r.arrow] : [] });
-      setNext(r.next);
-    }
+    if (!opt) { setPlayed({ frames: [], next: null, fin: { texte: "Chrono écoulé : ballon perdu.", ev: 0 } }); return; }
+    const r = play(poss, opt);
+    setPlayed(r);
+    // Le terrain s'anime image par image : ton action, la réaction de la défense, puis la réponse du coéquipier
+    r.frames.forEach((f, i) => {
+      timers.current.push(window.setTimeout(() => { setScene({ ...f.scene }); setShown((l) => [...l, f]); }, i * 1300));
+    });
   }
 
   const goOn = () => {
     if (reps.length >= LEN) { setDone(true); return; }
-    // Passe jouée : la possession continue avec le nouveau porteur ; sinon, nouvelle situation
-    show(next && picked?.kind === "passe" ? next : generate(Math.random, lvl.level, toiNum));
+    show(played?.next ?? generate(Math.random, lvl.level, toiNum));
   };
 
   const onPick = (id: string) => {
-    if (phase !== "choose") return;
+    if (phase !== "choose" || !onBall) return;
     if (id === poss.toi) return choose(options.find((o) => o.kind === "tir")!);
-    const o = options.find((x) => x.target === id);
+    const o = options.find((x) => x.target === id && x.kind === "passe");
     if (o) choose(o);
   };
 
@@ -101,6 +106,15 @@ export function ReactiveGame({ position, startLevel, onExit, onAgain }: { positi
     saveLevel(lvl, summary.avg);
     void supabase.from("measurements").insert({ kind: "reactive_pct", value: summary.avg, source: "manual" });
   }, [done, lvl, summary.avg]);
+
+  const best = options[0];
+  const animating = phase === "reveal" && played != null && shown.length < played.frames.length;
+  // Le meilleur choix est tracé en vert après la décision, pour comparer avec ce que tu as joué
+  const bestPath = useMemo(() => {
+    if (phase !== "reveal" || animating || picked?.id === best.id) return undefined;
+    const a = play(poss, best, () => 0.5).frames[0]?.scene.fleches?.find((f) => f.type === "passe" || f.type === "dribble" || f.type === "coupe");
+    return a ? [resolve(a.de), resolve(a.vers)] : undefined;
+  }, [phase, animating, best, picked, poss]);
 
   if (done) {
     const after = readLevel(lvl.level);
@@ -125,62 +139,73 @@ export function ReactiveGame({ position, startLevel, onExit, onAgain }: { positi
     );
   }
 
-  const best = options[0];
-  // Après la décision, la meilleure option est tracée en vert pour comparer avec ce que tu as joué
-  const bestPath = useMemo(() => {
-    if (phase !== "reveal" || best.kind === "tir" || best.kind === "reset" || picked?.id === best.id) return undefined;
-    const a = play(poss, best).arrow;
-    return a ? [resolve(a.de), resolve(a.vers)] : undefined;
-  }, [phase, best, picked, poss]);
   const chosen = picked ? options.find((o) => o.id === picked.id) : null;
   const qLast = reps.at(-1)?.q ?? 0;
+  const bySecondary = options.filter((o) => o.kind === "ecran" || o.kind === "ecran_pour");
+  const titre = phase === "choose"
+    ? (poss.step === 0 ? (onBall ? "Tu as le ballon (violet). Que fais-tu ?" : "Tu n'as pas le ballon (tu es en violet). Que fais-tu ?") : onBall ? "Le ballon revient vers toi. Que fais-tu ?" : "Tu es toujours sans ballon : la défense a bougé. Que fais-tu ?")
+    : picked ? `Tu as choisi : ${picked.label.toLowerCase()}.` : "Chrono écoulé : ballon perdu.";
   return (
     <main className="pb-page screen no-nav" style={{ paddingBottom: 170 }}>
-      <div className="hdr"><button className="pb-icon-btn sm" aria-label="Quitter" onClick={onExit}><Icon name="x" /></button><h1 className="t" style={{ fontSize: 18 }}>Décision {Math.min(reps.length + (phase === "choose" ? 1 : 0), LEN)} sur {LEN}</h1></div>
+      <div className="hdr"><button className="pb-icon-btn sm" aria-label="Quitter" onClick={onExit}><Icon name="x" /></button><h1 className="t" style={{ fontSize: 18 }}>Décision {Math.min(reps.length + (phase === "choose" ? 1 : 0), LEN)} sur {LEN}{poss.step ? ` · possession, action ${poss.step + 1}` : ""}</h1></div>
       <div className="pb-glass acc-primary" style={{ marginTop: 12, padding: "14px 14px 16px", display: "grid", gap: 12, gridTemplateColumns: "minmax(0, 1fr)" }}>
-        <p style={{ margin: 0, fontSize: 15, lineHeight: "22px", fontWeight: 600 }}>
-          {phase === "choose" ? (poss.step === 0 ? "Tu as le ballon (violet). Que fais-tu ?" : "La défense a bougé : tu as le ballon. Que fais-tu ?") : picked ? `Tu as choisi : ${picked.label.toLowerCase()}.` : "Chrono écoulé : ballon perdu."}
-        </p>
+        <p style={{ margin: 0, fontSize: 15, lineHeight: "22px", fontWeight: 600 }}>{titre}</p>
         {phase === "choose" ? (
           <div role="progressbar" aria-label="Chrono de possession" aria-valuemin={0} aria-valuemax={clock} aria-valuenow={Math.ceil(left)} style={{ height: 8, borderRadius: 4, background: "rgba(255,255,255,.1)", overflow: "hidden" }}>
             <div style={{ height: "100%", width: `${(left / clock) * 100}%`, background: left < clock * 0.3 ? "#ff5c5c" : "var(--primary-bright)", transition: "width .1s linear" }} />
           </div>
         ) : null}
-        <Court scene={scene} stepKey={`${reps.length}-${phase}`} explain={false} solution={bestPath}
-          pick={{ value: picked?.target ?? (picked?.kind === "tir" ? poss.toi : null), locked: phase !== "choose", onPick }} />
+        <Court scene={scene} stepKey={`${reps.length}-${phase}-${shown.length}`} explain={false} solution={bestPath}
+          pick={onBall ? { value: picked?.target ?? (picked?.kind === "tir" ? poss.toi : null), locked: phase !== "choose", onPick } : undefined} />
         {phase === "choose" ? (
-          <>
-            <p className="pb-subtle" style={{ margin: 0, fontSize: 13 }}>Touche un coéquipier pour lui passer le ballon, ou choisis :</p>
-            <div className="grid2">
-              <button className="pb-btn lg" onClick={() => choose(options.find((o) => o.kind === "tir")!)}>Tirer</button>
-              <button className="pb-btn lg" onClick={() => choose(options.find((o) => o.kind === "drive")!)}>Driver</button>
+          onBall ? (
+            <>
+              <p className="pb-subtle" style={{ margin: 0, fontSize: 13 }}>Touche un coéquipier pour lui passer le ballon, ou choisis :</p>
+              <div className="grid2">
+                <button className="pb-btn lg" onClick={() => choose(options.find((o) => o.kind === "tir")!)}>Tirer</button>
+                <button className="pb-btn lg" onClick={() => choose(options.find((o) => o.kind === "drive")!)}>Driver</button>
+              </div>
+              {bySecondary.map((o) => <button key={o.id} className="pb-btn" onClick={() => choose(o)}>{o.label}</button>)}
+              <button className="pb-btn ghost" onClick={() => choose(options.find((o) => o.kind === "reset")!)}>Ressortir le ballon</button>
+            </>
+          ) : (
+            <div style={{ display: "grid", gap: 8 }} role="group" aria-label="Actions sans ballon">
+              {(["coupe", "ecarter", "ecran_pour:roule", "ecran_pour:ouvre", "rester"] as const).map((id) => {
+                const o = options.find((x) => x.id === id);
+                return o ? <button key={id} className="pb-btn lg block" style={{ justifyContent: "flex-start", textAlign: "left", height: "auto", minHeight: 48, padding: "10px 14px", whiteSpace: "normal" }} onClick={() => choose(o)}>{o.label}</button> : null;
+              })}
             </div>
-            <button className="pb-btn ghost" onClick={() => choose(options.find((o) => o.kind === "reset")!)}>Ressortir le ballon</button>
-          </>
+          )
         ) : (
           <>
-            <Notice tone={qLast >= 0.9 ? "ok" : qLast >= 0.6 ? "info" : "error"}>
-              <strong>{!picked ? "Trop lent. " : qLast >= 0.9 ? "Excellente décision. " : qLast >= 0.6 ? "Correct, mais il y avait mieux. " : "Pas la meilleure option. "}</strong>
-              {best.kind === "reset" ? best.why : `Meilleur choix : ${best.label.toLowerCase()} (${pts(best)} attendu). ${best.why}`}
-            </Notice>
-            {bestPath ? <p className="pb-subtle" style={{ margin: 0, fontSize: 13 }}>En vert : le meilleur choix.</p> : null}
-            {picked && chosen && chosen.id !== best.id ? <p className="pb-subtle" style={{ margin: 0, fontSize: 13 }}>Ton choix : {chosen.label.toLowerCase()} ({pts(chosen)}). {chosen.why}</p> : null}
-            <div style={{ display: "grid", gap: 6 }} aria-label="Points attendus par option">
-              {options.slice(0, 4).map((o) => (
-                <div key={o.id} style={{ display: "grid", gridTemplateColumns: "1fr auto", gap: 8, alignItems: "center", fontSize: 13 }}>
-                  <div>
-                    <div className="row between"><span>{o.label}{o.id === best.id ? " · meilleur" : ""}{picked?.id === o.id ? " · ton choix" : ""}</span></div>
-                    <div className="nu-bar"><span style={{ width: `${Math.min(100, (o.ev / 1.2) * 100)}%`, background: o.id === best.id ? "var(--success)" : picked?.id === o.id ? "var(--primary-bright)" : "rgba(255,255,255,.35)" }} /></div>
-                  </div>
-                  <b className="pb-num">{num(o.ev, 2)}</b>
+            {shown.map((f, i) => <p key={i} className="pb-subtle" style={{ margin: 0, fontSize: 13, lineHeight: "19px" }}><b>{i + 1}.</b> {f.texte}</p>)}
+            {animating ? <p className="pb-muted" style={{ margin: 0, fontSize: 13 }} aria-live="polite">Le jeu se déroule…</p> : (
+              <>
+                {played?.fin ? <Notice tone="info"><strong>Fin de la possession. </strong>{played.fin.texte}{played.fin.ev > 0 ? ` Elle valait environ ${num(played.fin.ev, 2)} point.` : ""}</Notice> : null}
+                <Notice tone={qLast >= 0.9 ? "ok" : qLast >= 0.6 ? "info" : "error"}>
+                  <strong>{!picked ? "Trop lent. " : qLast >= 0.9 ? "Excellente décision. " : qLast >= 0.6 ? "Correct, mais il y avait mieux. " : "Pas la meilleure option. "}</strong>
+                  {best.kind === "reset" || best.kind === "rester" ? best.why : `Meilleur choix : ${best.label.toLowerCase()} (${pts(best)} attendu). ${best.why}`}
+                </Notice>
+                {bestPath ? <p className="pb-subtle" style={{ margin: 0, fontSize: 13 }}>En vert : le meilleur choix.</p> : null}
+                {picked && chosen && chosen.id !== best.id ? <p className="pb-subtle" style={{ margin: 0, fontSize: 13 }}>Ton choix : {chosen.label.toLowerCase()} ({pts(chosen)}). {chosen.why}</p> : null}
+                <div style={{ display: "grid", gap: 6 }} aria-label="Points attendus par option">
+                  {options.slice(0, 5).map((o) => (
+                    <div key={o.id} style={{ display: "grid", gridTemplateColumns: "1fr auto", gap: 8, alignItems: "center", fontSize: 13 }}>
+                      <div>
+                        <div className="row between"><span>{o.label}{o.id === best.id ? " · meilleur" : ""}{picked?.id === o.id ? " · ton choix" : ""}</span></div>
+                        <div className="nu-bar"><span style={{ width: `${Math.min(100, (o.ev / 1.2) * 100)}%`, background: o.id === best.id ? "var(--success)" : picked?.id === o.id ? "var(--primary-bright)" : "rgba(255,255,255,.35)" }} /></div>
+                      </div>
+                      <b className="pb-num">{num(o.ev, 2)}</b>
+                    </div>
+                  ))}
                 </div>
-              ))}
-            </div>
-            <p className="pb-subtle" style={{ margin: 0, fontSize: 12 }}>« Points attendus » : réussite probable × valeur du tir. {picked?.kind === "passe" && next ? "La possession continue avec le receveur." : ""}</p>
+                <p className="pb-subtle" style={{ margin: 0, fontSize: 12 }}>« Points attendus » : réussite probable × valeur du tir, en comptant la réaction de la défense.</p>
+              </>
+            )}
           </>
         )}
       </div>
-      {phase === "reveal" ? <div className="bottom-action"><button className="pb-btn primary lg block" onClick={goOn}>{reps.length >= LEN ? "Voir mon bilan" : picked?.kind === "passe" && next ? "Continuer la possession" : "Situation suivante"}</button></div> : null}
+      {phase === "reveal" && !animating ? <div className="bottom-action"><button className="pb-btn primary lg block" onClick={goOn}>{reps.length >= LEN ? "Voir mon bilan" : played?.next ? "Continuer la possession" : "Situation suivante"}</button></div> : null}
     </main>
   );
 }

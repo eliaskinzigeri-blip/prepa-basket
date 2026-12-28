@@ -6,9 +6,10 @@ import { SPOTS, dist, resolve, type Fleche, type Pos, type Pt, type Scene, type 
 
 export type Systeme = "individuelle" | "pression" | "zone_2_3" | "zone_3_2" | "zone_1_3_1" | "zone_2_1_2";
 export type Niveau = "debutant" | "intermediaire" | "pro";
-export type OptionKind = "tir" | "drive" | "passe" | "reset";
-export interface Option { id: string; kind: OptionKind; label: string; target?: string; ev: number; p: number; pts: number; why: string }
-export interface Possession { scene: Scene; toi: string; systeme: Systeme; step: number }
+export type OptionKind = "tir" | "drive" | "passe" | "reset" | "ecran" | "coupe" | "ecarter" | "ecran_pour" | "rester";
+export interface Option { id: string; kind: OptionKind; label: string; target?: string; variant?: "roule" | "ouvre"; ev: number; p: number; pts: number; why: string }
+/** `toi` reste TON joueur pendant toute la possession ; le ballon, lui, circule. */
+export interface Possession { scene: Scene; toi: string; systeme: Systeme; step: number; niveau: Niveau }
 
 const BASKET: Pt = [50, 10];
 const M = 0.15; // 1 unité du terrain = 0,15 m (terrain de 15 m de large)
@@ -101,11 +102,14 @@ function segDist(p: Pt, a: Pt, b: Pt): number {
   return dist(p, [a[0] + t * dx, a[1] + t * dy]);
 }
 const nearest = (p: Pt, defs: Pt[]) => defs.reduce((m, d) => Math.min(m, dist(p, d)), Infinity);
+const lerp = (a: Pt, b: Pt, k: number): Pt => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k];
+const holderOf = (sc: Scene) => (sc.attaque.find((u) => u.balle) ?? sc.attaque[0]).id;
+const unit = (sc: Scene, id: string) => sc.attaque.find((u) => u.id === id)!;
 
 /** Réussite d'un tir selon la distance et le défenseur le plus proche (tir contesté en dessous de 1,8 m). */
 export function shot(p: Pt, defs: Pt[], openness?: number): { p: number; pts: number; c: number } {
   const d = dist(p, BASKET);
-  const base = d <= 14 ? 0.55 : d <= 26 ? 0.4 : d < THREE ? 0.34 : 0.32; // le corner (~3 pts) tire comme un tir à 3 points
+  const base = d <= 14 ? 0.55 : d <= 26 ? 0.4 : d < THREE ? 0.34 : 0.32;
   const c = openness ?? nearest(p, defs);
   const f = c <= 5 ? 0.4 : c <= 8 ? 0.6 : c <= 12 ? 0.82 : c <= 18 ? 1 : 1.08;
   // Les coins (derrière la ligne droite à 6,6 m de l'axe) valent aussi 3 points
@@ -115,9 +119,18 @@ export function shot(p: Pt, defs: Pt[], openness?: number): { p: number; pts: nu
 const ev1 = (s: { p: number; pts: number }) => Math.round(s.p * s.pts * 100) / 100;
 const openWord = (c: number) => (c > 12 ? "seul" : c > 8 ? "gêné" : "collé par son défenseur");
 
-/** Toutes les options du porteur, de la meilleure à la moins bonne. */
-export function evaluate(sc: Scene, toiId: string): Option[] {
-  const me = sc.attaque.find((u) => u.id === toiId)!;
+/** Retard des défenseurs à bouger : un défenseur ne se replace jamais instantanément (fermeture sur une passe, suivi d'une coupe). */
+const LAG: Record<Niveau, { balle: number; coupe: number }> = { debutant: { balle: 0.45, coupe: 0.55 }, intermediaire: { balle: 0.3, coupe: 0.4 }, pro: { balle: 0.2, coupe: 0.25 } };
+
+/** La défense rejoint sa position idéale pour la nouvelle attaque, mais avec du retard : c'est ce retard qui libère les joueurs. */
+function react(prev: Scene, next: Scene, systeme: Systeme, lag: number): Scene {
+  const target = placeDefense(next, systeme);
+  return { ...next, defense: prev.defense.map((d, i) => ({ ...d, pos: lerp(pt(d), pt(target.defense[i]), 1 - lag) as Pos })) };
+}
+
+/** Options du porteur de balle : tir, drive, passes, ressortir (évaluation à un coup d'avance, défense en retard comprise). */
+export function evaluate(sc: Scene, holderId: string, ctx?: { systeme: Systeme; niveau: Niveau }): Option[] {
+  const me = unit(sc, holderId);
   const mp = pt(me), defs = sc.defense.map(pt);
   const out: Option[] = [];
 
@@ -125,29 +138,130 @@ export function evaluate(sc: Scene, toiId: string): Option[] {
   out.push({ id: "tir", kind: "tir", label: "Tirer", ev: ev1(s), p: s.p, pts: s.pts,
     why: `Tu es à ${fm(dist(mp, BASKET))} m du panier et ton défenseur le plus proche est à ${fm(s.c)} m : un tir à ${s.pts} points ${s.c > 12 ? "ouvert" : s.c > 8 ? "gêné" : "très gêné"}.` });
 
-  const toBasket: [Pt, Pt] = [mp, [BASKET[0], BASKET[1] + 5]];
-  const blockers = defs.filter((d) => dist(d, BASKET) < dist(mp, BASKET) + 4 && segDist(d, toBasket[0], toBasket[1]) < 8);
+  const blockers = defs.filter((d) => dist(d, BASKET) < dist(mp, BASKET) + 4 && segDist(d, mp, [BASKET[0], BASKET[1] + 5]) < 8);
   const dp = clamp(0.6 * Math.pow(0.5, blockers.length), 0.08, 0.6);
-  const driveEv = Math.round(dp * 2 * 0.95 * 100) / 100;
-  const dBasket = dist(mp, BASKET);
-  out.push({ id: "drive", kind: "drive", label: "Driver", ev: dBasket < 10 ? 0 : driveEv, p: dp, pts: 2,
+  out.push({ id: "drive", kind: "drive", label: "Driver", ev: dist(mp, BASKET) < 10 ? 0 : Math.round(dp * 2 * 0.95 * 100) / 100, p: dp, pts: 2,
     why: blockers.length === 0 ? "La route vers le panier est libre : personne entre toi et le cercle." : blockers.length === 1 ? "Un défenseur ferme la route vers le panier." : "Plusieurs défenseurs bouchent la route : drive risqué." });
 
   for (const t of sc.attaque) {
-    if (t.id === toiId) continue;
+    if (t.id === holderId) continue;
     const tp = pt(t);
-    const dmin = defs.reduce((m, d) => Math.min(m, segDist(d, mp, tp)), Infinity);
-    // un défenseur sur la ligne de passe (hors proximité immédiate du receveur) peut intercepter
     const lane = defs.filter((d) => dist(d, tp) > 4).reduce((m, d) => Math.min(m, segDist(d, mp, tp)), Infinity);
     const risk = lane <= 3.5 ? 0.6 : lane <= 6 ? 0.25 : 0.05;
-    const rs = shot(tp, defs, nearest(tp, defs) * 0.85); // le défenseur du receveur revient vite : on compte un peu moins d'espace
-    const drive = clamp(0.6 * Math.pow(0.5, defs.filter((d) => dist(d, BASKET) < dist(tp, BASKET) + 4 && segDist(d, tp, [BASKET[0], BASKET[1] + 5]) < 8).length), 0.08, 0.6) * 2 * 0.8;
-    const ev = Math.round((1 - risk) * Math.max(ev1(rs), drive) * 0.95 * 100) / 100;
+    // Après la passe, le défenseur du receveur ferme avec du retard : on compte la distance restante
+    const after = ctx ? react(sc, { ...sc, attaque: sc.attaque.map((u) => ({ ...u, balle: u.id === t.id })) }, ctx.systeme, LAG[ctx.niveau].balle) : sc;
+    const adefs = after.defense.map(pt);
+    const rs = shot(tp, adefs, ctx ? undefined : nearest(tp, adefs) * 0.85);
+    const dr = clamp(0.6 * Math.pow(0.5, adefs.filter((d) => dist(d, BASKET) < dist(tp, BASKET) + 4 && segDist(d, tp, [BASKET[0], BASKET[1] + 5]) < 8).length), 0.08, 0.6) * 2 * 0.8;
+    const ev = Math.round((1 - risk) * Math.max(ev1(rs), dr) * 0.95 * 100) / 100;
     const c = nearest(tp, defs);
     out.push({ id: `passe:${t.id}`, kind: "passe", label: `Passer au ${t.id}`, target: t.id, ev, p: rs.p, pts: rs.pts,
-      why: `Le ${t.id} est ${openWord(c)} (${fm(c)} m de son défenseur)${lane <= 6 ? ` mais un défenseur coupe la ligne de passe (${fm(lane)} m)` : lane > 6 && dmin > 6 ? " et la ligne de passe est libre" : ""}.` });
+      why: `Le ${t.id} est ${openWord(c)} (${fm(c)} m de son défenseur)${lane <= 6 ? ` mais un défenseur coupe la ligne de passe (${fm(lane)} m)` : lane > 6 && c > 8 ? " et la ligne de passe est libre" : ""}.` });
   }
   out.push({ id: "reset", kind: "reset", label: "Ressortir le ballon", ev: 0.55, p: 0, pts: 0, why: "Garder le ballon et relancer : sûr, mais ça ne crée rien." });
+  return out.sort((a, b) => b.ev - a.ev);
+}
+
+// ---------------------------------------------------------------------------------------------
+// Écrans, switch et actions sans ballon
+// ---------------------------------------------------------------------------------------------
+export type Couverture = "switch" | "drop" | "hedge" | "over";
+export const COUVERTURE_LABEL: Record<Couverture, string> = { switch: "Les défenseurs switchent", drop: "Le grand défenseur recule sous le panier (drop)", hedge: "Le grand défenseur sort pour gêner le porteur (hedge)", over: "Le défenseur du porteur passe par-dessus l'écran" };
+const COVERAGE_W: Record<Systeme, [Couverture, number][]> = {
+  individuelle: [["switch", 0.3], ["drop", 0.3], ["hedge", 0.2], ["over", 0.2]],
+  pression: [["switch", 0.45], ["hedge", 0.3], ["over", 0.25]],
+  zone_2_3: [["drop", 0.5], ["over", 0.2], ["hedge", 0.3]], zone_3_2: [["drop", 0.4], ["hedge", 0.4], ["over", 0.2]],
+  zone_2_1_2: [["drop", 0.5], ["hedge", 0.3], ["over", 0.2]], zone_1_3_1: [["drop", 0.4], ["hedge", 0.3], ["over", 0.3]],
+};
+interface Outcome { w: number; scene: Scene; couverture: Couverture; switched: boolean }
+
+function setPos(sc: Scene, side: "attaque" | "defense", id: string, to: Pt): Scene {
+  return { ...sc, [side]: sc[side].map((u) => (u.id === id ? { ...u, pos: [Math.round(clamp(to[0], 4, 96) * 10) / 10, Math.round(clamp(to[1], 5, 90) * 10) / 10] as Pos } : u)) };
+}
+const nearestDef = (sc: Scene, p: Pt, not: string[] = []) => sc.defense.filter((d) => !not.includes(d.id)).sort((a, b) => dist(pt(a), p) - dist(pt(b), p))[0];
+
+/**
+ * Écran sur le porteur : le défenseur du porteur (DB) et celui de l'écran (DS) répondent par une couverture (switch, drop, hedge ou over)
+ * tirée au sort selon le système ; chaque issue donne une position différente des dix joueurs.
+ */
+function screenOutcomes(sc: Scene, B: string, S: string, systeme: Systeme, variant: "roule" | "ouvre"): Outcome[] {
+  const b0 = pt(unit(sc, B)), s0 = pt(unit(sc, S));
+  const DB = nearestDef(sc, b0), DS = nearestDef(sc, s0, [DB.id]);
+  const db0 = pt(DB);
+  const SP = lerp(db0, s0, 0.55); // l'écran se pose à côté du défenseur du porteur
+  const side = b0[0] <= 50 ? 1 : -1;
+  const BN: Pt = [b0[0] + (BASKET[0] - b0[0]) * 0.25 + side * 3, b0[1] + (BASKET[1] + 16 - b0[1]) * 0.25]; // le porteur utilise l'écran
+  const roll: Pt = [50 + (SP[0] - 50) * 0.3, 21];
+  const pop: Pt = (() => { const v = norm([SP[0] - BASKET[0], SP[1] - BASKET[1]]); return [clamp(BASKET[0] + v[0] * 46, 8, 92), clamp(BASKET[1] + v[1] * 46, 20, 82)]; })();
+  const S1: Pt = variant === "roule" ? roll : pop;
+  const behind = (p: Pt, d: number): Pt => { const v = norm([p[0] - BASKET[0], p[1] - BASKET[1]]); return [p[0] + v[0] * d, p[1] + v[1] * d]; };
+  const front = (p: Pt, d: number): Pt => { const v = norm([BASKET[0] - p[0], BASKET[1] - p[1]]); return [p[0] + v[0] * d, p[1] + v[1] * d]; };
+  const weights = COVERAGE_W[systeme];
+  return weights.map(([cov, w]) => {
+    let o: Scene = setPos(setPos(sc, "attaque", B, BN), "attaque", S, S1);
+    let switched = false;
+    if (cov === "switch") {
+      switched = true;
+      o = setPos(o, "defense", DS.id, front(BN, 7.5));      // le défenseur de l'écran prend le porteur : plus lent, il garde un mètre de plus
+      o = setPos(o, "defense", DB.id, behind(S1, variant === "roule" ? 8 : 7)); // celui du porteur se retrouve sur l'écran, dans son dos
+    } else if (cov === "drop") {
+      o = setPos(o, "defense", DS.id, variant === "roule" ? [50 + (SP[0] - 50) * 0.2, 19.5] : [50 + (SP[0] - 50) * 0.4, 24]);
+      o = setPos(o, "defense", DB.id, behind(BN, 8.5));      // il suit derrière l'écran : le tir à mi-distance est ouvert
+    } else if (cov === "hedge") {
+      o = setPos(o, "defense", DS.id, front(BN, 6));         // il sort pour gêner le porteur
+      o = setPos(o, "defense", DB.id, behind(BN, 7));
+    } else {
+      o = setPos(o, "defense", DB.id, front(BN, 7));         // il passe au-dessus : l'écran n'a rien changé
+      o = setPos(o, "defense", DS.id, behind(S1, 4.5));
+    }
+    return { w, scene: o, couverture: cov, switched };
+  });
+}
+
+/** Actions de l'utilisateur sans le ballon : mouvement du joueur, la défense réagit avec du retard. */
+function moveOutcome(sc: Scene, toi: string, to: Pt, ctx: { systeme: Systeme; niveau: Niveau }): Scene {
+  return react(sc, setPos(sc, "attaque", toi, to), ctx.systeme, LAG[ctx.niveau].coupe);
+}
+function arcSpot(sc: Scene, toi: string): Pt {
+  const mine = pt(unit(sc, toi)), defs = sc.defense.map(pt), mates = sc.attaque.filter((u) => u.id !== toi).map(pt);
+  const cand = (["coin_g", "coin_d", "aile_g", "aile_d", "sommet"] as const).map((k) => SPOTS[k]).filter((c) => mates.every((m) => dist(m, c) > 16));
+  return (cand.length ? cand : [SPOTS.coin_d]).sort((a, b) => nearest(b, defs) - nearest(a, defs) || dist(a, mine) - dist(b, mine))[0] as Pt;
+}
+
+/** Le meilleur coup du porteur (joué par un coéquipier de l'ordinateur) : tout sauf « ressortir » tant qu'un coup rapporte. */
+const mateBest = (sc: Scene, ctx: { systeme: Systeme; niveau: Niveau }) => evaluate(sc, holderOf(sc), ctx)[0];
+
+/** Toutes les options de TON joueur : avec le ballon (tir, drive, passes, écran à appeler) ou sans (couper, s'écarter, poser un écran, rester). */
+export function options(p: Possession): Option[] {
+  const sc = p.scene, ctx = { systeme: p.systeme, niveau: p.niveau };
+  const holder = holderOf(sc);
+  if (holder === p.toi) {
+    const out = evaluate(sc, p.toi, ctx);
+    for (const x of sc.attaque.filter((u) => u.id !== p.toi && (u.id === "4" || u.id === "5" || sc.attaque.length < 4)).slice(0, 2)) {
+      const outs = screenOutcomes(sc, p.toi, x.id, p.systeme, "roule");
+      const ev = Math.round(outs.reduce((n, o) => n + o.w * evaluate(o.scene, p.toi, ctx)[0].ev, 0) * 0.93 * 100) / 100;
+      out.push({ id: `ecran:${x.id}`, kind: "ecran", label: `Appeler l'écran du ${x.id}`, target: x.id, variant: "roule", ev, p: 0, pts: 0,
+        why: `Un écran du ${x.id} force la défense à choisir (switch, drop, hedge ou over) : ça vaut en moyenne ${String(ev).replace(".", ",")} point pour toi après la couverture.` });
+    }
+    return out.sort((a, b) => b.ev - a.ev);
+  }
+  const H = holder;
+  const me = pt(unit(sc, p.toi));
+  const out: Option[] = [];
+  const val = (scn: Scene) => mateBest(scn, ctx).ev;
+  const cut = moveOutcome(sc, p.toi, [clamp(me[0] + (50 - me[0]) * 0.8, 20, 80), 16], ctx);
+  out.push({ id: "coupe", kind: "coupe", label: "Couper au panier", ev: Math.round(val(cut) * 0.95 * 100) / 100, p: 0, pts: 0, why: "Une coupe derrière la défense crée un tir ou une passe facile près du panier, si le porteur te voit et si la ligne de passe est libre." });
+  const spot = arcSpot(sc, p.toi);
+  const spread = moveOutcome(sc, p.toi, spot, ctx);
+  out.push({ id: "ecarter", kind: "ecarter", label: "S'écarter à 3 points", ev: Math.round(val(spread) * 0.95 * 100) / 100, p: 0, pts: 0, why: "En t'écartant derrière la ligne, tu étires la défense et tu offres une passe vers un tir ouvert." });
+  for (const variant of ["roule", "ouvre"] as const) {
+    const outs = screenOutcomes(sc, H, p.toi, p.systeme, variant);
+    const ev = Math.round(outs.reduce((n, o) => n + o.w * val(o.scene), 0) * 0.93 * 100) / 100;
+    out.push({ id: `ecran_pour:${variant}`, kind: "ecran_pour", variant, label: variant === "roule" ? `Écran pour le ${H} puis rouler` : `Écran pour le ${H} puis ouvrir`, target: H, ev, p: 0, pts: 0,
+      why: variant === "roule" ? "L'écran puis la roulée vers le panier : le défenseur de l'écran doit choisir entre le porteur et toi." : "L'écran puis l'ouverture à 3 points (pick and pop) : si ton défenseur plonge, tu tires ouvert." });
+  }
+  const stay = react(sc, sc, p.systeme, LAG[p.niveau].coupe);
+  out.push({ id: "rester", kind: "rester", label: "Rester en place", ev: Math.round(val(stay) * 0.9 * 100) / 100, p: 0, pts: 0, why: "Ne rien faire : le porteur n'a pas de nouvelle option." });
   return out.sort((a, b) => b.ev - a.ev);
 }
 
@@ -167,21 +281,22 @@ const POOL: Record<Niveau, Systeme[]> = {
   pro: ["individuelle", "pression", "zone_2_3", "zone_3_2", "zone_1_3_1", "zone_2_1_2"],
 };
 /** Écart minimal entre la meilleure option et la deuxième : plus l'écart est grand, plus la bonne décision est évidente. */
-const MARGIN: Record<Niveau, number> = { debutant: 0.25, intermediaire: 0.12, pro: 0.05 };
+const MARGIN: Record<Niveau, number> = { debutant: 0.2, intermediaire: 0.1, pro: 0.04 };
 export const SHOT_CLOCK: Record<Niveau, number> = { debutant: 14, intermediaire: 9, pro: 6 };
 export const POSITION_NUM: Record<string, number> = { meneur: 1, arriere: 2, ailier: 3, ailier_fort: 4, pivot: 5 };
 
 type Twist = "aide" | "toi_libre" | "route_libre" | "aucun";
 
-function build(rng: () => number, niveau: Niveau, toiNum: number): Possession {
+function build(rng: () => number, niveau: Niveau, toiNum: number, sansBallon: boolean): Possession {
   const keys = Object.keys(FORMATIONS);
   const form = FORMATIONS[keys[Math.floor(rng() * keys.length)]];
   const mirror = rng() < 0.5;
   const jitter = () => (rng() - 0.5) * 6;
+  const ballId = sansBallon ? (toiNum === 1 ? "2" : "1") : String(toiNum);
   const attaque: SceneUnit[] = form.map(([id, spot]) => {
     const p = SPOTS[spot];
     const x = clamp((mirror ? 100 - p[0] : p[0]) + jitter(), 5, 95), y = clamp(p[1] + jitter(), 8, 80);
-    return { id, pos: [Math.round(x * 10) / 10, Math.round(y * 10) / 10] as Pos, ...(id === String(toiNum) ? { balle: true, toi: true } : {}) };
+    return { id, pos: [Math.round(x * 10) / 10, Math.round(y * 10) / 10] as Pos, ...(id === ballId ? { balle: true } : {}), ...(id === String(toiNum) ? { toi: true } : {}) };
   });
   const systeme = POOL[niveau][Math.floor(rng() * POOL[niveau].length)];
   let scene: Scene = placeDefense({ attaque, defense: attaque.map((u) => ({ id: `D${u.id}`, pos: u.pos })) }, systeme);
@@ -189,7 +304,7 @@ function build(rng: () => number, niveau: Niveau, toiNum: number): Possession {
     const twists: Twist[] = ["aide", "aide", "toi_libre", "route_libre", "aucun"];
     const twist = twists[Math.floor(rng() * twists.length)];
     const others = attaque.filter((u) => !u.toi);
-    const moveDef = (id: string, to: Pt) => { scene = { ...scene, defense: scene.defense.map((d) => (d.id === `D${id}` ? { ...d, pos: [clamp(to[0], 4, 96), clamp(to[1], 6, 90)] as Pos } : d)) }; };
+    const moveDef = (id: string, to: Pt) => { scene = setPos(scene, "defense", `D${id}`, to); };
     if (twist === "aide") {
       const t = others[Math.floor(rng() * others.length)], d = scene.defense.find((x) => x.id === `D${t.id}`)!;
       const p = pt(d), v = norm([50 - p[0], 22 - p[1]]);
@@ -200,48 +315,123 @@ function build(rng: () => number, niveau: Niveau, toiNum: number): Possession {
       if (twist === "route_libre") for (const o of others) { const od = scene.defense.find((x) => x.id === `D${o.id}`)!, q = pt(od); if (dist(q, BASKET) < 30) moveDef(o.id, [q[0] + (q[0] < 50 ? -10 : 10), q[1] + 6]); }
     }
   }
-  return { scene, toi: String(toiNum), systeme, step: 0 };
+  return { scene, toi: String(toiNum), systeme, step: 0, niveau };
 }
 
-/** Génère une possession dont la meilleure décision se détache nettement (selon le niveau) et dont le type varie : un peu de tirs, de drives et surtout de passes. */
+/** Génère une possession dont la meilleure décision se détache nettement (selon le niveau), avec ou sans le ballon au départ. */
 export function generate(rng: () => number, niveau: Niveau, toiNum = 2): Possession {
-  const r = rng();
-  const want: OptionKind = r < 0.28 ? "tir" : r < 0.6 ? "drive" : "passe";
-  let best: Possession | null = null, bestScore = -1;
-  for (let k = 0; k < 80; k++) {
-    const p = build(rng, niveau, toiNum);
-    const o = evaluate(p.scene, p.toi);
-    if (o[0].kind === "reset") continue;
+  const sansBallon = rng() < 0.4;
+  const wants: OptionKind[] = sansBallon ? ["coupe", "ecarter", "ecran_pour"] : ["tir", "drive", "passe", "ecran"];
+  const want = wants[Math.floor(rng() * wants.length)];
+  let best: Possession | null = null, bestScore = -Infinity;
+  for (let k = 0; k < 60; k++) {
+    const p = build(rng, niveau, toiNum, sansBallon);
+    const o = options(p);
+    if (o[0].kind === "reset" || o[0].kind === "rester") continue;
     const gap = o[0].ev - o[1].ev;
-    const score = gap + (o[0].kind === want ? 1 : 0);
     if (o[0].kind === want && gap >= MARGIN[niveau]) return p;
+    const score = gap + (o[0].kind === want ? 1 : 0);
     if (score > bestScore) { best = p; bestScore = score; }
   }
-  return best ?? build(rng, niveau, toiNum);
+  return best ?? build(rng, niveau, toiNum, sansBallon);
 }
 
-export interface Played { after: Scene; arrow: Fleche | null; next: Possession | null; label: string }
+// ---------------------------------------------------------------------------------------------
+// Jouer une décision : une suite d'images (ton action, la couverture, la réponse du coéquipier)
+// ---------------------------------------------------------------------------------------------
+export interface Frame { scene: Scene; texte: string }
+export interface Played {
+  frames: Frame[];
+  /** Possession suivante (même joueur, ballon qui a circulé) ; null si elle est terminée. */
+  next: Possession | null;
+  /** Fin de possession : ce qui s'est passé et les points attendus du dernier tir. */
+  fin: { texte: string; ev: number } | null;
+}
 
-/** Joue l'option choisie : le ballon ou le joueur bouge, la défense se replace, et on prépare la décision suivante. */
-export function play(p: Possession, opt: Option, maxStep = 2): Played {
-  const sc = p.scene;
-  const me = sc.attaque.find((u) => u.id === p.toi)!;
-  const mp = pt(me);
-  if (opt.kind === "tir") return { after: { ...sc, etiquettes: [{ pos: [clamp(mp[0], 14, 86), Math.max(4, mp[1] - 7)] as Pt, texte: "TIR" }] }, arrow: null, next: null, label: "Tir" };
+const withArrows = (sc: Scene, fleches: Fleche[], etiquettes: Scene["etiquettes"] = []): Scene => ({ ...sc, fleches, etiquettes });
+const noBall = (u: SceneUnit): SceneUnit => { const { balle: _b, ...r } = u; return r; };
+function giveBall(sc: Scene, id: string): Scene { return { ...sc, attaque: sc.attaque.map((u) => (u.id === id ? { ...u, balle: true } : noBall(u))) }; }
+
+function pickWeighted<T extends { w: number }>(list: T[], rng: () => number): T {
+  let r = rng() * list.reduce((n, o) => n + o.w, 0);
+  for (const o of list) { r -= o.w; if (r <= 0) return o; }
+  return list[list.length - 1];
+}
+
+/** Réponse de l'ordinateur : le porteur joue son meilleur coup (tir, drive, passe, ressortir). */
+function mate(sc: Scene, p: Possession, forcer: boolean): { frames: Frame[]; next: Possession | null; fin: Played["fin"] } {
+  const ctx = { systeme: p.systeme, niveau: p.niveau };
+  const H = holderOf(sc), hp = pt(unit(sc, H));
+  const act = evaluate(sc, H, ctx).filter((o) => !forcer || o.kind === "tir" || o.kind === "drive")[0] ?? evaluate(sc, H, ctx)[0];
+  const mk = (scene: Scene, texte: string) => ({ scene, texte });
+  if (act.kind === "tir") return { frames: [mk(withArrows(sc, [], [{ pos: [clamp(hp[0], 14, 86), Math.max(4, hp[1] - 7)] as Pt, texte: "TIR" }]), `Le ${H} tire à ${act.pts} points${nearest(hp, sc.defense.map(pt)) > 12 ? ", ouvert" : nearest(hp, sc.defense.map(pt)) > 8 ? ", gêné" : ", très gêné"}.`)], next: null, fin: { texte: `Le ${H} prend le tir à ${act.pts} points.`, ev: act.ev } };
+  if (act.kind === "drive") {
+    const to: Pt = [hp[0] + (BASKET[0] - hp[0]) * 0.72, hp[1] + (16 - hp[1]) * 0.8];
+    const after = react(sc, setPos(sc, "attaque", H, to), p.systeme, LAG[p.niveau].balle);
+    return { frames: [mk(withArrows(after, [{ type: "dribble", de: hp, vers: to }]), `Le ${H} attaque le panier.`)], next: null, fin: { texte: `Le ${H} finit au panier.`, ev: act.ev } };
+  }
+  const target = act.kind === "reset" ? [...sc.attaque].filter((u) => u.id !== H).sort((a, b) => pt(b)[1] - pt(a)[1])[0].id : act.target!;
+  const passed = giveBall(sc, target);
+  const after = react(sc, passed, p.systeme, LAG[p.niveau].balle);
+  const tp = pt(unit(passed, target));
+  const texte = target === p.toi ? `Le ${H} te voit et te passe le ballon.` : `Le ${H} passe au ${target}.`;
+  return { frames: [mk(withArrows(after, [{ type: "passe", de: hp, vers: tp }]), texte)], next: { scene: withArrows(after, []), toi: p.toi, systeme: p.systeme, step: p.step + 1, niveau: p.niveau }, fin: null };
+}
+
+/** Joue l'option choisie. Une action de ta part est suivie, si besoin, de la réponse d'un coéquipier jusqu'à ta prochaine décision. */
+export function play(p: Possession, opt: Option, rng: () => number = Math.random, maxStep = 5): Played {
+  const sc = p.scene, me = unit(sc, p.toi), mp = pt(me);
+  const ctx = { systeme: p.systeme, niveau: p.niveau };
+  const last = p.step >= maxStep;
+  const mk = (scene: Scene, texte: string): Frame => ({ scene, texte });
+  const continuer = (scene: Scene): Possession | null => (last ? null : { scene: withArrows(scene, []), toi: p.toi, systeme: p.systeme, step: p.step + 1, niveau: p.niveau });
+
+  if (opt.kind === "tir") return { frames: [mk(withArrows(sc, [], [{ pos: [clamp(mp[0], 14, 86), Math.max(4, mp[1] - 7)] as Pt, texte: "TIR" }]), "Tu tires.")], next: null, fin: { texte: "Tu as pris le tir.", ev: opt.ev } };
   if (opt.kind === "drive") {
     const to: Pt = [mp[0] + (BASKET[0] - mp[0]) * 0.72, mp[1] + (16 - mp[1]) * 0.8];
-    const moved = sc.attaque.map((u) => (u.id === p.toi ? { ...u, pos: to as Pos } : u));
-    return { after: { ...placeDefense({ ...sc, attaque: moved }, p.systeme), etiquettes: [] }, arrow: { type: "dribble", de: mp, vers: to }, next: null, label: "Drive" };
+    const after = react(sc, setPos(sc, "attaque", p.toi, to), p.systeme, LAG[p.niveau].balle);
+    return { frames: [mk(withArrows(after, [{ type: "dribble", de: mp, vers: to }]), "Tu attaques le panier.")], next: null, fin: { texte: "Tu as attaqué le panier.", ev: opt.ev } };
   }
-  const target = opt.kind === "reset" ? [...sc.attaque].filter((u) => u.id !== p.toi).sort((a, b) => pt(b)[1] - pt(a)[1])[0].id : opt.target!;
-  const attaque = sc.attaque.map((u) => {
-    const { balle: _b, toi: _t, ...rest } = u;
-    return u.id === target ? { ...rest, balle: true, toi: true } : rest;
-  });
-  const after = { ...placeDefense({ ...sc, attaque }, p.systeme), etiquettes: [] as Scene["etiquettes"] };
-  const to = pt(attaque.find((u) => u.id === target)!);
-  const next: Possession | null = p.step < maxStep ? { scene: { ...after, fleches: [] }, toi: target, systeme: p.systeme, step: p.step + 1 } : null;
-  return { after, arrow: { type: "passe", de: mp, vers: to }, next, label: opt.kind === "reset" ? "Ressortir" : `Passe au ${target}` };
+  if (opt.kind === "passe" || opt.kind === "reset") {
+    const target = opt.kind === "reset" ? [...sc.attaque].filter((u) => u.id !== p.toi).sort((a, b) => pt(b)[1] - pt(a)[1])[0].id : opt.target!;
+    const passed = giveBall(sc, target);
+    const after = react(sc, passed, p.systeme, LAG[p.niveau].balle);
+    const tp = pt(unit(passed, target));
+    return { frames: [mk(withArrows(after, [{ type: "passe", de: mp, vers: tp }]), `Tu passes au ${target}. Tu n'as plus le ballon : à toi de jouer sans ballon.`)], next: continuer(after), fin: last ? { texte: "Fin de la possession.", ev: opt.ev } : null };
+  }
+  if (opt.kind === "ecran") {
+    const outs = screenOutcomes(sc, p.toi, opt.target!, p.systeme, "roule");
+    const o = pickWeighted(outs, rng);
+    const BN = pt(unit(o.scene, p.toi)), SPt = pt(unit(o.scene, opt.target!));
+    const sc1 = withArrows(o.scene, [{ type: "ecran", de: pt(unit(sc, opt.target!)), vers: lerp(mp, SPt, 0.9) }, { type: "dribble", de: mp, vers: BN }],
+      o.switched ? [{ pos: [clamp(SPt[0], 14, 86), Math.max(4, SPt[1] - 6)] as Pt, texte: "SWITCH !" }] : []);
+    return { frames: [mk(sc1, `Le ${opt.target} pose l'écran. ${COUVERTURE_LABEL[o.couverture]}.`)], next: continuer(o.scene), fin: last ? { texte: "Fin de la possession.", ev: opt.ev } : null };
+  }
+
+  // Actions sans ballon : ton mouvement, puis la réponse du porteur (ordinateur)
+  const H = holderOf(sc);
+  let after: Scene, texte: string, arrows: Fleche[] = [], labels: Scene["etiquettes"] = [];
+  if (opt.kind === "coupe") {
+    const to: Pt = [clamp(mp[0] + (50 - mp[0]) * 0.8, 20, 80), 16];
+    after = moveOutcome(sc, p.toi, to, ctx); arrows = [{ type: "coupe", de: mp, vers: to }]; texte = "Tu coupes vers le panier.";
+  } else if (opt.kind === "ecarter") {
+    const to = arcSpot(sc, p.toi);
+    after = moveOutcome(sc, p.toi, to, ctx); arrows = [{ type: "coupe", de: mp, vers: to }]; texte = "Tu t'écartes derrière la ligne à 3 points.";
+  } else if (opt.kind === "ecran_pour") {
+    const outs = screenOutcomes(sc, H, p.toi, p.systeme, opt.variant ?? "roule");
+    const o = pickWeighted(outs, rng);
+    after = o.scene;
+    const SPt = pt(unit(o.scene, p.toi)), hp0 = pt(unit(sc, H));
+    arrows = [{ type: "ecran", de: mp, vers: lerp(hp0, mp, 0.1) }, { type: "dribble", de: hp0, vers: pt(unit(o.scene, H)) }];
+    if (o.switched) labels = [{ pos: [clamp(SPt[0], 14, 86), Math.max(4, SPt[1] - 6)] as Pt, texte: "SWITCH !" }];
+    texte = `Tu poses l'écran pour le ${H}. ${COUVERTURE_LABEL[o.couverture]}.`;
+  } else {
+    after = react(sc, sc, p.systeme, LAG[p.niveau].coupe); texte = "Tu restes en place.";
+  }
+  const f1 = mk(withArrows(after, arrows, labels), texte);
+  const reply = mate(after, p, last);
+  const frames = [f1, ...reply.frames];
+  return { frames, next: reply.next, fin: reply.fin };
 }
 
 /** Qualité de la décision : points attendus du choix sur ceux du meilleur choix (0 à 1). */
