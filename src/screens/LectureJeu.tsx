@@ -13,6 +13,7 @@ import {
   type Answer, type Progress, type Situation,
 } from "../lib/reading";
 import { num } from "../lib/format";
+import { ReactiveGame } from "./ReactiveGame";
 
 type Verdict = { ok: boolean; picked?: number | string; ms: number | null } | null;
 const sec = (ms: number | null) => (ms == null ? "—" : num(ms / 1000, 1));
@@ -25,6 +26,7 @@ export default function LectureJeu() {
   const [session, setSession] = useState<Situation[] | null>(null);
   const [answers, setAnswers] = useState<Answer[]>([]);
   const [prevMedian, setPrevMedian] = useState<number | null>(null);
+  const [reactive, setReactive] = useState(0); // 0 = fermé ; chaque lancement a son numéro pour repartir de zéro
 
   const refresh = useCallback(async () => {
     const [b, p, m] = await Promise.all([
@@ -48,6 +50,7 @@ export default function LectureJeu() {
   const begin = (n: number) => { if (bank) { setAnswers([]); setSession(pickSession(bank, progress, level, Date.now(), Math.random, n, me)); } };
 
   if (!bank) return <main className="pb-page screen no-nav"><div className="hdr"><BackButton /></div>{error ? <Notice tone="error">{error}</Notice> : <Spinner />}</main>;
+  if (reactive) return <ReactiveGame key={reactive} position={profile?.position ?? null} startLevel={start} onExit={() => setReactive(0)} onAgain={() => setReactive((n) => n + 1)} />;
   if (session && answers.length < session.length) {
     return <Play session={session} userId={profile!.id} progress={progress} onAnswer={(a) => setAnswers((l) => [...l, a])} onQuit={() => { setSession(null); setAnswers([]); void refresh(); }} />;
   }
@@ -56,13 +59,13 @@ export default function LectureJeu() {
       onAgain={async () => { await refresh(); begin(10); }}
       onClose={() => { setSession(null); setAnswers([]); void refresh(); }} />;
   }
-  return <Intro bank={bank} progress={progress} level={level} me={me} matchDate={nextMatch?.date} onStart={begin} />;
+  return <Intro bank={bank} progress={progress} level={level} me={me} matchDate={nextMatch?.date} onStart={begin} onReactive={() => setReactive((n) => n + 1)} />;
 }
 
 const POSITION_LABEL: Record<string, string> = { meneur: "Meneur", arriere: "Arrière", ailier: "Ailier", ailier_fort: "Ailier fort", pivot: "Pivot" };
 const PRIORITY_LABEL: Record<string, string> = { shoot_ext: "tir extérieur", mi_distance: "mi-distance", lancers: "lancers", defense: "défense", vitesse: "vitesse", detente: "détente", finition: "finition" };
 
-function Intro({ bank, progress, level, me, matchDate, onStart }: { bank: Situation[]; progress: Progress[]; level: ReturnType<typeof currentLevel>; me: { position: string | null; priorities: string[] }; matchDate?: string; onStart: (n: number) => void }) {
+function Intro({ bank, progress, level, me, matchDate, onStart, onReactive }: { bank: Situation[]; progress: Progress[]; level: ReturnType<typeof currentLevel>; me: { position: string | null; priorities: string[] }; matchDate?: string; onStart: (n: number) => void; onReactive: () => void }) {
   const focus = me.priorities.filter((p) => PRIORITY_LABEL[p]).slice(0, 2).map((p) => PRIORITY_LABEL[p]);
   const seen = progress.reduce((n, p) => n + p.seen, 0), right = progress.reduce((n, p) => n + p.correct, 0);
   const mastered = progress.filter((p) => p.box >= 3).length;
@@ -71,7 +74,7 @@ function Intro({ bank, progress, level, me, matchDate, onStart }: { bank: Situat
   return (
     <main className="pb-page screen no-nav" style={{ paddingBottom: 140 }}>
       <div className="hdr"><BackButton /><h1 className="t" style={{ fontSize: 22 }}>Lecture de jeu</h1></div>
-      <p className="lead" style={{ marginTop: 12 }}>Un joueur qui lit vite le jeu joue plus juste. Chaque séance te met dans 10 situations de match : tu choisis l'action, le bon joueur, ou tu dessines ton déplacement.</p>
+      <p className="lead" style={{ marginTop: 12 }}>Un joueur qui lit vite le jeu joue plus juste. Deux entraînements : des <b>situations réactives</b> où tu as le ballon, la défense bouge à chaque action et un chrono tourne ; et des <b>questions de leçons</b> sur terrain.</p>
       {matchDate ? (
         <div className="pb-glass acc-match" style={{ marginTop: 12, padding: "12px 16px" }}>
           <span className="lbl">Avant ton match</span>
@@ -98,7 +101,10 @@ function Intro({ bank, progress, level, me, matchDate, onStart }: { bank: Situat
         </div>
       ) : null}
       <p className="pb-subtle" style={{ fontSize: 12, marginTop: 14 }}>Les situations que tu rates reviennent 1, 3, 7 puis 14 jours plus tard : c'est la répétition espacée, la méthode qui fixe le mieux ce qu'on apprend. Ton temps de décision est mesuré à chaque réponse.</p>
-      <div className="bottom-action"><button className="pb-btn primary lg block" onClick={() => onStart(10)}><Icon name="play" size="sm" />Lancer une séance de 10</button></div>
+      <div className="bottom-action" style={{ display: "grid", gap: 10 }}>
+        <button className="pb-btn primary lg block" onClick={onReactive}><Icon name="play" size="sm" />Situations réactives (terrain animé)</button>
+        <button className="pb-btn lg block" onClick={() => onStart(10)}>Questions de leçons · 10 situations</button>
+      </div>
     </main>
   );
 }
