@@ -40,17 +40,41 @@ export const canLest = (e: Exercise) => e.equipment.every((x) => NO_LOAD_GEAR.ha
 
 export function exercisesFor(template: string, location: string | null | undefined, profile: Pick<Profile, "home_equipment">, minutes: number, seed = "", prog: Level = BEGINNER): Exercise[] {
   const t = TEMPLATES[template] ?? TEMPLATES.haut;
-  const eq = equipmentFor(location, profile);
+  // Bras blessé : rien dans les mains (poids du corps) et aucun appui sur les mains ou les bras
+  const armSafe = template === "jambes";
+  const eq = armSafe ? new Set<string>() : equipmentFor(location, profile);
   const count = minutes <= 30 ? 4 : minutes <= 45 ? 5 : minutes <= 60 ? 6 : 8;
   // récupération : toujours facile ; avant 15 ans, pas de mouvements olympiques ni de barre lourde au niveau avancé
   const stage = t.style === "light" ? 1 : prog.stage;
   const young = prog.age != null && prog.age < 15;
   const used = new Set<string>();
   const out: Exercise[] = [];
+  // Séances sur mesure (convalescence du poignet droit) : exercices et doses fixes, dans l'ordre
+  const fixed = FIXED_SESSIONS[template];
+  if (fixed) {
+    return fixed.map((item) => {
+      const [id, sets, reps] = typeof item === "string" ? [item] : item;
+      const e = BY_ID.get(id);
+      return e && { ...e, ...(sets ? { sets } : {}), ...(reps ? { reps } : {}) };
+    }).filter((e): e is Exercise => !!e)
+      .map((e) => (prog.deload ? { ...e, sets: Math.max(2, e.sets - 1) } : e));
+  }
+  // Bras blessé : liste fixe d'exercices stables (deux pieds au sol ou allongé), sans risque de chute : en tombant,
+  // on se rattrape d'instinct avec les mains. Pas de lest non plus.
+  if (armSafe) {
+    for (const id of ARM_SAFE_LEGS.slice(0, count)) {
+      const e = BY_ID.get(id);
+      if (!e) continue;
+      const ex = prescribe(e, t.style ?? "hyper", prog.step, 1, young);
+      out.push(prog.deload ? { ...ex, sets: Math.max(2, ex.sets - 1) } : ex);
+    }
+    return out;
+  }
   for (const pattern of t.patterns) {
     if (out.length >= count) break;
     // séance légère : aucun exercice qui charge fortement les jambes
     const pool = EXERCISES.filter((e) => e.pattern === pattern && canDo(e, eq) && !used.has(e.id) && (t.heavyLegs || !e.heavyLegs)
+      && !(armSafe && ARM_LOAD.test(e.name))
       && e.level <= stage && !(young && e.level === 3 && e.equipment.includes("barre")));
     // le plus dur débloqué d'abord (on progresse), puis le matériel du lieu (en salle : barres et machines), puis tirage
     const top = Math.max(0, ...pool.map((e) => e.level));
@@ -69,7 +93,37 @@ export function exercisesFor(template: string, location: string | null | undefin
   return out;
 }
 
+/**
+ * Séances fixes pendant la convalescence du poignet droit :
+ * - abdos : la routine choisie par le joueur (dead bug, reverse crunch, marche abdominale, pont fessier) ;
+ * - jambes_gauche : jambes au poids du corps, deux pieds au sol ou allongé (aucun risque de chute, rien dans les mains),
+ *   puis bras et avant-bras gauches assis, haltère dans la main gauche seulement, et hand grip main gauche.
+ */
+export const FIXED_SESSIONS: Record<string, (string | [id: string, sets: number, reps: number])[]> = {
+  // Marche abdominale remplacée par les battements de jambes (même travail allongé, et une vraie photo existe)
+  abdos: [["0276", 3, 10], ["Reverse_Crunch", 2, 10], ["PB_Flutter_Kicks", 2, 12], ["PB_Glute_Bridge", 3, 12]],
+  // Courte (8 exercices, environ 35 min) et sans aucun exercice d'abdos ni de pont fessier : 4 pour les jambes, 3 pour le bras gauche
+  jambes_gauche: [
+    "Bodyweight_Squat", "Platform_Hamstring_Slides", "PB_Calf_Raise_Wall", "PB_Side_Leg_Raise",
+    "PB_Hammer_Left", "PB_Triceps_Left", "PB_Wrist_Curl_Left", "PB_Hand_Grip_Left",
+  ],
+};
+
+/** Bras blessé : jambes en sécurité, dans cet ordre (pas de squat sur une jambe, fentes, mollets sur une jambe ni bonds). */
+export const ARM_SAFE_LEGS = [
+  "Bodyweight_Squat",            // squat au poids du corps, deux pieds au sol, lent
+  "3645",                        // pont fessier sur une jambe (allongé)
+  "Platform_Hamstring_Slides",   // glissé d'ischios (allongé)
+  "3561",                        // pont fessier marché (allongé)
+  "Pelvic_Tilt_Into_Bridge",     // bascule du bassin vers le pont (allongé)
+  "Side_Lying_Groin_Stretch",    // étirement des adducteurs (allongé)
+  "Hug_Knees_To_Chest",          // genoux à la poitrine (allongé)
+  "Seated_Floor_Hamstring_Stretch",
+];
+
 const EXPLOSIVE = new Set(["saut", "puissance", "lateral", "cheville"]);
+/** Exercices en appui sur les mains ou qui font travailler les bras : exclus quand le bras est blessé. */
+const ARM_LOAD = /quatre pattes|planche|pompe|burpee|mountain|bras|épaule|traction|ramper/i;
 
 /**
  * Dosage selon l'objectif de la séance et le palier : le volume monte de palier en palier
@@ -95,7 +149,15 @@ export function prescribe(e: Exercise, style: DoseStyle, step: number, stage = 1
 }
 
 /** Équivalents : même schéma de mouvement (même muscle), matériel disponible. */
-export function alternatives(ex: Exercise, location: string | null | undefined, profile: Pick<Profile, "home_equipment">): Exercise[] {
+export function alternatives(ex: Exercise, location: string | null | undefined, profile: Pick<Profile, "home_equipment">, template?: string): Exercise[] {
+  // Exercice d'une séance de convalescence ouvert seul : remplacements pris dans sa séance (jamais d'haltère main droite)
+  template ??= Object.keys(FIXED_SESSIONS).find((k) => ex.id.startsWith("PB_") && FIXED_SESSIONS[k].some((i) => (typeof i === "string" ? i : i[0]) === ex.id));
+  if (template && FIXED_SESSIONS[template]) {
+    // Remplacement dans la même famille (jambes par jambes, bras gauche par bras gauche), sans risque
+    return FIXED_SESSIONS[template].map((item) => BY_ID.get(typeof item === "string" ? item : item[0])!)
+      .filter((e) => e && e.id !== ex.id && e.pattern === ex.pattern);
+  }
+  if (template === "jambes") return ARM_SAFE_LEGS.filter((id) => id !== ex.id).map((id) => BY_ID.get(id)!).filter(Boolean);
   const eq = equipmentFor(location, profile);
   return EXERCISES.filter((e) => e.id !== ex.id && e.pattern === ex.pattern && canDo(e, eq));
 }

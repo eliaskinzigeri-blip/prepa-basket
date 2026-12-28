@@ -1,4 +1,6 @@
+import { useEffect } from "react";
 import { useNavigate, useParams } from "react-router-dom";
+import { markStarted } from "../lib/data";
 import { useApp } from "../state/app";
 import { Icon } from "../components/Icon";
 import { BackButton, BottomAction, Notice } from "../components/ui";
@@ -12,6 +14,8 @@ export default function BasketSession() {
   const { events, profile } = useApp();
   const nav = useNavigate();
   const e = events.find((x) => x.id === id);
+  // Séance lancée : NoteFlow arrête le focus d'avant-séance
+  useEffect(() => { void markStarted(e); }, [e?.id]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!e) return <main className="pb-page screen no-nav"><div className="hdr"><BackButton /></div><Notice>Séance introuvable.</Notice></main>;
   const shoot = e.payload.mode === "shoot";
   const games = (e.payload.games ?? []).map(game).filter(Boolean);

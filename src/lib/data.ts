@@ -4,6 +4,7 @@ import { heart, summarize } from "./heart";
 import type { CalEvent, Profile, SessionRow, Slot } from "./types";
 import { generateProgram, type NewEvent } from "./program";
 import { addDays, mondayOf, today } from "./format";
+import { isFrozen } from "../data/catalog";
 
 export async function fetchProfile(): Promise<Profile | null> {
   const { data, error } = await supabase.from("profiles").select("*").maybeSingle();
@@ -57,9 +58,23 @@ export async function regenerateProgram(profile: Profile, from = today(), weeks 
   const to = addDays(start, weeks * 7 - 1);
   const [slots, existing] = await Promise.all([fetchSlots(), fetchEvents(start, to)]);
   const fixed = existing.filter((e) => e.source !== "program");
-  const del = await supabase.from("events").delete().eq("source", "program").eq("status", "planned").gte("date", from);
-  if (del.error) throw del.error;
-  const keep = existing.filter((e) => e.source === "program" && (e.status !== "planned" || e.date < from));
+  // Les jours protégés (NoteFlow) gardent leurs séances : on supprime seulement avant, entre et après les périodes protégées
+  const ranges = [...(profile.frozen_ranges ?? [])].filter((r) => r.end >= from).sort((a, b) => a.start.localeCompare(b.start));
+  const segments: [string, string | null][] = [];
+  let cursor = from;
+  for (const r of ranges) {
+    if (r.start > cursor) segments.push([cursor, r.start]);
+    const after = addDays(r.end, 1);
+    if (after > cursor) cursor = after;
+  }
+  segments.push([cursor, null]);
+  for (const [a, b] of segments) {
+    let q = supabase.from("events").delete().eq("source", "program").eq("status", "planned").gte("date", a);
+    if (b) q = q.lt("date", b);
+    const del = await q;
+    if (del.error) throw del.error;
+  }
+  const keep = existing.filter((e) => e.source === "program" && (e.status !== "planned" || e.date < from || isFrozen(profile, e.date)));
   const rows: NewEvent[] = generateProgram(profile, slots, [...fixed, ...keep], start, weeks, from)
     // pas de 2e séance un jour qui en a déjà une (faite, ou ajoutée / déplacée à la main)
     .filter((e) => !keep.some((k) => k.date === e.date && k.type !== "rest")
@@ -102,6 +117,15 @@ async function push(p: Pending) {
     if (r.error) throw r.error;
   }
   if (p.eventDone) await supabase.from("events").update({ status: "done", ...(p.eventPayload ? { payload: p.eventPayload } : {}) }).eq("id", p.eventDone);
+}
+
+/** Séance lancée (écran de la séance ouvert) : notée une fois dans l'événement. La base prévient alors NoteFlow
+ *  (déclencheur « noteflow_session_started »), qui arrête le mode focus lancé avant la séance. */
+export async function markStarted(e: { id: string; status?: string; payload?: object | null } | null | undefined) {
+  if (!e || e.status !== "planned" || (e.payload as { startedAt?: string } | null)?.startedAt) return;
+  try {
+    await supabase.from("events").update({ payload: { ...(e.payload ?? {}), startedAt: new Date().toISOString() } }).eq("id", e.id).eq("status", "planned");
+  } catch { /* hors ligne : le focus finira à l'heure de la séance */ }
 }
 
 export async function saveSession(p: Pending): Promise<"saved" | "queued"> {

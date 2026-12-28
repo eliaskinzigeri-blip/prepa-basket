@@ -1,6 +1,6 @@
 // Programme d'un joueur de club : 2 entraînements club, match le samedi, objectifs détente, muscle et tir.
 import { describe, expect, it } from "vitest";
-import { freeIntervals, generateProgram } from "./program";
+import { freeIntervals, generateProgram, relocate } from "./program";
 import { addDays } from "./format";
 import type { CalEvent, Profile, Slot } from "./types";
 
@@ -84,3 +84,37 @@ describe("programme adapté à l'horloge biologique", () => {
   });
 });
 
+
+describe("jours protégés (NoteFlow)", () => {
+  const frozen = { ...profile, frozen_ranges: [{ start: "2026-11-23", end: "2026-11-29", label: "Semaine protégée" }] } as Profile;
+  it("n'ajoute aucune séance ni jour de repos sur les jours protégés", () => {
+    const out = generateProgram(frozen, slots, matches, start, 4);
+    expect(out.filter((e) => e.date >= "2026-11-23" && e.date <= "2026-11-29")).toEqual([]);
+    expect(out.filter((e) => e.type !== "rest").length).toBeGreaterThan(0);  // les autres semaines restent planifiées
+  });
+  it("ne déplace pas une séance posée un jour protégé, et n'en place aucune sur un jour protégé", () => {
+    const ev = { id: "e1", date: "2026-11-24", start_min: 1020, end_min: 1080, type: "workout", title: "Séance", location: null, source: "program", payload: {}, status: "planned" } as unknown as CalEvent;
+    expect(relocate(ev, frozen, slots, [ev])).toBeNull();
+    const before = { ...ev, id: "e2", date: "2026-11-22" } as CalEvent;  // dimanche avant la semaine protégée
+    const spot = relocate(before, frozen, slots, [before]);
+    expect(spot === null || spot.date < "2026-11-23" || spot.date > "2026-11-29").toBe(true);
+  });
+});
+
+describe("blessure (poignet cassé)", () => {
+  // Bras jusqu'au 13 décembre (4 semaines), jambes jusqu'au 22 novembre (1re semaine)
+  const hurt = { ...profile, injuries: [{ zone: "bras", until: "2026-12-13" }, { zone: "jambes", until: "2026-11-22" }] } as Profile;
+  const out = generateProgram(hurt, slots, matches, start, 4).filter((e) => e.type !== "rest");
+  it("aucune séance tant que bras et jambes sont blessés", () => {
+    expect(out.filter((e) => e.date <= "2026-11-22")).toEqual([]);
+  });
+  it("ensuite : jambes seulement, sans tir, dribble, tests, rameur ni haut du corps", () => {
+    expect(out.length).toBeGreaterThan(0);
+    for (const e of out) {
+      expect(e.type).toBe("workout");
+      expect(e.payload.template).toBe("jambes");
+    }
+    for (let w = 1; w < 4; w++) expect(week(w).length).toBeGreaterThan(0);
+    for (let w = 1; w < 4; w++) expect(out.filter((e) => e.date >= addDays(start, w * 7) && e.date < addDays(start, w * 7 + 7)).length).toBeLessThanOrEqual(3);
+  });
+});
