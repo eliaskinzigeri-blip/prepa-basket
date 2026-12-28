@@ -12,23 +12,32 @@ interface Props {
   onTrait: (id: string, pts: Pt[]) => void;
   onAppui: (p: Pt) => void;
   bloque: boolean;
+  /** Mode « toi seul » : tous les traits partent de ce joueur, affiché « Toi ». */
+  moi?: string;
+  /** Terrain retourné (la situation se joue de l'autre côté). */
+  miroir?: boolean;
+  /** Joueur entouré : le défenseur à lire, ou le coéquipier libre. */
+  halo?: string | null;
+  /** Passe ou tir à montrer sur l'image arrêtée. */
+  ligne?: [Pt, Pt] | null;
 }
 
-export function LiveCourt({ jeu, onDebut, onFin, onTrait, onAppui, bloque }: Props) {
+export function LiveCourt({ jeu, onDebut, onFin, onTrait, onAppui, bloque, moi, miroir, halo, ligne }: Props) {
   const svg = useRef<SVGSVGElement>(null);
   const trait = useRef<{ doigt: number; id: string; pts: Pt[] } | null>(null);
   const [, dessine] = useState(0);
 
+  const X = (p: Pt): Pt => (miroir ? [100 - p[0], p[1]] : p);
   const point = (e: { clientX: number; clientY: number }): Pt => {
     const r = svg.current!.getBoundingClientRect();
-    return [((e.clientX - r.left) / r.width) * 100, ((e.clientY - r.top) / r.height) * 94];
+    return X([((e.clientX - r.left) / r.width) * 100, ((e.clientY - r.top) / r.height) * 94]);
   };
   const pose = (e: React.PointerEvent) => {
     if (bloque || trait.current) return;
     e.preventDefault();
     try { svg.current!.setPointerCapture(e.pointerId); } catch { /* pointeur déjà relâché */ }
     const p = point(e);
-    trait.current = { doigt: e.pointerId, id: viser(jeu, p), pts: [p] };
+    trait.current = { doigt: e.pointerId, id: moi ?? viser(jeu, p), pts: [p] };
     onDebut(); dessine((n) => n + 1);
   };
   const bouge = (e: React.PointerEvent) => {
@@ -52,7 +61,8 @@ export function LiveCourt({ jeu, onDebut, onFin, onTrait, onAppui, bloque }: Pro
   const k = vol ? Math.min(1, vol.t / vol.duree) : 0;
   const haut = vol ? Math.sin(k * Math.PI) * (vol.vers === "panier" ? 1.1 : 0.45) : 0; // le ballon grossit quand il est en l'air
   const fini = jeu.fin?.type === "tir" && !vol;
-  const ballon: Pt = vol || !jeu.porteur ? jeu.ballon : [jeu.ballon[0] + 3.4, jeu.ballon[1] - 3.4];
+  const bl = X(jeu.ballon), ballon: Pt = vol || !jeu.porteur ? bl : [bl[0] + 3.4, bl[1] - 3.4];
+  const cercle = halo ? [...jeu.att, ...jeu.def].find((q) => q.id === halo) : null;
 
   return (
     <svg ref={svg} viewBox="0 0 100 94" role="img" aria-label="Terrain de basket : dessine les déplacements des attaquants"
@@ -70,11 +80,19 @@ export function LiveCourt({ jeu, onDebut, onFin, onTrait, onAppui, bloque }: Pro
       {fini ? <circle cx={PANIER[0]} cy={PANIER[1]} r="4.6" fill={jeu.fin!.dedans ? "rgba(61,220,151,.3)" : "rgba(255,107,129,.25)"} stroke={jeu.fin!.dedans ? "#3ddc97" : "#ff6b81"} strokeWidth=".9" /> : null}
 
       {/* Ce qui reste à courir de chaque trait */}
-      {jeu.att.map((a) => (a.chemin.length ? <path key={a.id} d={arrowPath([a.pos, ...a.chemin])} fill="none" stroke={a.id === jeu.porteur ? "#ffb054" : "#7ad7ff"} strokeOpacity=".55" strokeWidth=".9" strokeDasharray={a.id === jeu.porteur ? "1.6 1.2" : undefined} strokeLinecap="round" strokeLinejoin="round" /> : null))}
-      {t && t.pts.length > 1 ? <path d={arrowPath([jeu.att.find((a) => a.id === t.id)!.pos, ...t.pts])} fill="none" stroke="#fff" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" /> : null}
+      {jeu.att.map((a) => (a.chemin.length ? <path key={a.id} d={arrowPath([a.pos, ...a.chemin].map(X))} fill="none" stroke={a.id === jeu.porteur ? "#ffb054" : "#7ad7ff"} strokeOpacity=".55" strokeWidth=".9" strokeDasharray={a.id === jeu.porteur ? "1.6 1.2" : undefined} strokeLinecap="round" strokeLinejoin="round" /> : null))}
+      {t && t.pts.length > 1 ? <path d={arrowPath([jeu.att.find((a) => a.id === t.id)!.pos, ...t.pts].map(X))} fill="none" stroke="#fff" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" /> : null}
 
+      {ligne ? <path d={arrowPath(ligne.map(X))} fill="none" stroke="#ffd84a" strokeWidth="1.2" strokeDasharray="2.4 1.8" strokeLinecap="round" /> : null}
+      {cercle ? <circle className="halo" cx={X(cercle.pos)[0]} cy={X(cercle.pos)[1]} r="6.4" fill="none" stroke="#ffd84a" strokeWidth="1.3" /> : null}
+      {jeu.att.map((a) => { // écran : une barre entre lui et le défenseur
+        const d = a.ecran?.pose ? jeu.def.find((q) => q.id === a.ecran!.sur) : null;
+        if (!d) return null;
+        const p = X(a.pos), q = X(d.pos), l = dist(p, q) || 1, u = [(q[0] - p[0]) / l, (q[1] - p[1]) / l], c = [p[0] + u[0] * 4.6, p[1] + u[1] * 4.6];
+        return <path key={`e${a.id}`} d={`M${c[0] - u[1] * 4} ${c[1] + u[0] * 4}L${c[0] + u[1] * 4} ${c[1] - u[0] * 4}`} stroke="#fff" strokeWidth="1.5" strokeLinecap="round" />;
+      })}
       {jeu.def.map((d) => (
-        <g key={d.id} transform={`translate(${d.pos[0].toFixed(2)} ${d.pos[1].toFixed(2)})`}>
+        <g key={d.id} transform={`translate(${X(d.pos)[0].toFixed(2)} ${d.pos[1].toFixed(2)})`}>
           <circle r="3.1" fill="#5c1f3f" stroke="#ff7a7a" strokeWidth=".8" />
           <text textAnchor="middle" dy="1.05" fontSize="2.9" fontWeight="700" fill="#ffb3b3">{d.id.slice(1)}</text>
         </g>
@@ -82,16 +100,16 @@ export function LiveCourt({ jeu, onDebut, onFin, onTrait, onAppui, bloque }: Pro
       {jeu.att.map((a) => {
         const balle = a.id === jeu.porteur, vise = t?.id === a.id;
         return (
-          <g key={a.id} transform={`translate(${a.pos[0].toFixed(2)} ${a.pos[1].toFixed(2)})`}>
+          <g key={a.id} transform={`translate(${X(a.pos)[0].toFixed(2)} ${a.pos[1].toFixed(2)})`}>
             {vise ? <circle r="6.6" fill="rgba(255,255,255,.18)" /> : null}
-            <circle r="3.6" fill={balle ? "#fff" : "#7657ff"} stroke="#fff" strokeWidth={balle || vise ? 1.1 : 0.8} />
-            <text textAnchor="middle" dy="1.2" fontSize="3.4" fontWeight="800" fill={balle ? "#160e33" : "#fff"} style={{ fontFamily: "var(--font-display)" }}>{a.id}</text>
+            <circle r={a.id === moi ? 4.2 : 3.6} fill={balle ? "#fff" : a.id === moi ? "#5a3df0" : "#7657ff"} stroke="#fff" strokeWidth={balle || vise ? 1.1 : 0.8} />
+            <text textAnchor="middle" dy="1.2" fontSize={a.id === moi ? 3.1 : 3.4} fontWeight="800" fill={balle ? "#160e33" : "#fff"} style={{ fontFamily: "var(--font-display)" }}>{a.id === moi ? "Toi" : a.id}</text>
           </g>
         );
       })}
       <circle cx={ballon[0]} cy={ballon[1]} r={1.7 + haut} fill="#ff7d33" stroke="#7a3b00" strokeWidth=".4" />
       {jeu.annonces.map((n) => (
-        <text key={n.texte} x={Math.max(12, Math.min(88, n.pos[0]))} y={Math.max(5, n.pos[1] - 6)} textAnchor="middle" fontSize="4.4" fontWeight="800" fill="#ffd54a" stroke="#0b1026" strokeWidth="1.1" paintOrder="stroke" opacity={Math.min(1, n.reste * 3)}>{n.texte}</text>
+        <text key={n.texte} x={Math.max(12, Math.min(88, X(n.pos)[0]))} y={Math.max(5, n.pos[1] - 6)} textAnchor="middle" fontSize="4.4" fontWeight="800" fill="#ffd54a" stroke="#0b1026" strokeWidth="1.1" paintOrder="stroke" opacity={Math.min(1, n.reste * 3)}>{n.texte}</text>
       ))}
     </svg>
   );

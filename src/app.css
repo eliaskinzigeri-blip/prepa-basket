@@ -326,3 +326,7 @@ details>summary::before{content:"";width:9px;height:9px;margin:0 3px;border:soli
 details[open]>summary::before{transform:rotate(45deg)}
 a.pb-glass.pb-li{background:var(--bg-800);border-radius:var(--radius-lg)}
 a.pb-glass.pb-li:active{background:var(--bg-700)}
+
+/* Joueur à regarder sur le terrain */
+@keyframes halo{50%{opacity:.35}}
+.halo{animation:halo .9s ease-in-out infinite}

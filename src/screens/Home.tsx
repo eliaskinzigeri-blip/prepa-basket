@@ -99,7 +99,7 @@ export function Home() {
       <div className="pb-glass">
         <button className="pb-li" onClick={() => setPicker(true)}><Icon name="ball" style={{ color: "var(--cat-basket)" }} /><div className="t">Dribble<small>Jeux filmés par la caméra</small></div><Icon name="right" size="sm" className="pb-muted" /></button>
         <Link className="pb-li" to="/shoot"><Icon name="hoop" style={{ color: "var(--cat-basket)" }} /><div className="t">Tir<small>{profile.has_hoop ? "À ton panier, chaque tir est analysé" : "Sur un terrain, chaque tir est analysé"}</small></div><Icon name="right" size="sm" className="pb-muted" /></Link>
-        <Link className="pb-li" to="/lecture-jeu"><Icon name="target" style={{ color: "var(--cat-club)" }} /><div className="t">Lecture de jeu<small>Dirige l'attaque au doigt</small></div><Icon name="right" size="sm" className="pb-muted" /></Link>
+        <Link className="pb-li" to="/lecture-jeu"><Icon name="target" style={{ color: "var(--cat-club)" }} /><div className="t">Lecture de jeu<small>Lis la défense, trouve le joueur libre</small></div><Icon name="right" size="sm" className="pb-muted" /></Link>
         <Link className="pb-li" to="/shoot/historique"><Icon name="play" className="pb-muted" /><div className="t">Revoir mes tirs<small>Analyses et vidéos de tes sessions</small></div><Icon name="right" size="sm" className="pb-muted" /></Link>
       </div>
 

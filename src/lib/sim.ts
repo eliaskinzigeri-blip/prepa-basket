@@ -12,22 +12,28 @@ export const metres = (u: number) => Math.round(u * M * 10) / 10;
 interface Reglage { reaction: number; vitesse: number; interception: number; chrono: number }
 /** Défense selon le niveau : temps de réaction (s), vitesse (unités/s), chance de couper une passe qui passe à portée, chrono (s). */
 export const REGLAGES: Record<Niveau, Reglage> = {
-  debutant: { reaction: 0.45, vitesse: 26, interception: 0.55, chrono: 30 },
-  intermediaire: { reaction: 0.32, vitesse: 29, interception: 0.75, chrono: 24 },
-  pro: { reaction: 0.22, vitesse: 32, interception: 0.9, chrono: 18 },
+  debutant: { reaction: 0.45, vitesse: 26, interception: 0.55, chrono: 40 },
+  intermediaire: { reaction: 0.32, vitesse: 29, interception: 0.75, chrono: 32 },
+  pro: { reaction: 0.22, vitesse: 32, interception: 0.9, chrono: 26 },
 };
 const V_COURSE = 33, V_DRIBBLE = 28, V_PASSE = 85, ACCEL = 95;
 /** Distance minimale entre deux joueurs (ils ne se traversent pas). */
 export const CORPS = 6.6;
 
 export interface Joueur { id: string; pos: Pt; vel: Pt }
-export interface Attaquant extends Joueur { chemin: Pt[] }
+export interface Attaquant extends Joueur {
+  chemin: Pt[];
+  /** Écran demandé : défenseur visé, côté où se placer (±1), et s'il est posé. */
+  ecran?: { sur: string; pour: string; cote: number; pose: boolean; contact: number } | null;
+}
 export interface Defenseur extends Joueur { cible: string; bloque: number; ecranJoue: string | null; indecis: number }
 export interface Vol { de: Pt; vers: string | "panier"; t: number; duree: number; testes: string[] }
 export interface Annonce { texte: string; pos: Pt; reste: number }
 export type FinType = "tir" | "interception" | "chrono";
 export interface Fin { type: FinType; tireur?: string; dedans?: boolean; points?: number; ev: number; espace?: number; distance?: number; par?: string; mieux: Occasion | null }
 export interface Occasion { id: string; ev: number; espace: number; points: number; pres: boolean }
+
+export interface Moment { occ: Occasion; porteur: string; t: number; duree: number; att: Pt[]; def: Pt[]; ballon: Pt }
 
 export interface Jeu {
   niveau: Niveau; systeme: Systeme | "inferiorite"; titre: string; consigne: string;
@@ -39,6 +45,12 @@ export interface Jeu {
   /** Ce que la défense a vu récemment : elle joue sur une image en retard (temps de réaction). */
   vu: { t: number; att: Pt[]; ballon: Pt; porteur: string | null }[];
   passes: number;
+  /** Le meilleur moment de la possession : ce que tu aurais pu voir. */
+  moment: Moment | null;
+  /** Leçon : la défense suit un comportement précis (l'indice à lire) ; reçoit ses positions habituelles et les corrige. */
+  script?: (j: Jeu, base: Pt[]) => Pt[];
+  /** Leçon : une seule décision, puis les coéquipiers terminent l'action seuls (tir du receveur, passe au coupeur, panier au bout du drive). */
+  auto?: { decide: boolean; coupeur: string | null; pause: number; depuis: number };
 }
 
 const sub = (a: Pt, b: Pt): Pt => [a[0] - b[0], a[1] - b[1]];
@@ -130,7 +142,7 @@ export function nouveauJeu(niveau: Niveau, rng: () => number = Math.random, toi 
   const nd = (id: string, pos: Pt, cible: string): Defenseur => ({ id, pos, vel: [0, 0], cible, bloque: 0, ecranJoue: null, indecis: 0 });
   const def = d.def ? d.def.map((p, i) => nd(`D${i + 1}`, m(p), att[Math.min(i, att.length - 1)].id)) : att.map((a) => nd(`D${a.id}`, [...a.pos] as Pt, a.id));
   const h = att.find((a) => a.id === porteur)!;
-  const j: Jeu = { niveau, systeme: d.systeme, titre: d.titre, consigne: d.consigne, att, def, porteur, ballon: [...h.pos] as Pt, vol: null, attente: null, t: 0, reste: REGLAGES[niveau].chrono, annonces: [], fin: null, vu: [], passes: 0 };
+  const j: Jeu = { niveau, systeme: d.systeme, titre: d.titre, consigne: d.consigne, att, def, porteur, ballon: [...h.pos] as Pt, vol: null, attente: null, t: 0, reste: REGLAGES[niveau].chrono, annonces: [], fin: null, vu: [], passes: 0, moment: null };
   if (!d.def) {
     const c = cibles(j, att.map((a) => a.pos), h.pos, porteur);
     j.def.forEach((x, i) => { x.pos = [...c[i]] as Pt; });
@@ -143,7 +155,7 @@ export const versScene = (j: Jeu): Scene => ({ attaque: j.att.map((a) => ({ id: 
 
 // ------------------------------------------------------------------ Tes ordres
 
-export type Ordre = "passe" | "tir" | "dribble" | "course" | "attente";
+export type Ordre = "ecran" | "passe" | "tir" | "dribble" | "course" | "attente";
 /** Attaquant visé par le doigt : le plus proche du début du trait (jamais de refus). */
 export const viser = (j: Jeu, p: Pt): string => [...j.att].sort((a, b) => dist(a.pos, p) - dist(b.pos, p))[0].id;
 const annoncer = (j: Jeu, texte: string, pos: Pt) => { j.annonces = [...j.annonces.filter((a) => a.texte !== texte), { texte, pos: [...pos] as Pt, reste: 1.2 }]; };
@@ -160,12 +172,39 @@ export function tracer(j: Jeu, id: string, pts: Pt[]): Ordre | null {
     const t = j.att.filter((x) => x.id !== id && dist(x.pos, fin) <= 9).sort((x, y) => dist(x.pos, fin) - dist(y.pos, fin))[0];
     if (t) { passer(j, t.id); return "passe"; }
   }
+  a.ecran = null;
+  if (id !== j.porteur) {
+    const e = viserEcran(j, a, fin);
+    if (e) { a.ecran = e; a.chemin = [placeEcran(j, e)]; annoncer(j, "ÉCRAN", j.def.find((d) => d.id === e.sur)!.pos); return "ecran"; }
+  }
   // Le trait commence sous le doigt, pas exactement sur le joueur : l'écart se résorbe au début du parcours
   const ecart = sub(a.pos, pts[0]), total = longueur(pts) || 1;
   let fait = 0;
   a.chemin = pts.map((p, i) => { if (i) fait += dist(p, pts[i - 1]); const k = Math.max(0, 1 - fait / Math.min(total, 14)); return dans([p[0] + ecart[0] * k, p[1] + ecart[1] * k]); }).slice(1);
   if (!a.chemin.length) a.chemin = [dans(fin)];
   return id === j.porteur ? "dribble" : "course";
+}
+/** Un trait qui finit sur un coéquipier ou sur le défenseur qui le marque = un écran sur ce défenseur. Pas besoin d'être précis. */
+function viserEcran(j: Jeu, a: Attaquant, fin: Pt): Attaquant["ecran"] {
+  const homme = (d: Defenseur) => j.att.find((x) => x.id !== a.id && (dist(x.pos, d.pos) < 16 || x.id === j.porteur) && x.id === (j.systeme === "individuelle" || j.systeme === "pression" ? d.cible : [...j.att].sort((p, q) => dist(p.pos, d.pos) - dist(q.pos, d.pos))[0].id));
+  const c = j.def.map((d) => ({ d, h: homme(d) })).filter((x) => x.h && x.d.cible !== a.id)
+    .map((x) => ({ ...x, l: Math.min(dist(x.d.pos, fin), dist(x.h!.pos, fin) + (x.h!.id === j.porteur ? 0 : 3)) + dist(x.d.pos, x.h!.pos) * 0.05 })).sort((x, y) => x.l - y.l)[0];
+  if (!c || c.l > 10.5) return null;
+  // Du côté où finit le trait ; s'il finit pile dessus, du côté d'où arrive l'écran
+  const axe = sub(c.h!.pos, c.d.pos), l = len(axe) || 1, n: Pt = [-axe[1] / l, axe[0] / l];
+  const lat = (p: Pt) => (p[0] - c.d.pos[0]) * n[0] + (p[1] - c.d.pos[1]) * n[1];
+  return { sur: c.d.id, pour: c.h!.id, contact: 0, cote: (Math.abs(lat(fin)) > 2.5 ? lat(fin) : lat(a.pos)) >= 0 ? 1 : -1, pose: false };
+}
+/** Où se planter : épaule contre épaule avec le défenseur, sur le côté. */
+function placeEcran(j: Jeu, e: NonNullable<Attaquant["ecran"]>): Pt {
+  const d = j.def.find((x) => x.id === e.sur)!, h = j.att.find((a) => a.id === e.pour)!, axe = sub(h.pos, d.pos), l = len(axe) || 1;
+  return dans([d.pos[0] + (-axe[1] / l) * e.cote * (CORPS + 0.2), d.pos[1] + (axe[0] / l) * e.cote * (CORPS + 0.2)]);
+}
+
+/** Fait courir un joueur le long d'un trait, sans l'interpréter (leçons : la décision est déjà reconnue). */
+export function suivre(j: Jeu, id: string, pts: Pt[]) {
+  const a = j.att.find((x) => x.id === id);
+  if (a) a.chemin = pts.map(dans);
 }
 /** Un appui : sur le porteur il tire, sur un coéquipier il reçoit la passe. */
 export function toucher(j: Jeu, p: Pt): Ordre | null {
@@ -175,14 +214,14 @@ export function toucher(j: Jeu, p: Pt): Ordre | null {
   if (id === j.porteur) { lancerTir(j); return "tir"; }
   passer(j, id); return "passe";
 }
-function passer(j: Jeu, id: string) {
+export function passer(j: Jeu, id: string) {
   const h = j.att.find((a) => a.id === j.porteur), r = j.att.find((a) => a.id === id);
   if (!h || !r) return;
   h.chemin = []; j.porteur = null; j.passes++;
   j.vol = { de: [...h.pos] as Pt, vers: id, t: 0, duree: Math.max(0.16, dist(h.pos, r.pos) / V_PASSE), testes: [] };
 }
 let tirage: () => number = Math.random;
-function lancerTir(j: Jeu) {
+export function lancerTir(j: Jeu) {
   const h = j.att.find((a) => a.id === j.porteur);
   if (!h) return;
   const s = tir(h.pos, j.def.map((d) => d.pos)), autre = meilleureOccasion(j, h.id);
@@ -223,6 +262,9 @@ export function cibles(j: Jeu, att: Pt[], ballon: Pt, porteur: string | null): P
       const loin = Math.max(0, dp - 56) * 0.6; // porteur loin du panier : on ne va pas le chercher trop haut
       return vers(m, PANIER, Math.min(dp * 0.6, (press ? 6.6 : 7.5) + (press ? 0 : loin)));
     }
+    // Son joueur pose un écran sur le ballon : il recule pour protéger le panier (c'est ce qui ouvre le jeu à deux)
+    const pose = j.att.find((a) => a.id === d.cible)?.ecran;
+    if (pose && porteur && j.def.find((x) => x.id === pose.sur)?.cible === porteur) return lerp(m, PANIER, 0.5);
     if (dp < 20) return lerp(vers(m, PANIER, Math.min(6.6, dp * 0.6)), ballon, 0.06); // près du panier : entre lui et le cercle
     if (press) return lerp(vers(m, PANIER, 6), ballon, 0.12);
     const ecart = clamp((dist(m, ballon) - 20) / 60, 0, 1); // plus le ballon est loin, plus on s'écarte de son joueur pour aider
@@ -235,7 +277,7 @@ export function cibles(j: Jeu, att: Pt[], ballon: Pt, porteur: string | null): P
     if (battu) {
       const barrage = vers(ballon, PANIER, Math.min(9, dist(ballon, PANIER) * 0.55));
       const k = j.def.map((d, i) => [i, dist(d.pos, barrage)] as const).filter(([i]) => i !== gardien).sort((a, b) => a[1] - b[1])[0];
-      if (k && k[1] < 26) { out[k[0]] = barrage; if (j.def[k[0]].indecis <= 0) { annoncer(j, "AIDE !", j.def[k[0]].pos); j.def[k[0]].indecis = 2.5; } }
+      if (k && k[1] < 26 && !j.script) { out[k[0]] = barrage; if (j.def[k[0]].indecis <= 0) { annoncer(j, "AIDE !", j.def[k[0]].pos); j.def[k[0]].indecis = 2.5; } }
     }
   }
   return out;
@@ -269,6 +311,17 @@ function pas(j: Jeu, dt: number, rng: () => number) {
   // --- Attaquants : ils suivent leur trait
   for (const a of j.att) {
     const balle = a.id === j.porteur;
+    if (a.ecran && !a.ecran.pose && !j.fin) {
+      // Il suit le défenseur jusqu'au contact, puis ne bouge plus
+      const but = placeEcran(j, a.ecran), d = j.def.find((x) => x.id === a.ecran!.sur)!;
+      if (dist(a.pos, d.pos) < CORPS + 1.8) a.ecran.contact += dt;
+      if (dist(a.pos, but) < 1.6 || (dist(a.pos, d.pos) < CORPS + 0.6 && dist(a.pos, but) < 5) || a.ecran.contact > 0.35) { a.ecran.pose = true; a.chemin = []; j.annonces = j.annonces.filter((x) => x.texte !== "ÉCRAN"); annoncer(j, "ÉCRAN POSÉ", a.pos); }
+      else {
+        // Le défenseur est sur la ligne droite : on passe derrière lui
+        const h = j.att.find((x) => x.id === a.ecran!.pour), axe = h ? sub(d.pos, h.pos) : ([0, -1] as Pt), l = len(axe) || 1;
+        a.chemin = aSegment(d.pos, a.pos, but) < CORPS - 0.6 && dist(a.pos, but) > 5 ? [dans([d.pos[0] + (axe[0] / l) * (CORPS + 2.5) + (but[0] - d.pos[0]) * 0.45, d.pos[1] + (axe[1] / l) * (CORPS + 2.5) + (but[1] - d.pos[1]) * 0.45]), but] : [but];
+      }
+    }
     if (!a.chemin.length || j.fin) { courir(a, a.pos, 0, dt); a.pos = dans(a.pos); continue; }
     let vmax = balle ? V_DRIBBLE : V_COURSE;
     // Un défenseur planté devant ralentit : on ne passe pas à travers lui
@@ -290,7 +343,17 @@ function pas(j: Jeu, dt: number, rng: () => number) {
     const part = len(b.vel) / (len(a.vel) + len(b.vel) || 1), u: Pt = [v[0] / l, v[1] / l];
     b.pos = dans([b.pos[0] + u[0] * manque * part, b.pos[1] + u[1] * manque * part]);
     a.pos = dans([a.pos[0] - u[0] * manque * (1 - part), a.pos[1] - u[1] * manque * (1 - part)]);
+    // De face, on ne reste pas collé : celui qui court glisse autour de l'autre
+    const [q, o] = part > 0.5 ? [b, a] : [a, b];
+    while (q.chemin.length > 1 && dist(q.chemin[0], o.pos) < 6) q.chemin.shift();
+    if (q.chemin.length && len(q.vel) > 1) {
+      const w = sub(q.pos, o.pos), lw = len(w) || 1, g = sub(q.chemin[0], q.pos), sens = -w[1] * g[0] + w[0] * g[1] >= 0 ? 1 : -1;
+      q.pos = dans([q.pos[0] + (-w[1] / lw) * sens * 24 * dt, q.pos[1] + (w[0] / lw) * sens * 24 * dt]);
+    }
   }
+
+  if (j.auto?.decide && !j.fin) terminer(j, dt);
+  if (!j.auto && !j.fin && j.porteur) reperer(j, dt);
 
   // --- Ballon
   const h = j.att.find((a) => a.id === j.porteur);
@@ -301,7 +364,7 @@ function pas(j: Jeu, dt: number, rng: () => number) {
     j.ballon = lerp(v.de, but, k);
     if (v.vers !== "panier") {
       for (const d of j.def) {
-        if (v.testes.includes(d.id) || dist(d.pos, j.ballon) > 3.6 || dist(v.de, j.ballon) < 7 || dist(but, j.ballon) < 3) continue;
+        if ((j.script && dist(d.pos, v.de) < 9.5) || v.testes.includes(d.id) || dist(d.pos, j.ballon) > 3.6 || dist(v.de, j.ballon) < 7 || dist(but, j.ballon) < 3) continue;
         v.testes.push(d.id);
         if (rng() < regl.interception) { j.vol = null; j.ballon = [...d.pos] as Pt; j.att.forEach((a) => { a.chemin = []; }); j.fin = { type: "interception", par: d.id, ev: 0, mieux: null }; return; }
       }
@@ -320,7 +383,14 @@ function pas(j: Jeu, dt: number, rng: () => number) {
   j.vu.push({ t: j.t, att: j.att.map((a) => [...a.pos] as Pt), ballon: [...j.ballon] as Pt, porteur: j.porteur ?? (j.vol && j.vol.vers !== "panier" ? j.vol.vers : null) });
   while (j.vu.length > 2 && j.vu[1].t <= j.t - regl.reaction) j.vu.shift();
   if (j.fin && !j.vol) { j.def.forEach((d) => courir(d, d.pos, 0, dt)); return; }
-  const vu = j.vu[0], but = cibles(j, vu.att, vu.ballon, vu.porteur);
+  const vu = j.vu[0];
+  let but = cibles(j, vu.att, vu.ballon, vu.porteur);
+  if (j.script) but = j.script(j, but);
+  // Bloqué par un écran : il pousse, puis fait le tour côté panier
+  if (!j.script) j.def.forEach((d, i) => {
+    const s = d.bloque > 0.35 && d.ecranJoue ? j.att.find((a) => a.id === d.ecranJoue) : null;
+    if (s && dist(s.pos, d.pos) < CORPS + 2) but[i] = vers(s.pos, PANIER, CORPS + 2);
+  });
   j.def.forEach((d, i) => {
     d.indecis = Math.max(0, d.indecis - dt);
     courir(d, but[i], regl.vitesse, dt);
@@ -344,7 +414,31 @@ function pas(j: Jeu, dt: number, rng: () => number) {
       d.pos = dans(d.pos);
     });
   }
-  if (j.systeme === "individuelle" || j.systeme === "pression") ecrans(j, but, dt, rng);
+  if (!j.script && (j.systeme === "individuelle" || j.systeme === "pression")) ecrans(j, but, dt, rng);
+}
+
+/** Retient la meilleure occasion de la possession, si elle a duré assez longtemps pour être jouable. */
+function reperer(j: Jeu, dt: number) {
+  const o = meilleureOccasion(j), m = j.moment;
+  if (!o || o.ev < 0.85) return;
+  const suite = m && m.occ.id === o.id && j.t - (m.t + m.duree) < dt * 1.6;
+  if (suite) { m.duree += dt; if (o.ev > m.occ.ev) { m.occ = o; m.att = j.att.map((a) => [...a.pos] as Pt); m.def = j.def.map((d) => [...d.pos] as Pt); m.ballon = [...j.ballon] as Pt; m.porteur = j.porteur!; } return; }
+  if (m && m.duree >= 0.3 && o.ev < m.occ.ev + 0.08) return; // on garde l'ancien : il était au moins aussi bon
+  j.moment = { occ: o, porteur: j.porteur!, t: j.t, duree: dt, att: j.att.map((a) => [...a.pos] as Pt), def: j.def.map((d) => [...d.pos] as Pt), ballon: [...j.ballon] as Pt };
+}
+/** Le moment à montrer à la fin : seulement s'il valait nettement mieux que ce qui a été fait. */
+export const momentRate = (j: Jeu): Moment | null => (j.fin && j.moment && j.moment.duree >= 0.3 && j.moment.occ.ev > j.fin.ev + 0.2 ? j.moment : null);
+
+/** Fin automatique d'une action de leçon : une décision, et l'action se joue jusqu'au tir. */
+function terminer(j: Jeu, dt: number) {
+  const a = j.auto!, h = j.att.find((x) => x.id === j.porteur);
+  if (!h) { a.pause = 0; return; }
+  const c = a.coupeur && a.coupeur !== h.id ? j.att.find((x) => x.id === a.coupeur) : null;
+  if (c) { a.depuis += dt; if (dist(c.pos, PANIER) < 27 || !c.chemin.length || a.depuis > 2.4) { a.depuis = 0; passer(j, c.id); } return; }
+  a.depuis += dt;
+  if (h.chemin.length && a.depuis < 2.4) return; // il dribble encore (arrêté par la défense, il finit par tirer)
+  a.pause += dt;
+  if (a.pause > (dist(h.pos, PANIER) < 18 ? 0.05 : 0.22)) lancerTir(j);
 }
 
 /** Écran : un attaquant arrêté sur la route d'un défenseur. Celui-ci lutte pour passer, ou les deux défenseurs switchent. */
@@ -359,7 +453,7 @@ function ecrans(j: Jeu, but: Pt[], dt: number, rng: () => number) {
     d.ecranJoue = s.id;
     const e = j.def.find((x) => x.cible === s.id);
     if (e && rng() < 0.6) { e.cible = d.cible; d.cible = s.id; annoncer(j, "SWITCH !", d.pos); }
-    else annoncer(j, "ÉCRAN", s.pos);
+    else if (!s.ecran) annoncer(j, "ÉCRAN", s.pos);
   });
 }
 
@@ -368,7 +462,12 @@ function ecrans(j: Jeu, but: Pt[], dt: number, rng: () => number) {
 /** Note de la possession, de 0 à 100 : la qualité du tir obtenu, pas sa réussite. */
 export const note = (f: Fin) => (f.type === "tir" ? Math.round(clamp(f.ev / 1.0, 0, 1) * 100) : 0);
 const m1 = (u: number) => String(metres(u)).replace(".", ",");
-export function verdict(f: Fin): { titre: string; texte: string; ton: "ok" | "info" | "error" } {
+export function verdict(f: Fin, rate: Moment | null = null): { titre: string; texte: string; ton: "ok" | "info" | "error" } {
+  if (rate) {
+    const o = rate.occ, moi = o.id === rate.porteur, ou = o.pres ? "tout près du panier" : o.points === 3 ? "à 3 points" : "à mi-distance";
+    const texte = moi ? `Regarde ce moment : le ${o.id} avait le ballon ${ou}, avec ${m1(o.espace)} m d'espace. Il fallait tirer.` : `Regarde ce moment : le ${o.id} était libre ${ou}, avec ${m1(o.espace)} m d'espace. Il fallait lui passer.`;
+    return { titre: f.type === "interception" ? "Passe interceptée" : f.type === "chrono" ? "Temps écoulé" : `Tir ${note(f) >= 45 ? "moyen" : "difficile"} : ${f.dedans ? "dedans quand même" : "raté"}`, texte, ton: f.type === "tir" ? "info" : "error" };
+  }
   if (f.type === "interception") return { titre: "Passe interceptée", texte: `Le défenseur ${f.par?.replace("D", "")} était sur la ligne de passe. Attends qu'il bouge, ou passe d'abord par un autre joueur.`, ton: "error" };
   const mieux = f.mieux ? ` Le ${f.mieux.id} était mieux placé : ${f.mieux.pres ? "près du panier" : f.mieux.points === 3 ? "libre à 3 points" : "à mi-distance"}, avec ${m1(f.mieux.espace)} m d'espace.` : "";
   if (f.type === "chrono") return { titre: "Temps écoulé", texte: `Personne n'a tiré.${mieux}`, ton: "error" };

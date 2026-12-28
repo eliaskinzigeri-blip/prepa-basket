@@ -122,7 +122,7 @@ describe("logique de basket", () => {
         joue(j, 1.3, rng);
         tracer(j, "1", [a.pos, [a.pos[0] + 10, a.pos[1] - 2], [a.pos[0] + 17, a.pos[1] - 12], [a.pos[0] + 12, a.pos[1] - 30]]);
         let e = 0, n = 0;
-        joue(j, 2, rng, () => { if (++n === 30 && ecran) tracer(j, grand.id, droit(grand.pos, [55, 18])); /* il roule vers le panier */ e = Math.max(e, meilleureOccasion(j)?.ev ?? 0); if (j.annonces.some((x) => x.texte === "SWITCH !")) switchs++; });
+        joue(j, 2, rng, () => { if (++n === 60 && ecran) tracer(j, grand.id, droit(grand.pos, [55, 18])); /* il roule vers le panier */ e = Math.max(e, meilleureOccasion(j)?.ev ?? 0); if (j.annonces.some((x) => x.texte === "SWITCH !")) switchs++; });
         return e;
       };
       avec += essai(true) / 30; sans += essai(false) / 30;
@@ -153,4 +153,55 @@ describe("logique de basket", () => {
     }
     expect(longueur([[0, 0], [3, 4]])).toBe(5);
   });
+});
+
+describe("écrans demandés au doigt", () => {
+  const pick = DEPARTS.findIndex((d) => d.titre === "Pick and roll");
+  const essai = (graine: number, ecran: boolean, vise: "porteur" | "defenseur", decal: Pt) => {
+    let s = graine * 131 + 7; const rng = () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
+    const j = nouveauJeu("intermediaire", rng, "2", pick), h = j.att.find((a) => a.id === j.porteur)!, g = j.att.find((a) => a.id === "5")!, d = j.def.find((x) => x.cible === h.id)!;
+    let ordre = null;
+    if (ecran) { const b = vise === "porteur" ? h.pos : d.pos; ordre = tracer(j, "5", [[...g.pos] as Pt, [b[0] + decal[0], b[1] + decal[1]]]); }
+    for (let k = 0; k < 110; k++) avancer(j, 1 / 60, rng);
+    // Même course dans les deux cas : autour du défenseur par la gauche, vers le panier
+    const pose = !!g.ecran?.pose, x = h.pos[0], y = h.pos[1];
+    h.chemin = [[x - 13, y - 3], [x - 14, y - 12]];
+    let e = 0; for (let k = 0; k < 78; k++) { avancer(j, 1 / 60, rng); if (k >= 54) e += espace(h.pos, j.def.map((q) => q.pos)) / 24; } // une fois l'écran passé
+    return { ordre, pose, e };
+  };
+  it("un trait approximatif vers le porteur ou son défenseur pose toujours un écran", () => {
+    for (let g = 1; g <= 12; g++) for (const v of ["porteur", "defenseur"] as const) for (const dec of [[0, 0], [5, 3], [-5, 2], [0, 6]] as Pt[]) {
+      const r = essai(g, true, v, dec);
+      expect(r.ordre).toBe("ecran"); expect(r.pose, `graine ${g} ${v} ${dec}`).toBe(true);
+    }
+  });
+  it("l'écran sert à quelque chose : au moins 60 cm d'espace en plus pour le porteur", () => {
+    let avec = 0, sans = 0;
+    for (let g = 1; g <= 30; g++) { avec += essai(g, true, "defenseur", [-4, 0]).e / 30; sans += essai(g, false, "defenseur", [-4, 0]).e / 30; }
+    expect(avec).toBeGreaterThan(sans + 4);
+  });
+});
+
+it("un joueur contourne un coéquipier planté sur sa route au lieu de rester coincé", () => {
+  for (const dx of [-3, -1, 0, 1, 3]) {
+    const j = jeu("5 contre 5"), a = att(j, j.porteur === "4" ? "5" : "4"), b = j.att.find((x) => x.id !== a.id && x.id !== j.porteur)!;
+    j.def.forEach((d, i) => { d.pos = [6 + i * 8, 88]; });
+    a.pos = [50, 60]; b.pos = [50 + dx, 45]; b.chemin = [];
+    a.chemin = [[50, 45], [50, 28]];
+    joue(j, 1.6);
+    expect(dist(a.pos, [50, 28]), `décalage ${dx}`).toBeLessThan(3);
+  }
+});
+
+it("n'importe quel joueur, dans n'importe quelle situation à 5, arrive à poser l'écran demandé", () => {
+  const rates: string[] = []; let n = 0;
+  for (const [i, dep] of DEPARTS.entries()) if (dep.att.length === 5) for (let g = 1; g <= 6; g++) for (const dec of [[6, -4], [-6, 4], [0, 0]] as Pt[]) for (const id of ["1", "2", "3", "4", "5"]) {
+    const rng = graine(g * 97), j = nouveauJeu("intermediaire", rng, "2", i), h = att(j, j.porteur!);
+    if (id === h.id) continue;
+    n++;
+    const ordre = tracer(j, id, droit(att(j, id).pos, [h.pos[0] + dec[0], h.pos[1] + dec[1]]));
+    joue(j, 3.2, rng); // le temps de traverser tout le terrain
+    if (ordre !== "ecran" || !att(j, id).ecran?.pose) rates.push(`${dep.titre} g${g} ${id} ${dec} ${ordre} ${JSON.stringify(att(j, id).ecran)} ${att(j, id).pos.map(Math.round)} d ${j.def.find((d) => d.id === att(j, id).ecran?.sur)?.pos.map(Math.round)} h ${h.pos.map(Math.round)}`);
+  }
+  expect(rates.length, `${rates.length}/${n}\n${rates.slice(0, 14).join("\n")}`).toBe(0);
 });

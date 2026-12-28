@@ -13,6 +13,8 @@ import {
   type Answer, type Progress, type Situation,
 } from "../lib/reading";
 import { num } from "../lib/format";
+import { LECONS } from "../lib/lectures";
+import { lire, type Mode } from "../lib/parcours";
 import { ReactiveGame } from "./ReactiveGame";
 
 type Verdict = { ok: boolean; picked?: number | string; ms: number | null } | null;
@@ -26,7 +28,7 @@ export default function LectureJeu() {
   const [session, setSession] = useState<Situation[] | null>(null);
   const [answers, setAnswers] = useState<Answer[]>([]);
   const [prevMedian, setPrevMedian] = useState<number | null>(null);
-  const [reactive, setReactive] = useState(0); // 0 = fermé ; chaque lancement a son numéro pour repartir de zéro
+  const [terrain, setTerrain] = useState<{ mode: Mode; n: number } | null>(null); // chaque lancement a son numéro pour repartir de zéro
 
   const refresh = useCallback(async () => {
     const [b, p, m] = await Promise.all([
@@ -50,7 +52,7 @@ export default function LectureJeu() {
   const begin = (n: number) => { if (bank) { setAnswers([]); setSession(pickSession(bank, progress, level, Date.now(), Math.random, n, me)); } };
 
   if (!bank) return <main className="pb-page screen no-nav"><div className="hdr"><BackButton /></div>{error ? <Notice tone="error">{error}</Notice> : <Spinner />}</main>;
-  if (reactive) return <ReactiveGame key={reactive} position={profile?.position ?? null} startLevel={start} onExit={() => setReactive(0)} onAgain={() => setReactive((n) => n + 1)} />;
+  if (terrain) return <ReactiveGame key={terrain.n} mode={terrain.mode} position={profile?.position ?? null} startLevel={start} onExit={() => setTerrain(null)} onAgain={() => setTerrain({ mode: terrain.mode, n: terrain.n + 1 })} />;
   if (session && answers.length < session.length) {
     return <Play session={session} userId={profile!.id} progress={progress} onAnswer={(a) => setAnswers((l) => [...l, a])} onQuit={() => { setSession(null); setAnswers([]); void refresh(); }} />;
   }
@@ -59,13 +61,14 @@ export default function LectureJeu() {
       onAgain={async () => { await refresh(); begin(10); }}
       onClose={() => { setSession(null); setAnswers([]); void refresh(); }} />;
   }
-  return <Intro bank={bank} progress={progress} level={level} me={me} matchDate={nextMatch?.date} onStart={begin} onReactive={() => setReactive((n) => n + 1)} />;
+  return <Intro bank={bank} progress={progress} level={level} me={me} matchDate={nextMatch?.date} onStart={begin} onTerrain={(mode) => { window.scrollTo(0, 0); setTerrain({ mode, n: 1 }); }} />;
 }
 
 const POSITION_LABEL: Record<string, string> = { meneur: "Meneur", arriere: "Arrière", ailier: "Ailier", ailier_fort: "Ailier fort", pivot: "Pivot" };
 const PRIORITY_LABEL: Record<string, string> = { shoot_ext: "tir extérieur", mi_distance: "mi-distance", lancers: "lancers", defense: "défense", vitesse: "vitesse", detente: "détente", finition: "finition" };
 
-function Intro({ bank, progress, level, me, matchDate, onStart, onReactive }: { bank: Situation[]; progress: Progress[]; level: ReturnType<typeof currentLevel>; me: { position: string | null; priorities: string[] }; matchDate?: string; onStart: (n: number) => void; onReactive: () => void }) {
+function Intro({ bank, progress, level, me, matchDate, onStart, onTerrain }: { bank: Situation[]; progress: Progress[]; level: ReturnType<typeof currentLevel>; me: { position: string | null; priorities: string[] }; matchDate?: string; onStart: (n: number) => void; onTerrain: (m: Mode) => void }) {
+  const [parcours] = useState(lire);
   const focus = me.priorities.filter((p) => PRIORITY_LABEL[p]).slice(0, 2).map((p) => PRIORITY_LABEL[p]);
   const seen = progress.reduce((n, p) => n + p.seen, 0), right = progress.reduce((n, p) => n + p.correct, 0);
   const mastered = progress.filter((p) => p.box >= 3).length;
@@ -78,18 +81,31 @@ function Intro({ bank, progress, level, me, matchDate, onStart, onReactive }: { 
 
       <section className="peint" style={{ "--c": "var(--cat-club)" } as React.CSSProperties}>
         <svg className="lignes" viewBox="0 0 100 94" aria-hidden="true"><path d="M34 0V39H66V0M38 39A12 12 0 0 0 62 39M38 39A12 12 0 0 1 62 39M6 0V19.4A45 45 0 0 0 94 19.4V0M42 10A8 8 0 0 0 58 10M44 6H56" /></svg>
-        <div className="titre">Jeu libre</div>
-        <div className="infos" style={{ maxWidth: 270 }}>Tu dessines, toute l'attaque suit. La défense réagit en direct.</div>
-        <button className="pb-btn primary lg block" onClick={onReactive}><Icon name="play" size="sm" />Jouer</button>
+        <div className="titre">Entraînement mixte</div>
+        <div className="infos" style={{ maxWidth: 280 }}>Une fois tu joues ton rôle, une fois tu diriges toute l'équipe. 10 actions.</div>
+        <button className="pb-btn primary lg block" onClick={() => onTerrain("mixte")}><Icon name="play" size="sm" />Jouer</button>
       </section>
-
       <div className="pb-glass" style={{ marginTop: 12 }}>
-        {matchDate ? <button className="pb-li" onClick={() => onStart(5)}><Icon name="bolt" style={{ color: "var(--cat-match)" }} /><div className="t">Avant ton match<small>5 situations pour te mettre dedans</small></div><Icon name="right" size="sm" className="pb-muted" /></button> : null}
-        <button className="pb-li" onClick={() => onStart(10)}><Icon name="target" /><div className="t">Questions de match<small>10 situations sur le terrain</small></div><Icon name="right" size="sm" className="pb-muted" /></button>
-        <Link className="pb-li" to="/dessin"><Icon name="edit" /><div className="t">Tableau du coach<small>Dessine un système, la défense suit</small></div><Icon name="right" size="sm" className="pb-muted" /></Link>
+        <button className="pb-li" onClick={() => onTerrain("moi")}><Icon name="user" style={{ color: "var(--cat-workout)" }} /><div className="t">Toi seul<small>Bien te placer et décider selon les autres</small></div><Icon name="right" size="sm" className="pb-muted" /></button>
+        <button className="pb-li" onClick={() => onTerrain("equipe")}><Icon name="target" style={{ color: "var(--cat-basket)" }} /><div className="t">Toute l'équipe<small>Voir le joueur libre, poser des écrans</small></div><Icon name="right" size="sm" className="pb-muted" /></button>
+      </div>
+
+      <h2 className="s" style={{ margin: "28px 0 10px" }}>Les {LECONS.length} leçons</h2>
+      <div className="pb-glass">
+        {LECONS.map((l) => { const x = parcours[l.id]; return (
+          <button key={l.id} className="pb-li" onClick={() => onTerrain({ lecon: l.id })}>
+            <div className="t">{l.titre}<small>{l.resume}</small></div>
+            {x?.acquise ? <Icon name="check" style={{ color: "var(--success)" }} /> : x?.vu ? <span className="pill-sm">Étape {x.etape}/3</span> : <Icon name="right" size="sm" className="pb-muted" />}
+          </button>
+        ); })}
       </div>
 
       <h2 className="s" style={{ margin: "28px 0 10px" }}>Questions de match</h2>
+      <div className="pb-glass" style={{ marginBottom: 10 }}>
+        {matchDate ? <button className="pb-li" onClick={() => onStart(5)}><Icon name="bolt" style={{ color: "var(--cat-match)" }} /><div className="t">Avant ton match<small>5 situations pour te mettre dedans</small></div><Icon name="right" size="sm" className="pb-muted" /></button> : null}
+        <button className="pb-li" onClick={() => onStart(10)}><Icon name="target" /><div className="t">10 questions<small>Des situations arrêtées sur le terrain</small></div><Icon name="right" size="sm" className="pb-muted" /></button>
+        <Link className="pb-li" to="/dessin"><Icon name="edit" /><div className="t">Tableau du coach<small>Dessine un système, la défense suit</small></div><Icon name="right" size="sm" className="pb-muted" /></Link>
+      </div>
       <div className="grid2">
         <Stat k="Niveau" v={<span style={{ fontSize: 24 }}>{LEVEL_LABEL[level]}</span>} />
         <Stat k="Réussite" v={seen ? String(Math.round((right / seen) * 100)) : "—"} unit={seen ? "%" : undefined} />
