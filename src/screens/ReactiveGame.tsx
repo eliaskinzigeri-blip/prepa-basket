@@ -7,6 +7,7 @@ import { Notice, Stat } from "../components/ui";
 import { supabase } from "../lib/supabase";
 import { num } from "../lib/format";
 import { resolve } from "../lib/practice";
+import { makeAnimation } from "../lib/animate";
 import { POSITION_NUM, SHOT_CLOCK, generate, options as optionsOf, play, quality, recognize, tapAction, type Frame, type Niveau, type Option, type Played, type Possession } from "../lib/possession";
 import type { Pt, Scene } from "../lib/practice";
 
@@ -48,12 +49,15 @@ export function ReactiveGame({ position, startLevel, onExit, onAgain }: { positi
   const t0 = useRef(performance.now());
   const clock = SHOT_CLOCK[lvl.level];
   const finished = useRef(false);
-  const timers = useRef<number[]>([]);
-  useEffect(() => () => timers.current.forEach(clearTimeout), []);
+  const [ball, setBall] = useState<Pt | null>(null);
+  const [moving, setMoving] = useState(false);
+  const raf = useRef(0);
+  const runId = useRef(0);
+  useEffect(() => () => { runId.current++; cancelAnimationFrame(raf.current); }, []);
   const onBall = poss.scene.attaque.find((u) => u.balle)?.id === poss.toi;
 
   const show = useCallback((p: Possession) => {
-    timers.current.forEach(clearTimeout); timers.current = [];
+    runId.current++; cancelAnimationFrame(raf.current); setMoving(false); setBall(null);
     setPoss(p); setScene(p.scene); setOptions(optionsOf(p)); setPhase("choose"); setPicked(null); setPlayed(null); setShown([]);
     setLeft(SHOT_CLOCK[lvl.level]); t0.current = performance.now();
   }, [lvl.level]);
@@ -78,10 +82,35 @@ export function ReactiveGame({ position, startLevel, onExit, onAgain }: { positi
     if (!opt) { setPlayed({ frames: [], next: null, fin: { texte: "Chrono écoulé : ballon perdu.", ev: 0 } }); return; }
     const r = play(poss, opt);
     setPlayed(r);
-    // Le terrain s'anime image par image : ton action, la réaction de la défense, puis la réponse du coéquipier
-    r.frames.forEach((f, i) => {
-      timers.current.push(window.setTimeout(() => { setScene({ ...f.scene }); setShown((l) => [...l, f]); }, i * 1300));
-    });
+    void playFrames(r.frames, scene);
+  }
+
+  /** Le terrain s'anime image par image : chaque joueur court à sa vitesse, la défense réagit avec du retard, le ballon voyage en vol. */
+  async function playFrames(frames: Frame[], from: Scene) {
+    const id = ++runId.current;
+    let prev = from;
+    setMoving(true);
+    for (const f of frames) {
+      if (id !== runId.current) return;
+      setShown((l) => [...l, f]);
+      const anim = makeAnimation(prev, f.scene);
+      await new Promise<void>((done) => {
+        const t0 = performance.now();
+        const step = (now: number) => {
+          if (id !== runId.current) return done();
+          const k = Math.min(1, (now - t0) / (anim.duration * 1000));
+          const cur = anim.at(k);
+          setScene({ ...cur.scene, fleches: f.scene.fleches, etiquettes: [] });
+          setBall(cur.ball);
+          if (k < 1) raf.current = requestAnimationFrame(step); else done();
+        };
+        raf.current = requestAnimationFrame(step);
+      });
+      if (id !== runId.current) return;
+      setScene({ ...f.scene }); setBall(null); prev = f.scene;
+      await new Promise((r) => setTimeout(r, 500));
+    }
+    if (id === runId.current) setMoving(false);
   }
 
   const goOn = () => {
@@ -114,7 +143,7 @@ export function ReactiveGame({ position, startLevel, onExit, onAgain }: { positi
   }, [done, lvl, summary.avg]);
 
   const best = options[0];
-  const animating = phase === "reveal" && played != null && shown.length < played.frames.length;
+  const animating = phase === "reveal" && (moving || (played != null && shown.length < played.frames.length));
   // Le meilleur choix est tracé en vert après la décision, pour comparer avec ce que tu as joué
   const bestPath = useMemo(() => {
     if (phase !== "reveal" || animating || picked?.id === best.id) return undefined;
@@ -160,7 +189,7 @@ export function ReactiveGame({ position, startLevel, onExit, onAgain }: { positi
             <div style={{ height: "100%", width: `${(left / clock) * 100}%`, background: left < clock * 0.3 ? "#ff5c5c" : "var(--primary-bright)", transition: "width .1s linear" }} />
           </div>
         ) : null}
-        <Court scene={scene} stepKey={`${reps.length}-${phase}-${shown.length}`} explain={false} solution={bestPath}
+        <Court scene={scene} stepKey={`${reps.length}-${phase}-${shown.length}`} explain={false} solution={bestPath} ballAt={ball ?? undefined} sansTransition={moving}
           onStroke={phase === "choose" ? onStroke : undefined} onTap={phase === "choose" ? onTap : undefined} />
         {phase === "choose" ? (
           <>

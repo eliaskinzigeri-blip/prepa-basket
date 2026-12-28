@@ -104,6 +104,7 @@ describe("tracé au doigt et cohérence", () => {
   const me: [number, number] = [19, 42];
   it("un tracé vers un coéquipier est une passe, vers le panier un drive, vers l'arrière un ressortir", () => {
     expect(recognize(p, [me, [12, 25], [7, 13]])?.id).toBe("passe:4");
+    expect(recognize(p, [[23, 40], [14, 30], [12, 18]])?.id).toBe("passe:4"); // tracé approximatif, départ décalé
     expect(recognize(p, [me, [28, 30], [38, 20]])?.kind).toBe("drive");
     expect(recognize(p, [me, [30, 55], [40, 70]])?.kind).toBe("reset");
     expect(recognize(p, [me, [20, 44]])).toBeNull(); // trop court

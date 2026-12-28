@@ -16,6 +16,8 @@ interface Props {
   marks?: { ok?: string; ko?: string };
   /** Clé qui change à chaque écran : les flèches réapparaissent en fondu. */
   stepKey?: string | number;
+  /** Ballon dessiné à cet endroit (animation : le ballon voyage entre deux joueurs) ; les ballons attachés aux joueurs sont alors masqués. */
+  ballAt?: Pt;
   /** Pendant une animation pilotée de l'extérieur : les joueurs sautent à leur position sans glissement. */
   sansTransition?: boolean;
   /** Ouvre une feuille d'explication au toucher d'une flèche (actif par défaut hors tracé / choix de joueur). */
@@ -64,7 +66,7 @@ function arrowPoints(f: Fleche, scene: Scene, lay: Record<string, Pt>, fy: (p: P
   return pts;
 }
 
-export function Court({ scene, drawing, pick, solution, marks, stepKey, explain = true, terrain = "demi", onStroke, onTap, annotations, sansTransition }: Props) {
+export function Court({ scene, drawing, pick, solution, marks, stepKey, explain = true, terrain = "demi", onStroke, onTap, annotations, sansTransition, ballAt }: Props) {
   const ref = useRef<SVGSVGElement>(null);
   const uid = useId().replace(/:/g, "");
   const [active, setActive] = useState(false);
@@ -147,7 +149,7 @@ export function Court({ scene, drawing, pick, solution, marks, stepKey, explain 
         {u.toi ? <circle className="court-halo" r="6.4" fill="rgba(122,99,255,.35)" /> : null}
         <circle r={def ? 3.2 : 3.8} fill={fill} stroke={stroke} strokeWidth={state || u.toi ? 1.2 : 0.8} />
         <text textAnchor="middle" dy="1.2" fontSize={def ? 3 : 3.6} fontWeight="700" fill={u.toi || (scene.equipe ? mine : !def) ? "#fff" : "#ff9a9a"} style={{ pointerEvents: "none" }}>{def ? u.id.replace("D", "") : u.id}</text>
-        {u.balle ? <circle cx="3.6" cy="-3.6" r="1.8" fill="#ff9b3d" stroke="#7a3b00" strokeWidth=".4" /> : null}
+        {u.balle && !ballAt ? <circle cx="3.6" cy="-3.6" r="1.8" fill="#ff9b3d" stroke="#7a3b00" strokeWidth=".4" /> : null}
       </g>
     );
   };
@@ -234,6 +236,7 @@ export function Court({ scene, drawing, pick, solution, marks, stepKey, explain 
         {live.length > 1 ? <path d={arrowPath(live.map(fy))} fill="none" stroke="#7ad7ff" strokeWidth="1.1" strokeLinecap="round" strokeLinejoin="round" /> : null}
         {scene.defense.map((u) => unit(u, true))}
         {scene.attaque.map((u) => unit(u, false))}
+        {ballAt ? <circle cx={fy(ballAt)[0]} cy={fy(ballAt)[1]} r="1.8" fill="#ff9b3d" stroke="#7a3b00" strokeWidth=".4" style={{ pointerEvents: "none" }} /> : null}
       </svg>
       {canExplain && legend ? <ArrowLegend type={legend} onClose={() => setLegend(null)} /> : null}
     </>

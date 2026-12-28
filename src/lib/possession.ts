@@ -299,41 +299,49 @@ export function options(p: Possession): Option[] {
 // ---------------------------------------------------------------------------------------------
 const pathLen = (pts: Pt[]) => pts.reduce((n, q, i) => (i ? n + dist(q, pts[i - 1]) : 0), 0);
 
+/** Points d'arrivée « idéaux » des actions : servent à la fois à jouer l'action et à reconnaître ton tracé. */
+const driveTarget = (mp: Pt): Pt => [mp[0] + (BASKET[0] - mp[0]) * 0.72, mp[1] + (16 - mp[1]) * 0.8];
+const cutTarget = (mp: Pt): Pt => [clamp(mp[0] + (50 - mp[0]) * 0.8, 20, 80), 16];
+const resetTarget = (sc: Scene, toi: string): Pt => pt([...sc.attaque].filter((u) => u.id !== toi).sort((a, b) => pt(b)[1] - pt(a)[1])[0]);
+
 /**
- * Ce que ton tracé veut dire, d'après son départ et son arrivée.
+ * Ce que ton tracé veut dire : on le compare au tracé idéal de chaque action possible (départ, arrivée, direction) et on garde le plus proche.
+ * Très tolérant : un doigt n'est jamais précis, et on préfère comprendre une intention approximative que refuser le trait.
  * Avec le ballon : vers un coéquipier = passe ; vers le panier = drive ; vers l'arrière = ressortir ; d'un grand vers toi = écran.
  * Sans le ballon : vers le panier = coupe ; vers l'extérieur = s'écarter ; vers le porteur = écran pour lui.
  */
 export function recognize(p: Possession, pts: Pt[], opts: Option[] = options(p)): Option | null {
-  if (pts.length < 2 || pathLen(pts) < 6) return null;
+  if (pts.length < 2 || pathLen(pts) < 5) return null;
   const sc = p.scene, start = pts[0], end = pts[pts.length - 1];
   const me = pt(unit(sc, p.toi)), holder = holderOf(sc);
-  const by = (pred: (o: Option) => boolean) => opts.find(pred) ?? null;
-  const nearUnit = (q: Pt, skip?: string) => sc.attaque.filter((u) => u.id !== skip && dist(pt(u), q) <= 11).sort((a, b) => dist(pt(a), q) - dist(pt(b), q))[0];
-  if (holder === p.toi) {
-    if (dist(start, me) <= 14) {
-      const t = nearUnit(end, p.toi);
-      if (t) return by((o) => o.kind === "passe" && o.target === t.id);
-      const toward = dist(start, BASKET) - dist(end, BASKET);
-      if (toward >= 8) return by((o) => o.kind === "drive");
-      if (toward <= -8) return by((o) => o.kind === "reset");
-      return null;
-    }
-    const s = nearUnit(start, p.toi);
-    if (s && dist(end, me) <= 14) return by((o) => o.kind === "ecran" && o.target === s.id);
-    return null;
+  const cands: { o: Option; from: Pt; to: Pt }[] = [];
+  for (const o of opts) {
+    if (o.kind === "passe") cands.push({ o, from: me, to: pt(unit(sc, o.target!)) });
+    else if (o.kind === "drive") cands.push({ o, from: me, to: driveTarget(me) });
+    else if (o.kind === "reset") cands.push({ o, from: me, to: resetTarget(sc, p.toi) });
+    else if (o.kind === "ecran") cands.push({ o, from: pt(unit(sc, o.target!)), to: me });
+    else if (o.kind === "coupe") cands.push({ o, from: me, to: cutTarget(me) });
+    else if (o.kind === "ecarter") cands.push({ o, from: me, to: arcSpot(sc, p.toi) });
+    else if (o.id === "ecran_pour:roule") cands.push({ o, from: me, to: pt(unit(sc, holder)) });
   }
-  if (dist(start, me) > 14) return null;
-  if (dist(end, pt(unit(sc, holder))) <= 12) return by((o) => o.id === "ecran_pour:roule");
-  if (dist(end, BASKET) <= 24) return by((o) => o.kind === "coupe");
-  if (dist(end, BASKET) >= 38) return by((o) => o.kind === "ecarter");
-  return null;
+  const v = [end[0] - start[0], end[1] - start[1]], lv = Math.hypot(v[0], v[1]) || 1;
+  let best: Option | null = null, bestScore = Infinity;
+  for (const c of cands) {
+    const ds = dist(start, c.from), de = dist(end, c.to);
+    if (ds > 24) continue;
+    const w = [c.to[0] - c.from[0], c.to[1] - c.from[1]], lw = Math.hypot(w[0], w[1]) || 1;
+    const cos = (v[0] * w[0] + v[1] * w[1]) / (lv * lw);
+    if (cos < 0.25) continue;
+    const score = de + ds * 0.4 + (1 - cos) * 16;
+    if (score < bestScore) { best = c.o; bestScore = score; }
+  }
+  return bestScore <= 40 ? best : null;
 }
 
 /** Un simple appui sur ton joueur : tirer avec le ballon, rester en place sans. Sur un coéquipier avec le ballon : lui passer. */
 export function tapAction(p: Possession, at: Pt, opts: Option[] = options(p)): Option | null {
   const sc = p.scene, holder = holderOf(sc);
-  const hit = sc.attaque.filter((u) => dist(pt(u), at) <= 9).sort((a, b) => dist(pt(a), at) - dist(pt(b), at))[0];
+  const hit = sc.attaque.filter((u) => dist(pt(u), at) <= 12).sort((a, b) => dist(pt(a), at) - dist(pt(b), at))[0];
   if (!hit) return null;
   if (hit.id === p.toi) return opts.find((o) => (holder === p.toi ? o.kind === "tir" : o.kind === "rester")) ?? null;
   return holder === p.toi ? opts.find((o) => o.kind === "passe" && o.target === hit.id) ?? null : null;
@@ -462,7 +470,7 @@ export function play(p: Possession, opt: Option, rng: () => number = Math.random
 
   if (opt.kind === "tir") return { frames: [mk(withArrows(sc, [], [{ pos: [clamp(mp[0], 14, 86), Math.max(4, mp[1] - 7)] as Pt, texte: "TIR" }]), "Tu tires.")], next: null, fin: { texte: "Tu as pris le tir.", ev: opt.ev } };
   if (opt.kind === "drive") {
-    const to: Pt = [mp[0] + (BASKET[0] - mp[0]) * 0.72, mp[1] + (16 - mp[1]) * 0.8];
+    const to = driveTarget(mp);
     const after = react(sc, setPos(sc, "attaque", p.toi, to), p.systeme, LAG[p.niveau].balle);
     return { frames: [mk(withArrows(after, [{ type: "dribble", de: mp, vers: to }]), "Tu attaques le panier.")], next: null, fin: { texte: "Tu as attaqué le panier.", ev: opt.ev } };
   }
@@ -486,7 +494,7 @@ export function play(p: Possession, opt: Option, rng: () => number = Math.random
   const H = holderOf(sc);
   let after: Scene, texte: string, arrows: Fleche[] = [], labels: Scene["etiquettes"] = [];
   if (opt.kind === "coupe") {
-    const to: Pt = [clamp(mp[0] + (50 - mp[0]) * 0.8, 20, 80), 16];
+    const to = cutTarget(mp);
     after = moveOutcome(sc, p.toi, to, ctx); arrows = [{ type: "coupe", de: mp, vers: to }]; texte = "Tu coupes vers le panier.";
   } else if (opt.kind === "ecarter") {
     const to = arcSpot(sc, p.toi);
