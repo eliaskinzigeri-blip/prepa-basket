@@ -80,6 +80,10 @@ export function Home() {
 
       <SessionLauncher />
 
+      <Link to="/lecture-jeu" className="pb-glass" style={{ marginTop: 14, padding: "12px 16px", display: "flex", alignItems: "center", gap: 12, color: "inherit", textDecoration: "none" }}>
+        <Icon name="target" /><div style={{ flex: 1 }}><b>Lecture de jeu</b><div className="pb-muted" style={{ fontSize: 13 }}>10 situations de match, 5 minutes pour mieux décider</div></div><Icon name="right" size="sm" className="pb-muted" />
+      </Link>
+
       {growthDue ? (
         <Link to="/croissance" className="pb-glass" style={{ marginTop: 14, padding: "12px 16px", display: "flex", alignItems: "center", gap: 12, color: "inherit", textDecoration: "none" }}>
           <Icon name="chart" /><div style={{ flex: 1 }}><b>Mesure ta taille</b><div className="pb-muted" style={{ fontSize: 13 }}>{profile.growth_phase === "pic" ? "Tu es en pic de croissance : suis-le chaque mois." : "Une fois par mois, pour suivre ta croissance."}</div></div><Icon name="right" size="sm" className="pb-muted" />

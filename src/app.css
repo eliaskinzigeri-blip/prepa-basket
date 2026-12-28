@@ -263,3 +263,11 @@ a.pb-btn.primary{color:var(--ink)}
 /* App iPhone : caméra native affichée derrière la page (jeux de dribble), la page devient transparente */
 .native-cam, .native-cam body, .native-cam #root, .native-cam .cam-screen, .native-cam .pb-cam { background: transparent !important; }
 .native-cam .cam-screen video { display: none; }
+
+/* Terrain : déplacements animés, halo de « toi », fondu des flèches */
+.court-unit{transition:transform .7s cubic-bezier(.4,.1,.2,1)}
+.court-halo{animation:court-pulse 1.8s ease-in-out infinite;transform-origin:center;transform-box:fill-box}
+@keyframes court-pulse{50%{opacity:.35;transform:scale(1.25)}}
+.court-fade{animation:court-in .5s ease .25s both}
+@keyframes court-in{from{opacity:0}to{opacity:1}}
+@media (prefers-reduced-motion:reduce){.court-unit{transition:none}.court-halo,.court-fade{animation:none}}

@@ -1,0 +1,422 @@
+{
+"d01": {
+"level": "debutant",
+"theme": "Attaque",
+"title": "La triple menace"
+},
+"d02": {
+"level": "debutant",
+"theme": "Attaque",
+"title": "Le spacing : s'écarter pour jouer"
+},
+"d03": {
+"level": "debutant",
+"theme": "Attaque",
+"title": "Les cinq postes et leur rôle"
+},
+"d04": {
+"level": "debutant",
+"theme": "Attaque",
+"title": "Bon tir, mauvais tir"
+},
+"d05": {
+"level": "debutant",
+"theme": "Attaque",
+"title": "Passer puis bouger"
+},
+"d06": {
+"level": "debutant",
+"theme": "Attaque",
+"title": "Se démarquer sur l'aile (V-cut et coupe dans le dos)"
+},
+"d07": {
+"level": "debutant",
+"theme": "Attaque",
+"title": "Lire son défenseur : proche ou loin"
+},
+"d08": {
+"level": "debutant",
+"theme": "Attaque",
+"title": "Pénétrer puis passer (drive and kick)"
+},
+"d09": {
+"level": "debutant",
+"theme": "Attaque",
+"title": "Le premier écran : pick and roll simple"
+},
+"d10": {
+"level": "debutant",
+"theme": "Attaque",
+"title": "Le rebond offensif : quand y aller"
+},
+"d11": {
+"level": "debutant",
+"theme": "Transition",
+"title": "La contre-attaque : les 3 couloirs"
+},
+"d12": {
+"level": "debutant",
+"theme": "Transition",
+"title": "Qui fait quoi en contre-attaque"
+},
+"d13": {
+"level": "debutant",
+"theme": "Transition",
+"title": "Le repli défensif"
+},
+"d14": {
+"level": "debutant",
+"theme": "Transition",
+"title": "Après un panier encaissé : la remise rapide"
+},
+"d15": {
+"level": "debutant",
+"theme": "Défense",
+"title": "La position de défense"
+},
+"d16": {
+"level": "debutant",
+"theme": "Défense",
+"title": "Défendre en homme à homme : le triangle ballon-toi-joueur"
+},
+"d17": {
+"level": "debutant",
+"theme": "Défense",
+"title": "Côté ballon, côté aide"
+},
+"d18": {
+"level": "debutant",
+"theme": "Défense",
+"title": "L'aide et la récupération"
+},
+"d19": {
+"level": "debutant",
+"theme": "Défense",
+"title": "Le close-out"
+},
+"d20": {
+"level": "debutant",
+"theme": "Défense",
+"title": "Boxer-out et rebond défensif"
+},
+"d21": {
+"level": "debutant",
+"theme": "Défense",
+"title": "Défendre un écran : passer dessus ou dessous"
+},
+"d22": {
+"level": "debutant",
+"theme": "Défense",
+"title": "Parler en défense"
+},
+"d23": {
+"level": "debutant",
+"theme": "Défense",
+"title": "Défendre l'arrière adverse"
+},
+"d24": {
+"level": "debutant",
+"theme": "Règles et jeu",
+"title": "Les règles qui changent le jeu : 24 s, 8 s, 5 s"
+},
+"d25": {
+"level": "debutant",
+"theme": "Règles et jeu",
+"title": "Fautes : les éviter et les utiliser"
+},
+"d26": {
+"level": "debutant",
+"theme": "Règles et jeu",
+"title": "Lire le score et le temps"
+},
+"d27": {
+"level": "debutant",
+"theme": "Règles et jeu",
+"title": "Ton rôle d'arrière dans l'équipe"
+},
+"d28": {
+"level": "debutant",
+"theme": "Règles et jeu",
+"title": "Arrière, meneur, ailier : les trois postes que tu peux occuper"
+},
+"i01": {
+"level": "intermediaire",
+"theme": "Écrans sur le porteur",
+"title": "Le pick and roll vu par le porteur : passer over/under"
+},
+"i02": {
+"level": "intermediaire",
+"theme": "Écrans sur le porteur",
+"title": "Le snake dribble et le rejet"
+},
+"i03": {
+"level": "intermediaire",
+"theme": "Écrans sur le porteur",
+"title": "Pick and pop et slip"
+},
+"i04": {
+"level": "intermediaire",
+"theme": "Écrans sur le porteur",
+"title": "Lire la défense de l'écran : drop, hedge, ice, blitz"
+},
+"i05": {
+"level": "intermediaire",
+"theme": "Écrans sur le porteur",
+"title": "Le changement (switch) : exploiter le mismatch"
+},
+"i06": {
+"level": "intermediaire",
+"theme": "Écrans sans ballon",
+"title": "Le down screen et le pin-down"
+},
+"i07": {
+"level": "intermediaire",
+"theme": "Écrans sans ballon",
+"title": "Le flare screen"
+},
+"i08": {
+"level": "intermediaire",
+"theme": "Écrans sans ballon",
+"title": "Le back screen"
+},
+"i09": {
+"level": "intermediaire",
+"theme": "Écrans sans ballon",
+"title": "Le cross screen"
+},
+"i10": {
+"level": "intermediaire",
+"theme": "Écrans sans ballon",
+"title": "Les écrans doubles et décalés (stagger)"
+},
+"i11": {
+"level": "intermediaire",
+"theme": "Écrans sans ballon",
+"title": "Le hand-off (DHO)"
+},
+"i12": {
+"level": "intermediaire",
+"theme": "Écrans sans ballon",
+"title": "Comment lire le défenseur d'un écran sans ballon"
+},
+"i13": {
+"level": "intermediaire",
+"theme": "Coupes et mouvement",
+"title": "Le L-cut et le V-cut avancés"
+},
+"i14": {
+"level": "intermediaire",
+"theme": "Coupes et mouvement",
+"title": "La coupe back-door"
+},
+"i15": {
+"level": "intermediaire",
+"theme": "Coupes et mouvement",
+"title": "Le curl, le fade et le flare"
+},
+"i16": {
+"level": "intermediaire",
+"theme": "Coupes et mouvement",
+"title": "La coupe UCLA et le split cut"
+},
+"i17": {
+"level": "intermediaire",
+"theme": "Coupes et mouvement",
+"title": "Se replacer après la passe : relocation du tireur"
+},
+"i18": {
+"level": "intermediaire",
+"theme": "Coupes et mouvement",
+"title": "Attaquer un close-out"
+},
+"i19": {
+"level": "intermediaire",
+"theme": "Aide et rotations",
+"title": "Lire l'aide : dribble-drive et passe de dépannage"
+},
+"i20": {
+"level": "intermediaire",
+"theme": "Aide et rotations",
+"title": "Le 2-man game arrière/intérieur"
+},
+"i21": {
+"level": "intermediaire",
+"theme": "Contre les zones",
+"title": "Attaquer une zone 2-3"
+},
+"i22": {
+"level": "intermediaire",
+"theme": "Contre les zones",
+"title": "Attaquer une zone 3-2 et 1-3-1"
+},
+"i23": {
+"level": "intermediaire",
+"theme": "Contre les zones",
+"title": "Casser un press"
+},
+"i24": {
+"level": "intermediaire",
+"theme": "Situations",
+"title": "L'early offense (attaque rapide en transition)"
+},
+"i25": {
+"level": "intermediaire",
+"theme": "Situations",
+"title": "Le jeu après temps mort (ATO)"
+},
+"i26": {
+"level": "intermediaire",
+"theme": "Situations",
+"title": "Les remises en jeu : SLOB et BLOB"
+},
+"i27": {
+"level": "intermediaire",
+"theme": "Situations",
+"title": "L'avantage numérique : 2 contre 1, 3 contre 2, 4 contre 3"
+},
+"i28": {
+"level": "intermediaire",
+"theme": "Situations",
+"title": "Jouer meneur quand il le faut"
+},
+"p01": {
+"level": "pro",
+"theme": "Systèmes offensifs",
+"title": "La motion offense"
+},
+"p02": {
+"level": "pro",
+"theme": "Systèmes offensifs",
+"title": "Le système Princeton"
+},
+"p03": {
+"level": "pro",
+"theme": "Systèmes offensifs",
+"title": "Le Flex"
+},
+"p04": {
+"level": "pro",
+"theme": "Systèmes offensifs",
+"title": "Le Triangle"
+},
+"p05": {
+"level": "pro",
+"theme": "Systèmes offensifs",
+"title": "Le set Horns"
+},
+"p06": {
+"level": "pro",
+"theme": "Systèmes offensifs",
+"title": "Le 5-out et le pace and space"
+},
+"p07": {
+"level": "pro",
+"theme": "Systèmes offensifs",
+"title": "La Dribble-Drive Motion"
+},
+"p08": {
+"level": "pro",
+"theme": "Systèmes offensifs",
+"title": "Read & React"
+},
+"p09": {
+"level": "pro",
+"theme": "Systèmes offensifs",
+"title": "Le Spain pick and roll"
+},
+"p10": {
+"level": "pro",
+"theme": "Systèmes offensifs",
+"title": "Les sets Elbow, 1-4 high et Chicago/Pistol"
+},
+"p11": {
+"level": "pro",
+"theme": "Systèmes offensifs",
+"title": "Les sets Zipper et Floppy pour l'arrière"
+},
+"p12": {
+"level": "pro",
+"theme": "Systèmes défensifs et contre-mesures",
+"title": "La défense pack-line et no-middle"
+},
+"p13": {
+"level": "pro",
+"theme": "Systèmes défensifs et contre-mesures",
+"title": "La zone matchup"
+},
+"p14": {
+"level": "pro",
+"theme": "Systèmes défensifs et contre-mesures",
+"title": "Box-and-1 et triangle-and-2 : jouer contre"
+},
+"p15": {
+"level": "pro",
+"theme": "Systèmes défensifs et contre-mesures",
+"title": "Les presses (1-2-1-1, 2-2-1, 3/4 terrain) et leurs pièges"
+},
+"p16": {
+"level": "pro",
+"theme": "Systèmes défensifs et contre-mesures",
+"title": "Les écrans défendus avancés : ice, show, blitz et switch coordonnés"
+},
+"p17": {
+"level": "pro",
+"theme": "Manipulation",
+"title": "Les feintes de l'arrière : jab, tir, passe"
+},
+"p18": {
+"level": "pro",
+"theme": "Manipulation",
+"title": "Changement de rythme, hésitation et step-back"
+},
+"p19": {
+"level": "pro",
+"theme": "Manipulation",
+"title": "Le ghost screen et le slip"
+},
+"p20": {
+"level": "pro",
+"theme": "Manipulation",
+"title": "Créer un mismatch par les écrans (screen the screener)"
+},
+"p21": {
+"level": "pro",
+"theme": "Manipulation",
+"title": "Chasser le maillon faible"
+},
+"p22": {
+"level": "pro",
+"theme": "Manipulation",
+"title": "Déjouer l'aide avec un second dribble"
+},
+"p23": {
+"level": "pro",
+"theme": "Manipulation",
+"title": "Exploiter les intervalles des zones"
+},
+"p24": {
+"level": "pro",
+"theme": "Postes et rôles",
+"title": "L'arrière jouant meneur (combo guard)"
+},
+"p25": {
+"level": "pro",
+"theme": "Postes et rôles",
+"title": "L'arrière 3-and-D et le jeu sans ballon"
+},
+"p26": {
+"level": "pro",
+"theme": "Postes et rôles",
+"title": "Le basket sans poste (positionless) et l'arrière dans le basket moderne"
+},
+"p27": {
+"level": "pro",
+"theme": "Gestion de match",
+"title": "Fin de match : les 2 dernières minutes"
+},
+"p28": {
+"level": "pro",
+"theme": "Gestion de match",
+"title": "Scouting et lecture vidéo : préparer un adversaire"
+}
+}

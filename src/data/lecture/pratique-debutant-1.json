@@ -1,0 +1,755 @@
+{
+  "d01": [
+    {
+      "type": "choix",
+      "consigne": "Tu reçois une passe sur l'aile droite sans avoir encore dribblé. Quel est ton premier réflexe ?",
+      "options": [
+        "Poser tout de suite un dribble pour sentir le ballon",
+        "T'arrêter fléchi face au cercle, ballon protégé à la hanche, et lire ton défenseur",
+        "Pivoter dos au panier pour cacher la balle et attendre un coéquipier",
+        "Tirer immédiatement même si ton défenseur est déjà collé devant toi"
+      ],
+      "bonne": 1,
+      "indice": "Pense à conserver tes trois armes disponibles avant de bouger.",
+      "explication": "En triple menace, tu restes prêt à tirer, passer ou partir en dribble selon la réaction du défenseur. Poser un dribble réflexe dès la réception te prive d'une option et rassure la défense."
+    },
+    {
+      "type": "choix",
+      "consigne": "Tu es en triple menace dans le coin droit. Ton défenseur recule à deux mètres vers la raquette pour te fermer l'accès au cercle. Que fais-tu ?",
+      "options": [
+        "Tu pars en dribble vers lui pour chercher le contact",
+        "Tu fais deux pas en dribble pour te rapprocher à deux points",
+        "Tu montes directement au tir en réception sans dribbler",
+        "Tu recules vers l'aile pour relancer la possession"
+      ],
+      "bonne": 2,
+      "indice": "Espace = tir, pression = dribble, aide = passe.",
+      "explication": "Quand ton défenseur te laisse de l'espace derrière l'arc, tu sanctionnes tout de suite en équilibre avant qu'il ne revienne contester. Dribbler inutilement lui laisserait le temps de fermer la distance."
+    },
+    {
+      "type": "joueur",
+      "consigne": "Tu es en triple menace sur l'aile droite : ton défenseur (D2) est proche et un deuxième défenseur (D3) vient fermer ton couloir côté fort. À qui passes-tu ?",
+      "scene": {
+        "attaque": [
+          { "id": "1", "pos": "sommet" },
+          { "id": "2", "pos": "aile_d", "toi": true, "balle": true },
+          { "id": "3", "pos": "coin_d" },
+          { "id": "4", "pos": "aile_g" },
+          { "id": "5", "pos": "bloc_g" }
+        ],
+        "defense": [
+          { "id": "D1", "pos": [50, 48] },
+          { "id": "D2", "pos": [76, 36] },
+          { "id": "D3", "pos": [73, 26] },
+          { "id": "D4", "pos": [28, 36] },
+          { "id": "D5", "pos": [39, 15] }
+        ]
+      },
+      "reponse": "3",
+      "indice": "Regarde quel défenseur a quitté son joueur pour fermer ton couloir.",
+      "explication": "D3 a quitté le coin droit pour verrouiller ta pénétration côté fort, laissant le 3 grand ouvert pour un tir en réception. Forcer le dribble dans deux défenseurs ou regarder tes pieds te ferait perdre le ballon."
+    }
+  ],
+  "d02": [
+    {
+      "type": "choix",
+      "consigne": "En attaque à cinq extérieurs (5-out), ton meneur pénètre depuis le haut vers ton côté droit. Quelle est la bonne réaction sans ballon ?",
+      "options": [
+        "Couper dans la raquette devant lui pour montrer que tu es libre",
+        "Te rapprocher de lui à deux mètres pour lui offrir une passe courte",
+        "Rester large ou glisser vers le coin droit pour écarter la défense",
+        "Venir te placer au coude droit à mi-distance"
+      ],
+      "bonne": 2,
+      "indice": "Ne ramène jamais ton défenseur sur le porteur qui attaque.",
+      "explication": "En t'écartant vers le coin droit, tu obliges ton défenseur à choisir entre aider dans la raquette et abandonner un tir ouvert. Te rapprocher du meneur amènerait un deuxième défenseur dans ses bras."
+    },
+    {
+      "type": "trace",
+      "consigne": "Le meneur (1) attaque la raquette côté droit et ton défenseur (D2) s'enfonce pour aider. Tu es sur l'aile droite : trace ton glissement (drift) derrière l'arc pour ouvrir une ligne de passe.",
+      "scene": {
+        "attaque": [
+          { "id": "1", "pos": [58, 40], "balle": true },
+          { "id": "2", "pos": "aile_d", "toi": true },
+          { "id": "3", "pos": "coin_g" },
+          { "id": "4", "pos": "aile_g" },
+          { "id": "5", "pos": "pointe_g" }
+        ],
+        "defense": [
+          { "id": "D1", "pos": [54, 46] },
+          { "id": "D2", "pos": [70, 31] },
+          { "id": "D3", "pos": [22, 16] },
+          { "id": "D4", "pos": [30, 35] },
+          { "id": "D5", "pos": [37, 50] }
+        ]
+      },
+      "reponse": [[92, 29], "coin_d"],
+      "indice": "Reste derrière la ligne à trois points en glissant vers le coin libre.",
+      "explication": "Glisser de l'aile vers le coin droit (drift) te sort du champ d'action de l'aide et offre au porteur un angle de passe net pour un tir à trois points. Rester figé ou plonger vers la raquette boucherait son couloir."
+    },
+    {
+      "type": "trace",
+      "consigne": "En 5-out, le meneur (1) a passé à l'ailier (3) sur l'aile droite et coupe au cercle. Tu es sur l'aile gauche : trace ton déplacement de remplacement (fill) pour garder les cinq postes équilibrés.",
+      "scene": {
+        "attaque": [
+          { "id": "1", "pos": [52, 24] },
+          { "id": "2", "pos": "aile_g", "toi": true },
+          { "id": "3", "pos": "aile_d", "balle": true },
+          { "id": "4", "pos": "coin_g" },
+          { "id": "5", "pos": "coin_d" }
+        ],
+        "defense": [
+          { "id": "D1", "pos": [49, 28] },
+          { "id": "D2", "pos": [32, 35] },
+          { "id": "D3", "pos": [75, 37] },
+          { "id": "D4", "pos": [23, 17] },
+          { "id": "D5", "pos": [84, 18] }
+        ]
+      },
+      "reponse": [[34, 53], "sommet"],
+      "indice": "Remplace le poste laissé vide derrière l'arc par le coupeur.",
+      "explication": "Remonter de l'aile gauche vers le haut de la raquette (fill) maintient les distances de l'attaque et offre une passe de ressortie sûre à ton ailier. Rester planté sur l'aile casserait l'équilibre et laisserait le haut vide."
+    }
+  ],
+  "d03": [
+    {
+      "type": "choix",
+      "consigne": "En attaque organisée, quelle est ta mission principale au poste d'arrière (n°2) ?",
+      "options": [
+        "Rester collé au poste bas pour demander la balle dos au cercle",
+        "Étirer la défense sur l'aile ou le coin, bouger sans ballon et prendre les tirs ouverts",
+        "Annoncer tous les lancements de jeu en monopolisant le ballon au sommet",
+        "Ne jamais attaquer un intervalle en dribble pour laisser le jeu aux intérieurs"
+      ],
+      "bonne": 1,
+      "indice": "L'arrière est une menace constante en périphérie et un relais du meneur.",
+      "explication": "L'arrière combine tir extérieur, jeu sans ballon et capacité à attaquer un intervalle ou relayer le meneur. Rester bloqué près du cercle ou garder la balle sans bouger réduirait l'espace de toute l'équipe."
+    },
+    {
+      "type": "choix",
+      "consigne": "Ton pivot (n°5) s'écarte derrière la ligne à trois points pour attirer son défenseur loin du cercle. Comment t'adaptes-tu sur cette action ?",
+      "options": [
+        "Tu viens te coller près de lui derrière l'arc pour recevoir une passe courte",
+        "Tu recules vers la ligne médiane pour lui laisser toute la moitié de terrain",
+        "Tu restes figé dans ton coin sans jamais attaquer",
+        "Tu profites de la raquette libérée pour couper au cercle ou attaquer en dribble"
+      ],
+      "bonne": 3,
+      "indice": "Lis la fonction occupée sur l'action plutôt que le seul numéro du joueur.",
+      "explication": "Quand le pivot étire la défense loin du panier, la raquette s'ouvre pour les coupes et les pénétrations des extérieurs. Rester passif ou venir occuper la même zone que lui gâcherait cet espace."
+    },
+    {
+      "type": "joueur",
+      "consigne": "Tu as le ballon sur l'aile droite. Le coéquipier chargé d'ancrer le jeu près du cercle a pris position côté ballon avec son défenseur bloqué côté raquette. À qui passes-tu ?",
+      "scene": {
+        "attaque": [
+          { "id": "1", "pos": "sommet" },
+          { "id": "2", "pos": "aile_d", "toi": true, "balle": true },
+          { "id": "3", "pos": "aile_g" },
+          { "id": "4", "pos": "coin_g" },
+          { "id": "5", "pos": "bloc_d" }
+        ],
+        "defense": [
+          { "id": "D1", "pos": [50, 48] },
+          { "id": "D2", "pos": [76, 37] },
+          { "id": "D3", "pos": [28, 36] },
+          { "id": "D4", "pos": [20, 15] },
+          { "id": "D5", "pos": [56, 17] }
+        ]
+      },
+      "reponse": "5",
+      "indice": "Quel numéro correspond au pivot posté près du panier ?",
+      "explication": "Le pivot (n°5) a fixé D5 dans son dos côté raquette, ouvrant une ligne de passe directe au bloc droit près du cercle. Ignorer cet avantage intérieur pour forcer un tir contesté ferait perdre une occasion très rentable."
+    }
+  ],
+  "d04": [
+    {
+      "type": "choix",
+      "consigne": "Tu reçois la balle dans le coin droit : tes appuis sont équilibrés, tu es à ta distance et ton défenseur est à trois mètres dans la raquette. Que fais-tu ?",
+      "options": [
+        "Tu déclenches tout de suite ton tir en réception (catch-and-shoot)",
+        "Tu poses deux dribbles vers l'aile pour vérifier si la défense sort",
+        "Tu attends que ton défenseur revienne pour le feinter",
+        "Tu renvoies la balle au meneur pour éviter de prendre le tir"
+      ],
+      "bonne": 0,
+      "indice": "Ne laisse pas le temps au défenseur de revenir contester un tir ouvert.",
+      "explication": "Un tir ouvert, équilibré et dans ta portée est exactement ce que ton équipe cherche à créer : il faut le prendre sans hésiter. Hésiter ou dribbler sans raison casse le rythme et permet au défenseur de se replacer."
+    },
+    {
+      "type": "choix",
+      "consigne": "Il reste 18 secondes sur l'horloge des tirs. Tu reçois à deux points lointain sur l'aile gauche, déséquilibré sur le côté avec une main levée devant ton visage. Quelle est la bonne décision ?",
+      "options": [
+        "Tirer quand même pour montrer ta confiance au tir",
+        "Tenter un tir en reculant pour éviter le contre",
+        "Refuser ce tir contesté pour attaquer le déséquilibre ou faire circuler la balle",
+        "Poser le ballon par terre et attendre la fin des 24 secondes"
+      ],
+      "bonne": 2,
+      "indice": "Distingue un tir contesté peu rentable d'un tir ouvert en équilibre.",
+      "explication": "Un tir lointain à deux points contesté et déséquilibré offre de faibles chances de réussite, surtout si tôt dans la possession. Mieux vaut faire circuler le ballon ou attaquer pour créer un tir vraiment ouvert."
+    },
+    {
+      "type": "joueur",
+      "consigne": "Ton défenseur (D2) arrive très fort main levée sur l'aile gauche : ton tir est contesté. Fais la passe supplémentaire (extra pass) vers le partenaire grand ouvert.",
+      "scene": {
+        "attaque": [
+          { "id": "1", "pos": "sommet" },
+          { "id": "2", "pos": "aile_g", "toi": true, "balle": true },
+          { "id": "3", "pos": "coin_g" },
+          { "id": "4", "pos": "aile_d" },
+          { "id": "5", "pos": "bloc_d" }
+        ],
+        "defense": [
+          { "id": "D1", "pos": [50, 48] },
+          { "id": "D2", "pos": [23, 38] },
+          { "id": "D3", "pos": [35, 25] },
+          { "id": "D4", "pos": [74, 37] },
+          { "id": "D5", "pos": [61, 16] }
+        ]
+      },
+      "reponse": "3",
+      "indice": "Regarde qui a été abandonné par son défenseur près de toi.",
+      "explication": "D3 s'est enfoncé en aide dans la raquette, laissant le 3 complètement libre dans le coin gauche pour un tir grand ouvert. Prendre le tir contesté face à D2 transformerait un potentiel tir parfait en tir difficile."
+    }
+  ],
+  "d05": [
+    {
+      "type": "choix",
+      "consigne": "Tu viens de faire une passe de l'aile droite vers le haut de la raquette. Ton défenseur tourne la tête vers la balle et relâche sa vigilance. Que fais-tu ?",
+      "options": [
+        "Tu restes immobile derrière la ligne à trois points pour observer l'action",
+        "Tu fais une grande boucle lente vers le milieu de terrain",
+        "Tu demandes au porteur de te rendre immédiatement le ballon sur place",
+        "Tu coupes immédiatement en ligne droite devant lui vers le panier, mains prêtes"
+      ],
+      "bonne": 3,
+      "indice": "Profite de la demi-seconde d'inattention du défenseur qui regarde le ballon.",
+      "explication": "Dès que tu passes, une coupe franche et directe vers le cercle punit le défenseur distrait par le ballon. Rester spectateur ou faire une coupe molle arrondie rend la défense facile."
+    },
+    {
+      "type": "trace",
+      "consigne": "Tu viens de passer à ton meneur (1) en haut de la raquette et ton défenseur (D2) tourne la tête vers le ballon. Trace ta coupe immédiate vers le cercle.",
+      "scene": {
+        "attaque": [
+          { "id": "1", "pos": "sommet", "balle": true },
+          { "id": "2", "pos": "aile_d", "toi": true },
+          { "id": "3", "pos": "aile_g" },
+          { "id": "4", "pos": "coin_g" },
+          { "id": "5", "pos": "bloc_g" }
+        ],
+        "defense": [
+          { "id": "D1", "pos": [50, 48] },
+          { "id": "D2", "pos": [74, 30] },
+          { "id": "D3", "pos": [28, 36] },
+          { "id": "D4", "pos": [20, 15] },
+          { "id": "D5", "pos": [39, 16] }
+        ]
+      },
+      "reponse": [[65, 28], "cercle"],
+      "indice": "Coupe en ligne droite devant D2 vers l'arceau.",
+      "explication": "Couper en ligne droite devant ton défenseur vers le cercle te donne le chemin le plus court pour recevoir la passe retour en double-pas. Une course arrondie laisserait à D2 le temps de refermer la trajectoire."
+    },
+    {
+      "type": "joueur",
+      "consigne": "Le meneur (1) vient de te passer sur l'aile droite et a aussitôt coupé fort devant son défenseur vers le panier. À qui donnes-tu la balle ?",
+      "scene": {
+        "attaque": [
+          { "id": "1", "pos": [53, 23] },
+          { "id": "2", "pos": "aile_d", "toi": true, "balle": true },
+          { "id": "3", "pos": "aile_g" },
+          { "id": "4", "pos": "coin_g" },
+          { "id": "5", "pos": "bloc_g" }
+        ],
+        "defense": [
+          { "id": "D1", "pos": [52, 34] },
+          { "id": "D2", "pos": [75, 37] },
+          { "id": "D3", "pos": [28, 36] },
+          { "id": "D4", "pos": [20, 15] },
+          { "id": "D5", "pos": [39, 16] }
+        ]
+      },
+      "reponse": "1",
+      "indice": "Le passeur qui coupe a déjà pris de l'avance sur son défenseur.",
+      "explication": "Le 1 a distancé D1 dans sa course vers le cercle : une passe tendue ou à terre lui offre un double-pas facile. Garder la balle sans regarder le coupeur gâcherait l'avantage créé par son passer-et-couper."
+    }
+  ],
+  "d06": [
+    {
+      "type": "choix",
+      "consigne": "Tu veux recevoir le ballon sur l'aile droite, mais ton défenseur barre complètement la ligne de passe avec son corps et son bras avancé (deny). Que fais-tu ?",
+      "options": [
+        "Tu le pousses avec ton épaule pour forcer la réception sur l'aile",
+        "Tu restes immobile en levant les deux mains pour réclamer une passe lobée",
+        "Tu recules vers la ligne médiane pour abandonner l'action",
+        "Tu plantes ton appui haut et tu coupes brusquement dans son dos vers le panier"
+      ],
+      "bonne": 3,
+      "indice": "Quand la ligne extérieure est fermée, l'espace libre est derrière lui.",
+      "explication": "Si le défenseur coupe la ligne de passe vers l'arc, il ne peut plus voir le chemin derrière lui vers l'arceau : la coupe dans le dos (backdoor) punit son agressivité. Tenter de recevoir de force vers l'extérieur mène souvent à l'interception."
+    },
+    {
+      "type": "trace",
+      "consigne": "Tu veux recevoir sur l'aile droite depuis le bas de l'aile, mais ton défenseur (D2) est entre toi et la raquette. Trace ton démarquage en V : fixe-le d'abord vers l'intérieur puis ressors explosif derrière l'arc.",
+      "scene": {
+        "attaque": [
+          { "id": "1", "pos": "sommet", "balle": true },
+          { "id": "2", "pos": [90, 24], "toi": true },
+          { "id": "3", "pos": "aile_g" },
+          { "id": "4", "pos": "coin_g" },
+          { "id": "5", "pos": "bloc_g" }
+        ],
+        "defense": [
+          { "id": "D1", "pos": [50, 48] },
+          { "id": "D2", "pos": [78, 24] },
+          { "id": "D3", "pos": [28, 36] },
+          { "id": "D4", "pos": [20, 15] },
+          { "id": "D5", "pos": [39, 16] }
+        ]
+      },
+      "reponse": [[68, 28], "aile_d"],
+      "indice": "Emmène D2 vers la raquette avant de changer de direction vers l'aile droite.",
+      "explication": "En attirant d'abord D2 vers l'intérieur avant de ressortir en sprint vers l'aile droite, tu crées la séparation nécessaire pour attraper la passe en triple menace. Courir à allure régulière sans fixer le défenseur ne te libérerait pas."
+    },
+    {
+      "type": "trace",
+      "consigne": "Tu es sur l'aile droite et ton défenseur (D2) monte très haut pour refuser la passe du meneur (1). Trace ta coupe dans le dos (backdoor) vers le panier.",
+      "scene": {
+        "attaque": [
+          { "id": "1", "pos": "sommet", "balle": true },
+          { "id": "2", "pos": "aile_d", "toi": true },
+          { "id": "3", "pos": "aile_g" },
+          { "id": "4", "pos": "coin_g" },
+          { "id": "5", "pos": "bloc_g" }
+        ],
+        "defense": [
+          { "id": "D1", "pos": [50, 48] },
+          { "id": "D2", "pos": [71, 47] },
+          { "id": "D3", "pos": [28, 36] },
+          { "id": "D4", "pos": [20, 15] },
+          { "id": "D5", "pos": [39, 16] }
+        ]
+      },
+      "reponse": [[66, 28], "cercle"],
+      "autres": [["bloc_d", "cercle"]],
+      "indice": "Plonge derrière D2 en ligne droite vers l'arceau.",
+      "explication": "Comme D2 ferme l'accès à l'extérieur, plonger vite dans son dos en ligne droite vers le cercle ouvre une passe lobée ou à terre pour un panier facile. Insister pour venir chercher le ballon devant lui risquerait la perte de balle."
+    }
+  ],
+  "d07": [
+    {
+      "type": "choix",
+      "consigne": "Tu reçois la balle dans le coin gauche. Ton défenseur revient en sortie défensive (close-out), mais il s'arrête trop court à deux mètres de toi, bras bas. Que fais-tu ?",
+      "options": [
+        "Tu tires immédiatement en équilibre sans dribbler",
+        "Tu fais une feinte de tir puis tu attends qu'il se rapproche",
+        "Tu pars en dribble vers l'aile pour le contourner",
+        "Tu passes tout de suite la balle en haut de la raquette"
+      ],
+      "bonne": 0,
+      "indice": "Prends ce que le défenseur te donne sans hésiter plus d'une demi-seconde.",
+      "explication": "Un défenseur qui reste court ou loin ne peut pas contester ton tir : tu prends aussitôt ton tir en réception avant qu'il ne reprenne du terrain. Dribbler ou hésiter lui laisserait le temps de fermer l'espace."
+    },
+    {
+      "type": "choix",
+      "consigne": "Sur une sortie défensive lancée à pleine vitesse vers toi sur l'aile droite, ton défenseur place nettement son pied droit devant l'autre (pied haut) côté touche. Où dois-tu attaquer ?",
+      "options": [
+        "Tu recules d'un pas derrière l'arc pour éviter le contact",
+        "Tu démarres en ligne droite du côté de son pied avancé",
+        "Tu dribbles sur place en attendant qu'il change de pied d'appui",
+        "Tu attaques directement dans son buste pour obtenir une faute"
+      ],
+      "bonne": 1,
+      "indice": "Observe la position de ses hanches et attaque le pied qui mettra le plus de temps à pivoter.",
+      "explication": "En attaquant en ligne droite du côté de son pied haut, tu l'obliges à pivoter ses hanches sur un angle difficile et tu le débordes vers le panier. Hésiter ou reculer lui redonnerait l'équilibre."
+    }
+  ],
+  "d08": [
+    {
+      "type": "choix",
+      "consigne": "Tu débordes ton défenseur depuis l'aile droite et tu pénètres vers la raquette, mais aucun autre défenseur ne quitte son attaquant pour venir t'arrêter. Que fais-tu ?",
+      "options": [
+        "Tu continues jusqu'au cercle pour finir ton double-pas",
+        "Tu t'arrêtes à mi-distance pour attendre qu'une aide se déclenche",
+        "Tu sautes en l'air en cherchant une passe vers l'opposé",
+        "Tu ressors immédiatement le ballon vers le haut de la raquette"
+      ],
+      "bonne": 0,
+      "indice": "Pas d'aide défensive égale finition directe au panier.",
+      "explication": "L'objectif de la pénétration est d'abord de marquer ou de fixer l'aide : si personne ne ferme ton chemin, finis proprement près du cercle. T'arrêter ou passer sans avoir provoqué d'aide rend la défense confortable."
+    },
+    {
+      "type": "joueur",
+      "consigne": "Tu pénètres dans la raquette côté droit et le défenseur du coin droit (D3) sort te bloquer. À qui donnes-tu la passe ressortie (kick-out) ?",
+      "scene": {
+        "attaque": [
+          { "id": "1", "pos": "sommet" },
+          { "id": "2", "pos": [60, 26], "toi": true, "balle": true },
+          { "id": "3", "pos": "coin_d" },
+          { "id": "4", "pos": "aile_g" },
+          { "id": "5", "pos": "coin_g" }
+        ],
+        "defense": [
+          { "id": "D1", "pos": [50, 48] },
+          { "id": "D2", "pos": [70, 34] },
+          { "id": "D3", "pos": [61, 17] },
+          { "id": "D4", "pos": [28, 36] },
+          { "id": "D5", "pos": [22, 16] }
+        ]
+      },
+      "reponse": "3",
+      "indice": "Cherche le joueur que D3 vient d'abandonner pour fermer ton chemin.",
+      "explication": "Comme D3 s'est engagé devant toi pour bloquer ta pénétration, le 3 est resté tout seul dans le coin droit derrière l'arc. Forcer un tir sur l'aide ou sauter sans solution risquerait un contre ou une perte de balle."
+    },
+    {
+      "type": "trace",
+      "consigne": "Le meneur (1) pénètre fort côté droit vers la ligne de fond et ton défenseur (D2) vient l'aider près de la raquette. Tu es dans le coin droit : trace ta remontée (lift) derrière l'arc pour lui ouvrir une passe ressortie.",
+      "scene": {
+        "attaque": [
+          { "id": "1", "pos": [72, 22], "balle": true },
+          { "id": "2", "pos": "coin_d", "toi": true },
+          { "id": "3", "pos": "sommet" },
+          { "id": "4", "pos": "aile_g" },
+          { "id": "5", "pos": "coin_g" }
+        ],
+        "defense": [
+          { "id": "D1", "pos": [75, 29] },
+          { "id": "D2", "pos": [64, 17] },
+          { "id": "D3", "pos": [50, 47] },
+          { "id": "D4", "pos": [28, 36] },
+          { "id": "D5", "pos": [22, 16] }
+        ]
+      },
+      "reponse": [[91, 29], "aile_d"],
+      "indice": "Remonte le long de la ligne à trois points du coin vers l'aile droite.",
+      "explication": "Remonter du coin vers l'aile droite derrière l'arc place ton tireur dans la ligne de vision du porteur et dégage la ligne de fond. Rester collé sous lui ou couper dans ses pieds ramènerait du trafic sur sa pénétration."
+    }
+  ],
+  "d09": [
+    {
+      "type": "choix",
+      "consigne": "Tu utilises un écran de ton pivot sur l'aile droite. Ton défenseur passe derrière le poseur (sous l'écran) et te laisse de l'espace derrière l'arc. Que fais-tu ?",
+      "options": [
+        "Tu démarres à pleine vitesse en dribble vers la raquette",
+        "Tu recules vers le milieu de terrain pour demander un deuxième écran",
+        "Tu t'arrêtes derrière l'écran et tu prends ton tir ouvert",
+        "Tu tentes une passe lobée dans le dos du poseur"
+      ],
+      "bonne": 2,
+      "indice": "Quand le défenseur glisse sous l'écran, il protège le dribble mais abandonne le tir.",
+      "explication": "Si ton défenseur passe derrière le poseur, il t'offre un tir ouvert derrière l'écran : arrête-toi et tire en rythme si tu es à ta portée. Forcer la pénétration malgré le recul de ton défenseur lui faciliterait le retour devant toi."
+    },
+    {
+      "type": "trace",
+      "consigne": "Ton pivot (5) est bien arrêté pour te poser un écran sur l'aile droite et ton défenseur (D2) te suit au-dessus. Trace ton départ en frôlant l'épaule du poseur pour attaquer la raquette.",
+      "scene": {
+        "attaque": [
+          { "id": "1", "pos": "pointe_g" },
+          { "id": "2", "pos": "aile_d", "toi": true, "balle": true },
+          { "id": "3", "pos": "coin_g" },
+          { "id": "4", "pos": "aile_g" },
+          { "id": "5", "pos": [72, 36] }
+        ],
+        "defense": [
+          { "id": "D1", "pos": [36, 51] },
+          { "id": "D2", "pos": [76, 39] },
+          { "id": "D3", "pos": [20, 15] },
+          { "id": "D4", "pos": [28, 36] },
+          { "id": "D5", "pos": [56, 26] }
+        ]
+      },
+      "reponse": ["coude_d", "raquette"],
+      "indice": "Passe épaule contre hanche près du poseur vers le coude droit puis le cœur de la raquette.",
+      "explication": "Frôler l'épaule du pivot vers le coude droit bloque D2 dans l'écran et te place en position de garder ton adversaire dans ton dos pour attaquer la raquette. Passer trop loin du poseur laisserait un couloir libre à D2."
+    },
+    {
+      "type": "joueur",
+      "consigne": "Tu viens de contourner l'écran jusqu'au coude droit, mais le défenseur du poseur (D5) sort haut devant toi pour te stopper. À qui passes-tu ?",
+      "scene": {
+        "attaque": [
+          { "id": "1", "pos": "sommet" },
+          { "id": "2", "pos": "coude_d", "toi": true, "balle": true },
+          { "id": "3", "pos": "aile_g" },
+          { "id": "4", "pos": "coin_g" },
+          { "id": "5", "pos": [54, 18] }
+        ],
+        "defense": [
+          { "id": "D1", "pos": [50, 48] },
+          { "id": "D2", "pos": [73, 41] },
+          { "id": "D3", "pos": [28, 36] },
+          { "id": "D4", "pos": [20, 15] },
+          { "id": "D5", "pos": [60, 34] }
+        ]
+      },
+      "reponse": "5",
+      "indice": "Regarde qui a plongé vers le cercle pendant que D5 sortait sur toi.",
+      "explication": "D5 a quitté la raquette pour freiner ton dribble : le 5 qui a pivoté et roulé vers l'arceau est seul pour recevoir et finir. Foncer tête baissée dans la sortie haute de D5 te fermerait tout angle."
+    }
+  ],
+  "d10": [
+    {
+      "type": "choix",
+      "consigne": "En règles FIBA, que devient l'horloge des tirs lorsque ton équipe reprend le ballon au rebond offensif après un tir qui a touché l'anneau ?",
+      "options": [
+        "Elle repart à 24 secondes complètes",
+        "Elle continue sans être réinitialisée",
+        "Elle est remise à 14 secondes",
+        "Elle donne seulement 5 secondes pour tirer"
+      ],
+      "bonne": 2,
+      "indice": "Le rebond offensif offre une nouvelle attaque plus courte que 24 secondes.",
+      "explication": "Un rebond offensif après un tir ayant touché l'anneau remet l'horloge des tirs à 14 secondes, ce qui redonne une vraie seconde chance à ton équipe. Penser disposer de 24 secondes exposerait à une violation."
+    },
+    {
+      "type": "choix",
+      "consigne": "Tu es placé côté faible et le ballon part au tir. Ton défenseur se retourne face au panier pour te faire un écran de retard (box-out). Que dois-tu faire ?",
+      "options": [
+        "Feinter d'un côté pour contourner son écran de retard sans pousser dans son dos",
+        "Le pousser franchement aux épaules pour reprendre l'avantage",
+        "T'arrêter derrière lui en attendant de voir où rebondit le ballon",
+        "Foncer tout droit dans son dos à pleine vitesse"
+      ],
+      "bonne": 0,
+      "indice": "Évite la faute offensive tout en gardant une chance d'attaquer la balle au point haut.",
+      "explication": "Une feinte d'un côté suivie d'un contournement te permet de battre l'écran de retard proprement. Pousser dans le dos du défenseur entraîne une faute offensive immédiate et rend la possession à l'adversaire."
+    },
+    {
+      "type": "trace",
+      "consigne": "Le meneur (1) a pénétré dans la raquette et déclenche le tir pendant que tes intérieurs chargent le rebond. Tu es sur l'aile gauche : trace ton repli en sécurité (safety) vers l'axe et le milieu de terrain.",
+      "scene": {
+        "attaque": [
+          { "id": "1", "pos": [46, 20], "balle": true },
+          { "id": "2", "pos": "aile_g", "toi": true },
+          { "id": "3", "pos": "coin_d" },
+          { "id": "4", "pos": "bloc_d" },
+          { "id": "5", "pos": "bloc_g" }
+        ],
+        "defense": [
+          { "id": "D1", "pos": [49, 15] },
+          { "id": "D2", "pos": [28, 37] },
+          { "id": "D3", "pos": [80, 15] },
+          { "id": "D4", "pos": [62, 16] },
+          { "id": "D5", "pos": [38, 16] }
+        ]
+      },
+      "reponse": ["sommet", "bas"],
+      "autres": [["pointe_g", "bas"]],
+      "indice": "Comme le meneur est profond sous le cercle, tu prends la couverture de l'axe vers l'arrière.",
+      "explication": "Comme le meneur a pénétré sous le panier, tu deviens le garant de l'équilibre défensif : reculer vers l'axe et la ligne médiane bloque toute relance rapide adverse. Aller au rebond tous les cinq laisserait la contre-attaque ouverte."
+    }
+  ],
+  "d11": [
+    {
+      "type": "choix",
+      "consigne": "En contre-attaque, le porteur remonte l'axe central et tu cours dans le couloir latéral droit. Pourquoi dois-tu rester bien large près de la ligne de touche ?",
+      "options": [
+        "Pour ralentir l'allure et laisser l'équipe installer un système",
+        "Pour étirer la défense et empêcher un seul défenseur de vous contrôler tous les deux",
+        "Pour demander une passe en arrière près de la ligne médiane",
+        "Pour laisser tout le côté droit à ton pivot suiveur"
+      ],
+      "bonne": 1,
+      "indice": "L'espacement des trois couloirs oblige chaque défenseur à faire un choix impossible.",
+      "explication": "Rester large au ras de la touche étire la défense en largeur et ouvre soit un couloir au milieu pour le porteur, soit une passe nette pour toi. Rentrer vers l'axe permettrait à un seul défenseur de vous ralentir tous les deux."
+    },
+    {
+      "type": "trace",
+      "consigne": "Ton équipe déclenche la contre-attaque et le meneur (1) pousse la balle dans l'axe central. Trace ta course dans le couloir latéral droit, bien large le long de la touche jusqu'à l'aile droite.",
+      "scene": {
+        "attaque": [
+          { "id": "1", "pos": [50, 74], "balle": true },
+          { "id": "2", "pos": [86, 82], "toi": true },
+          { "id": "3", "pos": [14, 72] },
+          { "id": "4", "pos": [42, 86] },
+          { "id": "5", "pos": [62, 88] }
+        ],
+        "defense": [
+          { "id": "D1", "pos": [50, 48] },
+          { "id": "D2", "pos": [58, 34] },
+          { "id": "D3", "pos": [35, 38] },
+          { "id": "D4", "pos": [44, 76] },
+          { "id": "D5", "pos": [58, 80] }
+        ]
+      },
+      "reponse": ["arriere_d", "aile_d"],
+      "indice": "Sprinte tout droit dans ton couloir droit sans rentrer vers le centre.",
+      "explication": "Tenir ton couloir large le long de la touche jusqu'à l'aile droite derrière l'arc garantit trois lignes d'attaque distinctes. Converger vers le milieu encombrerait l'espace du porteur et faciliterait le repli adverse."
+    },
+    {
+      "type": "joueur",
+      "consigne": "Tu viens de recevoir la relance côté droit et ton équipe sprinte en contre-attaque. À qui donnes-tu la passe vers l'avant (pass ahead) ?",
+      "scene": {
+        "attaque": [
+          { "id": "1", "pos": [50, 66] },
+          { "id": "2", "pos": [76, 76], "toi": true, "balle": true },
+          { "id": "3", "pos": "aile_g" },
+          { "id": "4", "pos": [46, 80] },
+          { "id": "5", "pos": [58, 84] }
+        ],
+        "defense": [
+          { "id": "D1", "pos": [48, 56] },
+          { "id": "D2", "pos": [70, 62] },
+          { "id": "D3", "pos": [34, 52] },
+          { "id": "D4", "pos": [52, 48] },
+          { "id": "D5", "pos": [60, 62] }
+        ]
+      },
+      "reponse": "3",
+      "indice": "Une passe vers le coéquipier déjà devant la défense va plus vite que le dribble.",
+      "explication": "Le 3 a pris de l'avance dans le couloir gauche sans aucun défenseur devant lui : une passe vers l'avant punit immédiatement le repli tardif. Dribbler tête baissée laisserait à la défense le temps de se replacer."
+    }
+  ],
+  "d12": [
+    {
+      "type": "choix",
+      "consigne": "En contre-attaque à deux contre un, tu portes le ballon et le seul défenseur recule jusque sous le cercle pour couper la passe vers ton partenaire large. Que fais-tu ?",
+      "options": [
+        "Tu t'arrêtes à mi-distance pour tenter quand même la passe",
+        "Tu ralentis près de la ligne médiane en attendant du renfort",
+        "Tu passes en arrière vers le suiveur qui arrive",
+        "Tu gardes le ballon et tu vas finir toi-même au panier"
+      ],
+      "bonne": 3,
+      "indice": "Si le défenseur ne sort pas sur toi pour protéger la passe, la voie vers le cercle est libre.",
+      "explication": "Puisque le défenseur recule sous l'arceau sans s'engager sur le ballon, tu attaques directement le cercle pour marquer un tir facile. Forcer la passe à travers un défenseur déjà placé pour l'intercepter créerait une perte de balle."
+    },
+    {
+      "type": "joueur",
+      "consigne": "En trois contre deux, tu reçois la passe sur l'aile droite et le défenseur bas (D2) sort fort sur toi. À qui fais-tu la passe rapide pour conclure l'avantage ?",
+      "scene": {
+        "attaque": [
+          { "id": "1", "pos": "sommet" },
+          { "id": "2", "pos": "aile_d", "toi": true, "balle": true },
+          { "id": "3", "pos": "aile_g" }
+        ],
+        "defense": [
+          { "id": "D1", "pos": [56, 44] },
+          { "id": "D2", "pos": [71, 34] }
+        ]
+      },
+      "reponse": "3",
+      "indice": "Renverse vite vers l'autre couloir latéral laissé totalement libre.",
+      "explication": "D2 est sorti sur toi pendant que D1 était retenu au milieu, laissant le 3 seul sur l'aile gauche pour attaquer le panier ou tirer librement. Forcer un tir contesté face à D2 gâcherait le surnombre."
+    },
+    {
+      "type": "trace",
+      "consigne": "En deux contre un, le meneur (1) attaque l'axe et le seul défenseur (D1) s'engage sur lui. Tu arrives large sur l'aile droite : trace ta coupe au cercle pour recevoir et finir.",
+      "scene": {
+        "attaque": [
+          { "id": "1", "pos": [50, 48], "balle": true },
+          { "id": "2", "pos": "aile_d", "toi": true }
+        ],
+        "defense": [
+          { "id": "D1", "pos": [50, 38] }
+        ]
+      },
+      "reponse": [[66, 29], "cercle"],
+      "indice": "Une fois D1 fixé sur le porteur, plonge fort vers le panier.",
+      "explication": "Maintenant que D1 s'est engagé sur le porteur, couper droit vers le cercle t'offre un angle de passe simple pour un double-pas ouvert. Rester figé loin derrière l'arc réduirait l'avantage du deux contre un."
+    }
+  ],
+  "d13": [
+    {
+      "type": "choix",
+      "consigne": "En repli défensif, tu te retrouves face au porteur de balle adverse qui remonte dans l'axe pendant que tes coéquipiers reviennent derrière toi. Quelle est ta priorité ?",
+      "options": [
+        "Tenter une interception agressive dès qu'il approche de toi",
+        "Freiner sa progression dans l'axe et l'orienter vers la touche sans te jeter",
+        "Laisser le porteur avancer et courir prendre ton vis-à-vis sur l'aile",
+        "Le laisser passer pour essayer de le contrer par derrière"
+      ],
+      "bonne": 1,
+      "indice": "Ralentir le ballon dans le calme donne le temps au reste de l'équipe de rentrer.",
+      "explication": "Contenir le porteur et le dévier vers la ligne de touche casse l'axe central et permet à tes partenaires de protéger la raquette. Te jeter sur une interception risquée offrirait immédiatement un surnombre derrière toi."
+    },
+    {
+      "type": "choix",
+      "consigne": "Sur une contre-attaque adverse, un attaquant t'a battu et file seul vers le panier sans aucun autre défenseur devant lui. Que sifflera l'arbitre en règles FIBA si tu le retiens par le maillot ou le bras par derrière ?",
+      "options": [
+        "Une simple touche sans lancer franc",
+        "Un avertissement verbal pour jeu rapide",
+        "Une faute personnelle normale avec remise en jeu",
+        "Une faute antisportive"
+      ],
+      "bonne": 3,
+      "indice": "Retenir un joueur battu par derrière sans personne devant le panier est sévèrement sanctionné.",
+      "explication": "En règles FIBA, retenir par derrière un attaquant qui file seul vers le panier entraîne une faute antisportive (deux lancers francs plus la possession). C'est une erreur grave à éviter en courant plutôt qu'en accrochant le maillot."
+    },
+    {
+      "type": "trace",
+      "consigne": "L'adversaire lance une contre-attaque : le porteur (1) remonte le milieu pendant que son ailier (2) file sur l'aile droite. Tu es le seul défenseur en couverture arrière (D2) : trace ton repli prioritaire.",
+      "scene": {
+        "attaque": [
+          { "id": "1", "pos": [50, 72], "balle": true },
+          { "id": "2", "pos": [84, 58] },
+          { "id": "3", "pos": [18, 56] },
+          { "id": "4", "pos": [42, 84] },
+          { "id": "5", "pos": [62, 86] }
+        ],
+        "defense": [
+          { "id": "D1", "pos": [52, 80] },
+          { "id": "D2", "pos": [70, 58], "toi": true },
+          { "id": "D3", "pos": [32, 70] },
+          { "id": "D4", "pos": [44, 86] },
+          { "id": "D5", "pos": [60, 88] }
+        ]
+      },
+      "reponse": [[52, 42], "raquette"],
+      "autres": [["sommet", "raquette"]],
+      "indice": "Protège d'abord le panier et le couloir central avant de chercher ton joueur habituel.",
+      "explication": "Comme tu es en couverture arrière, tu dois immédiatement verrouiller le couloir central et la raquette pour empêcher un double-pas ou une passe directe au cercle. Courir vers ton adversaire sur l'aile ouvrirait tout le milieu du terrain."
+    }
+  ],
+  "d14": [
+    {
+      "type": "choix",
+      "consigne": "Après avoir encaissé un panier en règles FIBA, de quelle marge de manœuvre dispose le joueur qui effectue la remise en jeu derrière la ligne de fond ?",
+      "options": [
+        "Il doit garder les pieds immobiles à l'endroit exact sous le panier",
+        "Il dispose de dix secondes pour faire sa passe de relance",
+        "Il peut se déplacer librement le long de la ligne de fond pendant cinq secondes",
+        "Il peut entrer sur le terrain en dribblant s'il est pressé"
+      ],
+      "bonne": 2,
+      "indice": "Profite de cette liberté après un panier encaissé pour trouver un angle de passe propre.",
+      "explication": "Après un panier encaissé, le passeur a cinq secondes pour remettre en jeu et peut bouger librement le long de la ligne de fond pour éviter la pression. Rester figé au même point facilite le piège défensif."
+    },
+    {
+      "type": "choix",
+      "consigne": "Ton équipe vient d'encaisser un panier : le pivot sort aussitôt la balle derrière la ligne de fond et ton meneur est déjà démarqué pour recevoir. Que fais-tu comme arrière ?",
+      "options": [
+        "Tu sprintes tout de suite dans ton couloir latéral vers l'avant pour étirer la défense",
+        "Tu te rapproches à deux mètres du meneur pour lui prendre le ballon des mains",
+        "Tu sors aussi derrière la ligne de fond pour aider le pivot",
+        "Tu marches tranquillement vers la ligne médiane en attendant la passe"
+      ],
+      "bonne": 0,
+      "indice": "Si le premier receveur est libre, deviens aussitôt une menace en profondeur.",
+      "explication": "Quand le meneur est disponible pour la remise rapide, sprinter tout de suite dans ton couloir latéral étire une défense qui n'est pas replacée et ouvre une passe vers l'avant. Rester près du ballon freinerait toute la transition."
+    },
+    {
+      "type": "trace",
+      "consigne": "Après un panier encaissé, ton pivot (5) est prêt derrière la ligne de fond, mais ton meneur (1) est serré de près par D1. Tu es sur l'aile gauche : trace ton démarquage en V vers l'axe pour recevoir en sécurité loin des coins pièges.",
+      "scene": {
+        "attaque": [
+          { "id": "1", "pos": [72, 20] },
+          { "id": "2", "pos": "aile_g", "toi": true },
+          { "id": "3", "pos": [16, 70] },
+          { "id": "4", "pos": [80, 66] },
+          { "id": "5", "pos": [56, 2], "balle": true }
+        ],
+        "defense": [
+          { "id": "D1", "pos": [66, 12] },
+          { "id": "D2", "pos": [26, 30] },
+          { "id": "D3", "pos": [20, 62] },
+          { "id": "D4", "pos": [76, 56] },
+          { "id": "D5", "pos": [52, 46] }
+        ]
+      },
+      "reponse": ["pointe_g", "raquette"],
+      "autres": [["pointe_g", "coude_g"]],
+      "indice": "Emmène d'abord D2 vers le haut du terrain puis reviens fort vers le centre devant le passeur.",
+      "explication": "En fixant D2 vers la pointe gauche avant de revenir dans la raquette au centre, tu offres une cible sûre et bien écartée de la ligne de touche et du coin. Aller recevoir tout près du coin t'enfermerait dans un piège à deux."
+    }
+  ]
+}

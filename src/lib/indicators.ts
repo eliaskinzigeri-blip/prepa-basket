@@ -30,6 +30,8 @@ export const INDICATORS: Record<string, Indicator> = {
   sleep: { kind: "sleep", label: "Sommeil (moyenne par nuit)", unit: "h", digits: 1, better: "higher" },
   vma: { kind: "vma", label: "VMA (test navette)", unit: "km/h", digits: 1, better: "higher" },
   vo2max: { kind: "vo2max", label: "VO2max estimée", unit: "ml/kg/min", digits: 0, better: "higher" },
+  reading_pct: { kind: "reading_pct", label: "Lecture de jeu", unit: "%", digits: 0, better: "higher" },
+  reading_ms: { kind: "reading_ms", label: "Temps de décision", unit: "ms", digits: 0, better: "lower" },
   volume: { kind: "volume", label: "Charges soulevées", unit: "kg", digits: 0, better: "higher" },
 };
 

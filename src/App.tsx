@@ -42,6 +42,7 @@ const TestsHub = lazy(loadTestsHub);
 const Recap = lazy(() => import("./screens/Recap"));
 const loadProgress = () => import("./screens/Progress");
 const Progress = lazy(loadProgress);
+const LectureJeu = lazy(() => import("./screens/LectureJeu"));
 const Growth = lazy(() => import("./screens/Growth"));
 const loadBody = () => import("./screens/Body");
 const Body = lazy(loadBody);
@@ -127,6 +128,7 @@ export function App() {
           <Route path="/progres" element={<Progress />} />
           <Route path="/mesures" element={<Body />} />
           <Route path="/croissance" element={<Growth />} />
+          <Route path="/lecture-jeu" element={<LectureJeu />} />
           <Route path="/pesee" element={<Scale />} />
           <Route path="/nutrition" element={<Nutrition />} />
           <Route path="/nutrition/scan" element={<MealScan />} />
