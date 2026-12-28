@@ -18,7 +18,7 @@ type Verdict = { ok: boolean; picked?: number | string; ms: number | null } | nu
 const sec = (ms: number | null) => (ms == null ? "—" : num(ms / 1000, 1));
 
 export default function LectureJeu() {
-  const { profile } = useApp();
+  const { profile, events } = useApp();
   const [bank, setBank] = useState<Situation[] | null>(null);
   const [progress, setProgress] = useState<Progress[]>([]);
   const [error, setError] = useState<string | null>(null);
@@ -28,18 +28,24 @@ export default function LectureJeu() {
 
   const refresh = useCallback(async () => {
     const [b, p, m] = await Promise.all([
-      loadSituations(),
+      loadSituations(profile?.position),
       supabase.from("reading_progress").select("*"),
       supabase.from("measurements").select("value").eq("kind", "reading_ms").order("measured_at", { ascending: false }).limit(1),
     ]);
     setBank(b);
     setProgress(((p.data ?? []) as Progress[]).map((x) => ({ ...x, box: Number(x.box), seen: Number(x.seen), correct: Number(x.correct) })));
     setPrevMedian(m.data?.[0] ? Number(m.data[0].value) : null);
-  }, []);
+  }, [profile?.position]);
   useEffect(() => { refresh().catch(() => setError("Impossible de charger les situations. Vérifie ta connexion.")); }, [refresh]);
 
   const start = startLevel(profile?.level);
   const level = useMemo(() => (bank ? currentLevel(start, progress, bank) : start), [bank, progress, start]);
+  const me = useMemo(() => ({ position: profile?.position ?? null, priorities: [...(profile?.priorities_high ?? []), ...(profile?.priorities_low ?? [])] }), [profile]);
+  const nextMatch = useMemo(() => {
+    const t = Date.now();
+    return (events ?? []).filter((e) => e.type === "match" && e.status !== "skipped").map((e) => ({ e, ms: Date.parse(e.date + "T12:00:00") - t })).filter((x) => x.ms > -43200000 && x.ms < 2.5 * 86400000).sort((a, b) => a.ms - b.ms)[0]?.e;
+  }, [events]);
+  const begin = (n: number) => { if (bank) { setAnswers([]); setSession(pickSession(bank, progress, level, Date.now(), Math.random, n, me)); } };
 
   if (!bank) return <main className="pb-page screen no-nav"><div className="hdr"><BackButton /></div>{error ? <Notice tone="error">{error}</Notice> : <Spinner />}</main>;
   if (session && answers.length < session.length) {
@@ -47,13 +53,17 @@ export default function LectureJeu() {
   }
   if (session) {
     return <Done session={session} answers={answers} prevMedian={prevMedian}
-      onAgain={async () => { await refresh(); setAnswers([]); setSession(pickSession(bank, progress, level, Date.now())); }}
+      onAgain={async () => { await refresh(); begin(10); }}
       onClose={() => { setSession(null); setAnswers([]); void refresh(); }} />;
   }
-  return <Intro bank={bank} progress={progress} level={level} onStart={() => { setAnswers([]); setSession(pickSession(bank, progress, level, Date.now())); }} />;
+  return <Intro bank={bank} progress={progress} level={level} me={me} matchDate={nextMatch?.date} onStart={begin} />;
 }
 
-function Intro({ bank, progress, level, onStart }: { bank: Situation[]; progress: Progress[]; level: ReturnType<typeof currentLevel>; onStart: () => void }) {
+const POSITION_LABEL: Record<string, string> = { meneur: "Meneur", arriere: "Arrière", ailier: "Ailier", ailier_fort: "Ailier fort", pivot: "Pivot" };
+const PRIORITY_LABEL: Record<string, string> = { shoot_ext: "tir extérieur", mi_distance: "mi-distance", lancers: "lancers", defense: "défense", vitesse: "vitesse", detente: "détente", finition: "finition" };
+
+function Intro({ bank, progress, level, me, matchDate, onStart }: { bank: Situation[]; progress: Progress[]; level: ReturnType<typeof currentLevel>; me: { position: string | null; priorities: string[] }; matchDate?: string; onStart: (n: number) => void }) {
+  const focus = me.priorities.filter((p) => PRIORITY_LABEL[p]).slice(0, 2).map((p) => PRIORITY_LABEL[p]);
   const seen = progress.reduce((n, p) => n + p.seen, 0), right = progress.reduce((n, p) => n + p.correct, 0);
   const mastered = progress.filter((p) => p.box >= 3).length;
   const weak = weakThemes(bank, progress);
@@ -62,10 +72,18 @@ function Intro({ bank, progress, level, onStart }: { bank: Situation[]; progress
     <main className="pb-page screen no-nav" style={{ paddingBottom: 140 }}>
       <div className="hdr"><BackButton /><h1 className="t" style={{ fontSize: 22 }}>Lecture de jeu</h1></div>
       <p className="lead" style={{ marginTop: 12 }}>Un joueur qui lit vite le jeu joue plus juste. Chaque séance te met dans 10 situations de match : tu choisis l'action, le bon joueur, ou tu dessines ton déplacement.</p>
+      {matchDate ? (
+        <div className="pb-glass acc-match" style={{ marginTop: 12, padding: "12px 16px" }}>
+          <span className="lbl">Avant ton match</span>
+          <p className="pb-muted" style={{ margin: "6px 0 10px", fontSize: 14 }}>Cinq situations pour te mettre dans le jeu, sans te fatiguer.</p>
+          <button className="pb-btn lg block" onClick={() => onStart(5)}>Séance express de 5</button>
+        </div>
+      ) : null}
       <div className="pb-glass acc-primary" style={{ marginTop: 12, padding: 16 }}>
         <span className="lbl">Ton niveau</span>
         <h2 className="s" style={{ margin: "6px 0 4px" }}>{LEVEL_LABEL[level]}</h2>
         <p className="pb-muted" style={{ margin: 0, fontSize: 14 }}>Tu passes au niveau suivant quand tu réussis 75 % des situations du niveau d'avant.</p>
+        {me.position ? <p style={{ margin: "10px 0 0", fontSize: 14 }}>Séances réglées pour un <b>{(POSITION_LABEL[me.position] ?? me.position).toLowerCase()}</b>{focus.length ? <> qui travaille son <b>{focus.join(" et son ")}</b></> : null} : les situations de ton poste et de tes objectifs reviennent plus souvent.</p> : null}
       </div>
       <div className="grid2 fill-last" style={{ marginTop: 12 }}>
         <Stat k="Situations jouées" v={String(seen)} />
@@ -80,7 +98,7 @@ function Intro({ bank, progress, level, onStart }: { bank: Situation[]; progress
         </div>
       ) : null}
       <p className="pb-subtle" style={{ fontSize: 12, marginTop: 14 }}>Les situations que tu rates reviennent 1, 3, 7 puis 14 jours plus tard : c'est la répétition espacée, la méthode qui fixe le mieux ce qu'on apprend. Ton temps de décision est mesuré à chaque réponse.</p>
-      <div className="bottom-action"><button className="pb-btn primary lg block" onClick={onStart}><Icon name="play" size="sm" />Lancer une séance de 10</button></div>
+      <div className="bottom-action"><button className="pb-btn primary lg block" onClick={() => onStart(10)}><Icon name="play" size="sm" />Lancer une séance de 10</button></div>
     </main>
   );
 }
@@ -161,6 +179,7 @@ function Play({ session, userId, progress, onAnswer, onQuit }: { session: Situat
         {verdict ? (
           <>
             <Notice tone={verdict.ok ? "ok" : "error"}><strong>{verdict.ok ? "Bien lu. " : "Pas tout à fait. "}</strong>{ex.explication}</Notice>
+            {s.poste ? <div className="pb-glass inset" style={{ padding: "10px 12px", borderRadius: 14 }}><span className="lbl">Pour ton poste</span><p style={{ margin: "6px 0 0", fontSize: 14, lineHeight: "20px" }}>{s.poste}</p></div> : null}
             <p className="pb-subtle" style={{ margin: 0, fontSize: 13 }}>Décision en {sec(verdict.ms)} s{progress.find((p) => p.ex_key === s.key)?.best_ms ? ` · ton record : ${sec(progress.find((p) => p.ex_key === s.key)!.best_ms)} s` : ""}{!verdict.ok ? " · cette situation reviendra bientôt" : ""}.</p>
           </>
         ) : null}

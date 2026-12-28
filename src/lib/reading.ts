@@ -6,7 +6,34 @@ export type ReadingLevel = "debutant" | "intermediaire" | "pro";
 export const LEVEL_ORDER: ReadingLevel[] = ["debutant", "intermediaire", "pro"];
 export const LEVEL_LABEL: Record<ReadingLevel, string> = { debutant: "Débutant", intermediaire: "Intermédiaire", pro: "Pro" };
 
-export interface Situation { key: string; lessonId: string; level: ReadingLevel; theme: string; title: string; ex: Exercise }
+export interface Situation {
+  key: string; lessonId: string; level: ReadingLevel; theme: string; title: string; ex: Exercise;
+  /** Numéro du joueur « toi » sur le terrain (1 meneur … 5 pivot) et ce que la leçon change pour ton poste. */
+  toi: number | null; poste: string | null;
+}
+/** Ce qui personnalise les séances : poste et objectifs du joueur. */
+export interface Profile4Reading { position: string | null; priorities: string[] }
+
+export const POSITION_NUMBER: Record<string, number> = { meneur: 1, arriere: 2, ailier: 3, ailier_fort: 4, pivot: 5 };
+const SHOOTER = ["Écrans sans ballon", "Contre les zones", "Coupes et mouvement"];
+const DEFENDER = ["Défense", "Aide et rotations", "Systèmes défensifs et contre-mesures"];
+const RUNNER = ["Transition", "Situations"];
+const BY_PRIORITY: Record<string, string[]> = { shoot_ext: SHOOTER, mi_distance: SHOOTER, lancers: SHOOTER, defense: DEFENDER, vitesse: RUNNER, detente: RUNNER, finition: RUNNER };
+const BY_POSITION: Record<string, string[]> = {
+  meneur: ["Écrans sur le porteur", "Gestion de match", "Transition"], arriere: ["Écrans sur le porteur", "Écrans sans ballon", "Gestion de match"],
+  ailier: ["Coupes et mouvement", "Transition"], ailier_fort: ["Écrans sur le porteur", "Aide et rotations"], pivot: ["Écrans sur le porteur", "Aide et rotations", "Systèmes offensifs"],
+};
+
+/** Poids d'une situation pour ce joueur : son poste (le « toi » de la scène), puis les thèmes de ses objectifs. */
+export function affinity(s: Situation, me?: Profile4Reading): number {
+  if (!me) return 1;
+  let w = 1;
+  const n = me.position ? POSITION_NUMBER[me.position] : undefined;
+  if (n && s.toi != null) w *= s.toi === n ? 2.2 : Math.abs(s.toi - n) === 1 ? 1.2 : 0.6;
+  if (me.priorities.some((p) => BY_PRIORITY[p]?.includes(s.theme))) w *= 1.6;
+  if (me.position && BY_POSITION[me.position]?.includes(s.theme)) w *= 1.3;
+  return w;
+}
 export interface Progress { ex_key: string; box: number; seen: number; correct: number; last_at: string; best_ms: number | null; last_ms: number | null }
 export interface Answer { key: string; ok: boolean; ms: number | null }
 
@@ -40,7 +67,7 @@ export function currentLevel(start: ReadingLevel, progress: Progress[], bank: Si
 }
 
 /** Séance de n situations : d'abord les situations à revoir, puis des nouvelles du niveau, une plus difficile, et on évite deux fois la même leçon d'affilée. */
-export function pickSession(bank: Situation[], progress: Progress[], level: ReadingLevel, now: number, rng: () => number = Math.random, n = 10): Situation[] {
+export function pickSession(bank: Situation[], progress: Progress[], level: ReadingLevel, now: number, rng: () => number = Math.random, n = 10, me?: Profile4Reading): Situation[] {
   const prog = new Map(progress.map((p) => [p.ex_key, p]));
   const shuffle = <T,>(a: T[]) => { const b = [...a]; for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } return b; };
   const chosen: Situation[] = [];
@@ -49,7 +76,9 @@ export function pickSession(bank: Situation[], progress: Progress[], level: Read
   const due = bank.filter((s) => { const p = prog.get(s.key); return p && isDue(p, now); })
     .sort((a, b) => prog.get(a.key)!.box - prog.get(b.key)!.box || Date.parse(prog.get(a.key)!.last_at) - Date.parse(prog.get(b.key)!.last_at));
   take(due, 5);
-  const unseen = (lv: ReadingLevel) => shuffle(bank.filter((s) => s.level === lv && !prog.has(s.key)));
+  // Tirage pondéré sans remise (Efraimidis-Spirakis) : les situations adaptées au joueur sortent plus souvent
+  const weighted = (a: Situation[]) => a.map((s) => ({ s, k: -Math.log(Math.max(rng(), 1e-9)) / affinity(s, me) })).sort((x, y) => x.k - y.k).map((x) => x.s);
+  const unseen = (lv: ReadingLevel) => weighted(bank.filter((s) => s.level === lv && !prog.has(s.key)));
   const harder = LEVEL_ORDER[LEVEL_ORDER.indexOf(level) + 1];
   if (harder) take(unseen(harder), 1);
   take(unseen(level), n - chosen.length);
@@ -87,24 +116,40 @@ export function weakThemes(bank: Situation[], progress: Progress[], count = 2): 
 }
 
 type Raw = Record<string, Exercise[]>;
-let cache: Promise<Situation[]> | null = null;
+const cache: Record<string, Promise<Situation[]>> = {};
 /** Les situations sur terrain (choix avec terrain, joueur à choisir, déplacement à dessiner), chargées à la demande. */
-export function loadSituations(): Promise<Situation[]> {
-  cache ??= (async () => {
+export function loadSituations(position?: string | null): Promise<Situation[]> {
+  const variant = position === "ailier_fort" ? "af" : "std";
+  cache[variant] ??= (async () => {
     const files = await Promise.all([
       import("../data/lecture/pratique-debutant-1.json"), import("../data/lecture/pratique-debutant-2.json"),
       import("../data/lecture/pratique-intermediaire-1.json"), import("../data/lecture/pratique-intermediaire-2.json"),
       import("../data/lecture/pratique-pro-1.json"), import("../data/lecture/pratique-pro-2.json"),
     ]);
-    const index = (await import("../data/lecture/index.json")).default as Record<string, { level: ReadingLevel; theme: string; title: string }>;
+    const index = (await import("../data/lecture/index.json")).default as Record<string, { level: ReadingLevel; theme: string; title: string; postes?: Record<string, string> }>;
     const all: Raw = Object.assign({}, ...files.map((f) => f.default));
+    // Ailier fort : exercices réécrits pour le n°4, qui remplacent ceux de la leçon
+    if (variant === "af") {
+      const af = await Promise.all([
+        import("../data/lecture/af-pratique-debutant-1.json"), import("../data/lecture/af-pratique-debutant-2.json"),
+        import("../data/lecture/af-pratique-intermediaire-1.json"), import("../data/lecture/af-pratique-intermediaire-2.json"),
+        import("../data/lecture/af-pratique-pro-1.json"), import("../data/lecture/af-pratique-pro-2.json"),
+      ]);
+      Object.assign(all, ...af.map((f) => f.default));
+    }
     const out: Situation[] = [];
     for (const [lessonId, list] of Object.entries(all)) {
       const meta = index[lessonId];
       if (!meta) continue;
-      list.forEach((ex, i) => { if (ex.type !== "choix" || ex.scene) out.push({ key: `${lessonId}#${i}`, lessonId, level: meta.level, theme: meta.theme, title: meta.title, ex }); });
+      list.forEach((ex, i) => {
+        if (ex.type === "choix" && !ex.scene) return;
+        const scene = ex.scene;
+        const me = scene ? [...scene.attaque, ...scene.defense].find((u) => u.toi) : undefined;
+        const toi = me ? Number(/\d/.exec(me.id)?.[0]) || null : null;
+        out.push({ key: `${lessonId}#${i}`, lessonId, level: meta.level, theme: meta.theme, title: meta.title, ex, toi, poste: (position && meta.postes?.[position]) || null });
+      });
     }
     return out;
   })();
-  return cache;
+  return cache[variant];
 }

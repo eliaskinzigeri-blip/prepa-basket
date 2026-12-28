@@ -1,0 +1,817 @@
+{
+ "p01": [
+  {
+   "type": "choix",
+   "consigne": "En motion offense 5-out, tu joues en poste 4 à l'aile gauche et tu viens de passer le ballon au meneur en tête de raquette. Que fais-tu immédiatement après ta passe ?",
+   "options": [
+    "Tu restes planté à l'aile gauche pour attendre une passe de retour.",
+    "Tu te rapproches à deux mètres du meneur pour demander un main-à-main.",
+    "Tu coupes fort vers le panier ou tu poses un écran loin du ballon côté faible."
+   ],
+   "bonne": 2,
+   "indice": "En motion offense, aucun joueur ne reste immobile après avoir lâché le ballon.",
+   "explication": "Chaque passe déclenche aussitôt une coupe vers le cercle ou un écran loin du ballon pour déplacer les aides défensives. Rester statique tue le rythme collectif, tandis que te rapprocher du porteur brise l'espacement et aide la défense."
+  },
+  {
+   "type": "trace",
+   "consigne": "Motion offense 5-out : le 3 tient le ballon au sommet et ton défenseur (D4) monte agressivement pour fermer la ligne de passe vers toi à l'aile gauche. Dessine ta coupe !",
+   "scene": {
+    "attaque": [
+     {"id": "1", "pos": "coin_g"},
+     {"id": "2", "pos": "aile_d"},
+     {"id": "3", "pos": "sommet", "balle": true},
+     {"id": "4", "pos": "aile_g", "toi": true},
+     {"id": "5", "pos": "coin_d"}
+    ],
+    "defense": [
+     {"id": "D1", "pos": [16, 16]},
+     {"id": "D2", "pos": [73, 37]},
+     {"id": "D3", "pos": [49, 47]},
+     {"id": "D4", "pos": [28, 48]},
+     {"id": "D5", "pos": [84, 16]}
+    ]
+   },
+   "reponse": ["bloc_g", "cercle"],
+   "autres": [
+    [[24, 24], "cercle"]
+   ],
+   "indice": "Quand D4 surjoue la ligne de passe devant toi, son dos vers le panier est libre.",
+   "explication": "En montant couper ta réception à l'aile, D4 t'ouvre tout l'espace dans son dos vers la ligne de fond et l'anneau. Plonger en coupe dans le dos (backdoor) punit son agressivité, alors que lutter au large bloquerait la fluidité."
+  },
+  {
+   "type": "choix",
+   "consigne": "Toujours en motion offense, un partenaire perce côté droit et attire D4, qui s'enfonce dans la raquette pour protéger le cercle. Comment réagis-tu sans ballon en poste 4 ?",
+   "options": [
+    "Tu restes large à l'aile ou dans le coin gauche derrière l'arc pour offrir une cible de tir ouvert.",
+    "Tu coupes droit dans la raquette sur la trajectoire du dribbleur.",
+    "Tu viens poser un écran sur le dos du porteur alors qu'il a déjà pénétré."
+   ],
+   "bonne": 0,
+   "indice": "Punis l'aide intérieure en maintenant l'espacement au large.",
+   "explication": "Quand ton défenseur s'enfonce aider dans la peinture, rester large derrière l'arc l'oblige à abandonner soit la pénétration, soit ton tir ouvert en réception. Couper dans la raquette ramènerait D4 sur le porteur."
+  }
+ ],
+ "p02": [
+  {
+   "type": "choix",
+   "consigne": "Dans le système Princeton, tu reçois le ballon en poste 4 à l'aile gauche alors que D4 est en place devant toi. Quelle est la priorité fidèle au système ?",
+   "options": [
+    "Enchaîner plusieurs dribbles sur place pour gagner ton un-contre-un en force.",
+    "Garder ton dribble intact pour lire une coupe dans le dos ou faire circuler vite vers le poste haut.",
+    "Reculer jusqu'au rond central pour demander un écran porteur."
+   ],
+   "bonne": 1,
+   "indice": "Le système Princeton privilégie la circulation rapide aux dribbles superflus.",
+   "explication": "Le Princeton crée ses décalages par des passes justes et des coupes tranchantes plutôt que par le dribble prolongé. Conserver ton dribble te permet de servir aussitôt une coupe dans le dos ou de relancer par le coude."
+  },
+  {
+   "type": "trace",
+   "consigne": "Système Princeton : tu es en poste 4 au sommet pendant que le pivot (5) s'avance du coude droit avec la balle pour un main-à-main en dribble (DHO). D4 te colle serré sur l'épaule extérieure pour t'empêcher de ressortir : dessine ta réaction !",
+   "scene": {
+    "attaque": [
+     {"id": "1", "pos": "pointe_g"},
+     {"id": "2", "pos": "coin_d"},
+     {"id": "3", "pos": "aile_d"},
+     {"id": "4", "pos": "sommet", "toi": true},
+     {"id": "5", "pos": "coude_d", "balle": true}
+    ],
+    "defense": [
+     {"id": "D1", "pos": [35, 52]},
+     {"id": "D2", "pos": [84, 15]},
+     {"id": "D3", "pos": [73, 37]},
+     {"id": "D4", "pos": [40, 58]},
+     {"id": "D5", "pos": [59, 34]}
+    ]
+   },
+   "reponse": ["coude_d", "cercle"],
+   "autres": [
+    [[60, 42], "cercle"]
+   ],
+   "indice": "Puisque D4 te suit de près par-dessus le main-à-main, enroule serré vers le panier.",
+   "explication": "Lorsque D4 monte haut et te colle dans le dos pour bloquer le périmètre, il libère le chemin intérieur. Enrouler (curl) serré contre le 5 droit vers le cercle ouvre une passe courte idéale, alors que reculer t'enfermerait."
+  },
+  {
+   "type": "choix",
+   "consigne": "Dans le même système Princeton, tu tiens le ballon au coude et un partenaire déclenche une coupe dans le dos (backdoor) face au sur-marquage de son défenseur. Quel type de passe privilégies-tu ?",
+   "options": [
+    "Une passe haute en cloche au-dessus de toute la raquette.",
+    "Une passe poitrine tendue droit devant le buste du défenseur.",
+    "Une passe lobée vers le coin opposé.",
+    "Une passe à rebond tendue dans sa course vers le cercle."
+   ],
+   "bonne": 3,
+   "indice": "Choisis la trajectoire la plus difficile à couper pour un défenseur bras levés.",
+   "explication": "La passe à rebond est l'arme numéro un du Princeton sur une coupe dans le dos parce qu'elle passe sous les mains du défenseur dans l'angle ouvert vers le panier. Une passe poitrine haute ou un lob lent facilite l'interception."
+  }
+ ],
+ "p03": [
+  {
+   "type": "choix",
+   "consigne": "Dans la continuité Flex, tu joues en poste 4 et tu viens de poser un écran horizontal (flex screen) au poste bas pour le partenaire du coin. Que fais-tu aussitôt après son passage ?",
+   "options": [
+    "Tu restes immobile au poste bas pour attendre le rebond.",
+    "Tu remontes derrière l'arc en utilisant l'écran vertical descendant d'un coéquipier haut.",
+    "Tu traverses la ligne de fond en courant vers le coin opposé sans écran."
+   ],
+   "bonne": 1,
+   "indice": "La boucle du Flex enchaîne deux types d'écrans sans jamais s'arrêter.",
+   "explication": "Chaque cycle du Flex relie l'écran horizontal à l'écran descendant : en remontant vers le périmètre grâce à l'écran vertical, tu redeviens une menace de tir ou un relais de renversement. Rester figé en bas briserait la continuité."
+  },
+  {
+   "type": "trace",
+   "consigne": "Attaque Flex : le 3 reçoit la balle à l'aile droite et le pivot (5) vient de poser l'écran horizontal pour le 2. Depuis la pointe gauche, dessine ton déplacement d'ailier fort (4) pour venir poser l'écran descendant sur D5 !",
+   "scene": {
+    "attaque": [
+     {"id": "1", "pos": "sommet"},
+     {"id": "2", "pos": "coin_g"},
+     {"id": "3", "pos": "aile_d", "balle": true},
+     {"id": "4", "pos": "pointe_g", "toi": true},
+     {"id": "5", "pos": [24, 15]}
+    ],
+    "defense": [
+     {"id": "D1", "pos": [50, 48]},
+     {"id": "D2", "pos": [18, 15]},
+     {"id": "D3", "pos": [75, 38]},
+     {"id": "D4", "pos": [36, 52]},
+     {"id": "D5", "pos": [30, 18]}
+    ]
+   },
+   "reponse": ["coude_g", [32, 23]],
+   "autres": [
+    ["coude_g", "bloc_g"]
+   ],
+   "indice": "Descends verticalement du haut de la raquette pour bloquer D5 sur place.",
+   "explication": "Pendant que le coupeur attaque l'écran horizontal, tu descends droit de la pointe gauche vers le bloc pour immobiliser D5 par un écran descendant solide. Tu permets ainsi au pivot de remonter librement derrière l'arc et de maintenir la boucle."
+  },
+  {
+   "type": "choix",
+   "consigne": "Après ton écran descendant dans le Flex, la défense choisit de changer et tu te retrouves au poste bas avec un petit défenseur dans le dos pendant que l'aile tient le ballon. Quelle est ta priorité en poste 4 ?",
+   "options": [
+    "Ressortir immédiatement vers le rond central pour laisser la raquette vide.",
+    "Tenter un écran mobile sur le porteur à l'aile.",
+    "Verrouiller ton avantage près du cercle en demandant la passe pour punir le duel favorable."
+   ],
+   "bonne": 2,
+   "indice": "Exploite ta taille et ta puissance dès que le changement défensif crée un déséquilibre.",
+   "explication": "En poste 4, verrouiller un défenseur plus petit au poste bas après un changement défensif crée l'un des meilleurs décalages du Flex pour finir près du cercle ou provoquer une aide. Fuir au large gâcherait cet avantage."
+  }
+ ],
+ "p04": [
+  {
+   "type": "choix",
+   "consigne": "Dans l'attaque en Triangle, tu occupes le côté faible en poste 4 pendant que le ballon entre au pivot (5) au poste bas droit. D4 plonge dans la peinture pour aider sur le 5 : quelle est ta bonne décision ?",
+   "options": [
+    "Couper toi aussi dans la raquette pour demander la balle au milieu du trafic.",
+    "Maintenir ton espacement côté faible derrière l'arc pour punir par une passe transversale.",
+    "Courir te placer dans le coin droit côté ballon."
+   ],
+   "bonne": 1,
+   "indice": "Un seul défenseur ne doit pas pouvoir contrôler le poste bas et le côté faible.",
+   "explication": "L'espacement strict du Triangle interdit à D4 d'aider sans payer le prix. Rester ouvert à l'extérieur côté faible offre au pivot une passe transversale directe pour sanctionner au tir, alors que couper dedans faciliterait la prise à deux."
+  },
+  {
+   "type": "trace",
+   "consigne": "Attaque en Triangle : le triangle latéral est en place côté droit et le 5 tient le ballon au bloc droit. Depuis le secteur du coude gauche, tu vois D4 s'enfoncer aider dans la peinture : dessine ton écartement vers le coin gauche pour punir la passe transversale !",
+   "scene": {
+    "attaque": [
+     {"id": "1", "pos": "coin_d"},
+     {"id": "2", "pos": "aile_d"},
+     {"id": "3", "pos": "pointe_g"},
+     {"id": "4", "pos": [36, 38], "toi": true},
+     {"id": "5", "pos": "bloc_d", "balle": true}
+    ],
+    "defense": [
+     {"id": "D1", "pos": [84, 15]},
+     {"id": "D2", "pos": [73, 37]},
+     {"id": "D3", "pos": [36, 50]},
+     {"id": "D4", "pos": [48, 25]},
+     {"id": "D5", "pos": [59, 17]}
+    ]
+   },
+   "reponse": ["aile_g", "coin_g"],
+   "autres": [
+    ["mi_g", "coin_g"]
+   ],
+   "indice": "Éloigne-toi de la raquette le long du périmètre gauche pour offrir un angle propre au 5.",
+   "explication": "En t'écartant vers l'aile puis le coin gauche derrière la ligne à 3 points, tu étires au maximum la distance que D4 devrait parcourir en retour défensif. Rester près de la raquette l'aiderait à protéger le panier tout en te contrôlant."
+  },
+  {
+   "type": "choix",
+   "consigne": "Toujours dans le Triangle, le ballon vient d'arriver au pivot au poste bas côté fort et les deux extérieurs du triangle déclenchent la coupe croisée. Si leurs deux défenseurs changent ou anticipent sur l'écran, quelle option s'ouvre aussitôt ?",
+   "options": [
+    "Le poseur d'écran glisse vers le cercle (slip) pour recevoir près du panier.",
+    "Le pivot doit immédiatement dribbler jusqu'à la ligne médiane.",
+    "Les deux extérieurs s'arrêtent immobiles au milieu de la raquette.",
+    "L'ailier fort du côté faible doit traverser vers le coin côté ballon."
+   ],
+   "bonne": 0,
+   "indice": "Toute anticipation ou changement sur l'écran ouvre l'espace vers l'anneau.",
+   "explication": "Lorsque les défenseurs changent ou anticipent sur la coupe croisée, ils ouvrent l'accès intérieur au poseur qui glisse (slip) vers le panier. Arrêter le jeu ou forcer un dribble lointain ferait perdre l'avantage créé au poste bas."
+  }
+ ],
+ "p05": [
+  {
+   "type": "choix",
+   "consigne": "En alignement Horns, le 1 tient la balle au sommet, tu es au coude gauche avec le 5 au coude droit, et le 2 et le 3 étirent les coins. Quel est l'avantage immédiat de cette symétrie ?",
+   "options": [
+    "Elle empêche le défenseur du porteur d'orienter le jeu d'un seul côté et garde la raquette libre dessous.",
+    "Elle regroupe les cinq joueurs dans la raquette pour le rebond offensif.",
+    "Elle interdit toute passe vers les coins pendant la possession."
+   ],
+   "bonne": 0,
+   "indice": "Pense à la menace d'écran des deux côtés du meneur.",
+   "explication": "Avec un intérieur à chaque coude et les extérieurs ancrés aux coins, le défenseur sur porteur ne peut pas forcer le meneur vers un unique côté, tandis que le cœur de la raquette reste libre pour les roulements ou les coupes."
+  },
+  {
+   "type": "trace",
+   "consigne": "Horns Twist : le 5 a posé le premier écran mais le meneur (1) est contenu sur la droite. Depuis le coude gauche, dessine ton déplacement d'ailier fort (4) pour monter poser le re-écran sur D1 puis rouler au cœur de la raquette !",
+   "scene": {
+    "attaque": [
+     {"id": "1", "pos": [64, 48], "balle": true},
+     {"id": "2", "pos": "coin_d"},
+     {"id": "3", "pos": "coin_g"},
+     {"id": "4", "pos": "coude_g", "toi": true},
+     {"id": "5", "pos": [52, 26]}
+    ],
+    "defense": [
+     {"id": "D1", "pos": [60, 42]},
+     {"id": "D2", "pos": [82, 16]},
+     {"id": "D3", "pos": [18, 16]},
+     {"id": "D4", "pos": [44, 34]},
+     {"id": "D5", "pos": [52, 20]}
+    ]
+   },
+   "reponse": [[56, 48], "raquette"],
+   "autres": [
+    [[56, 48], "cercle"],
+    ["sommet", "raquette"],
+    ["sommet", "cercle"]
+   ],
+   "indice": "Monte bloquer D1 à contre-pied puis plonge dans l'axe central dégagé.",
+   "explication": "En enchaînant le re-écran en Horns Twist depuis le coude opposé, tu renvoies le meneur vers la gauche et tu ouvres aussitôt ton roulement dans une raquette vide. Rester au coude laisserait la défense enfermer le porteur à droite."
+  },
+  {
+   "type": "joueur",
+   "consigne": "En Horns, tu as roulé au cœur de la raquette et tu viens de recevoir la passe du meneur (1). Le défenseur du coin droit (D2) entre vers la peinture pour contrôler ton roulement (tag). À qui passes-tu immédiatement ?",
+   "scene": {
+    "attaque": [
+     {"id": "1", "pos": [36, 38]},
+     {"id": "2", "pos": "coin_d"},
+     {"id": "3", "pos": "coin_g"},
+     {"id": "4", "pos": "raquette", "toi": true, "balle": true},
+     {"id": "5", "pos": [56, 17]}
+    ],
+    "defense": [
+     {"id": "D1", "pos": [40, 40]},
+     {"id": "D2", "pos": [68, 22]},
+     {"id": "D3", "pos": [20, 16]},
+     {"id": "D4", "pos": [48, 16]},
+     {"id": "D5", "pos": [54, 30]}
+    ]
+   },
+   "reponse": "2",
+   "indice": "Repère quel défenseur a quitté son coin pour venir freiner ton roulement.",
+   "explication": "Pour bloquer ton accès au cercle, D2 s'est enfoncé faire le tag dans la raquette et a abandonné le 2 dans le coin droit. Ressortir aussitôt vers ce coin sanctionne l'aide par un tir ouvert à 3 points."
+  }
+ ],
+ "p06": [
+  {
+   "type": "trace",
+   "consigne": "Pace and space en transition : le meneur (1) pousse la balle dans l'axe central pendant que le 2 et le 3 sprintent large. En poste 4 suiveur (trailer), dessine ta course pour poser l'écran porteur de transition (drag screen) sur D1 puis t'écarter à l'aile droite !",
+   "scene": {
+    "attaque": [
+     {"id": "1", "pos": [50, 72], "balle": true},
+     {"id": "2", "pos": [88, 30]},
+     {"id": "3", "pos": [12, 30]},
+     {"id": "4", "pos": [56, 84], "toi": true},
+     {"id": "5", "pos": "aile_g"}
+    ],
+    "defense": [
+     {"id": "D1", "pos": [49, 54]},
+     {"id": "D2", "pos": [78, 24]},
+     {"id": "D3", "pos": [22, 24]},
+     {"id": "D4", "pos": [54, 42]},
+     {"id": "D5", "pos": [28, 36]}
+    ]
+   },
+   "reponse": ["sommet", "aile_d"],
+   "autres": [
+    [[53, 55], "aile_d"],
+    ["sommet", "pointe_d"]
+   ],
+   "indice": "Arrive sans freiner poser le drag screen haut, puis écarte-toi derrière l'arc.",
+   "explication": "Poser un écran de transition en pleine course frappe une défense qui recule encore, et t'écarter aussitôt à l'aile droite garde la raquette ouverte (open post). Plonger au cercle bloquerait l'élan du meneur."
+  },
+  {
+   "type": "choix",
+   "consigne": "En 5-out, tu t'es écarté derrière l'arc et tu reçois la passe ressortie (kick-out) alors que D4 sprinte vers toi hors de contrôle en sortie défensive. Que fais-tu sans temps d'arrêt ?",
+   "options": [
+    "Tu attends qu'il retrouve ses appuis pour jouer dos au panier.",
+    "Tu attaques aussitôt son pied avancé en dribble dans la raquette ouverte.",
+    "Tu recules de deux pas vers la ligne médiane pour observer la défense."
+   ],
+   "bonne": 1,
+   "indice": "Retourne l'élan excessif du défenseur contre lui dans une raquette vide.",
+   "explication": "Un défenseur lancé à pleine vitesse sur sa sortie ne peut pas freiner ni glisser latéralement. Attaquer son pied avancé en un dribble ouvre aussitôt un couloir vers le cercle ou déclenche une nouvelle ressortie, tandis que temporiser lui laisserait le temps de se replacer."
+  },
+  {
+   "type": "joueur",
+   "consigne": "En 5-out, tu as attaqué la sortie défensive de D4 et percé jusqu'au cœur de la raquette ouverte, où une aide vient te fermer l'accès au cercle. À qui délivres-tu la passe ressortie pour punir à 3 points ?",
+   "scene": {
+    "attaque": [
+     {"id": "1", "pos": "sommet"},
+     {"id": "2", "pos": "coin_d"},
+     {"id": "3", "pos": "aile_g"},
+     {"id": "4", "pos": [58, 25], "toi": true, "balle": true},
+     {"id": "5", "pos": "coin_g"}
+    ],
+    "defense": [
+     {"id": "D1", "pos": [50, 48]},
+     {"id": "D2", "pos": [66, 18]},
+     {"id": "D3", "pos": [26, 38]},
+     {"id": "D4", "pos": [66, 30]},
+     {"id": "D5", "pos": [16, 17]}
+    ]
+   },
+   "reponse": "2",
+   "indice": "Observe quel défenseur a quitté son joueur dans le coin pour bloquer ton chemin au panier.",
+   "explication": "D2 a quitté le coin droit pour fermer la peinture devant toi, laissant le 2 complètement démarqué derrière l'arc. La passe ressortie (kick-out) récompense l'espacement 5-out par un tir grand ouvert."
+  }
+ ],
+ "p07": [
+  {
+   "type": "choix",
+   "consigne": "En Dribble-Drive Motion, tu es en poste 4 dans le coin droit profond pendant que le 2 attaque un double intervalle vers le cercle. Quelle est la règle stricte de ton positionnement ?",
+   "options": [
+    "Couper droit dans la raquette au moment où le 2 pénètre.",
+    "Avancer à quatre mètres du cercle pour demander un tir contesté à mi-distance.",
+    "Rester large au coin profond (ou glisser le long de l'arc) pour fixer D4 et punir à 3 points s'il aide."
+   ],
+   "bonne": 2,
+   "indice": "Rappelle-toi le mot d'ordre du système : la raquette ou le tir à 3 points.",
+   "explication": "Couper vers la raquette pendant une percussion dresserait un mur devant le porteur, et le système proscrit les tirs contestés à mi-distance. Rester étiré dans le coin interdit à D4 d'aider sans concéder un 3 points ouvert."
+  },
+  {
+   "type": "trace",
+   "consigne": "Dribble-Drive Motion : le 2 a attaqué l'intervalle droit jusqu'au long de la ligne de fond et D4 aide vers la raquette. Depuis le coin droit, dessine ton déplacement le long de l'arc pour rester dans le champ de vision du porteur !",
+   "scene": {
+    "attaque": [
+     {"id": "1", "pos": "pointe_g"},
+     {"id": "2", "pos": [80, 18], "balle": true},
+     {"id": "3", "pos": "coin_g"},
+     {"id": "4", "pos": "coin_d", "toi": true},
+     {"id": "5", "pos": "bloc_g"}
+    ],
+    "defense": [
+     {"id": "D1", "pos": [36, 52]},
+     {"id": "D2", "pos": [72, 20]},
+     {"id": "D3", "pos": [16, 17]},
+     {"id": "D4", "pos": [76, 30]},
+     {"id": "D5", "pos": [42, 18]}
+    ]
+   },
+   "reponse": ["aile_d", "pointe_d"],
+   "autres": [
+    [[86, 38], "pointe_d"]
+   ],
+   "indice": "Remonte le long de la ligne à 3 points vers l'aile puis la pointe droite.",
+   "explication": "Lorsque le porteur perce le long de la ligne de fond de ton côté, rester caché derrière lui dans le coin ferme la ligne de passe. Remonter le long de l'arc t'offre une cible nette à 3 points dans son champ de vision."
+  },
+  {
+   "type": "choix",
+   "consigne": "En poste 4, tu as remonté le long de l'arc et reçu la passe ressortie derrière la ligne à 3 points pendant que D4 sprinte vers toi. Quelle option respecte la hiérarchie raquette ou 3 points ?",
+   "options": [
+    "Tirer à 3 points s'il arrive en retard, ou attaquer son pied avancé en ligne droite jusqu'au cercle s'il sort trop fort.",
+    "Poser un dribble et t'arrêter à mi-distance pour un tir contesté devant l'aide.",
+    "Temporiser cinq secondes en attendant que les défenseurs se replacent."
+   ],
+   "bonne": 0,
+   "indice": "Évite la zone intermédiaire contestée et frappe immédiatement.",
+   "explication": "La Dribble-Drive Motion cherche exclusivement le panier près du cercle ou le tir à 3 points ouvert. Exploiter la sortie défensive sans temps mort maintient l'avantage collectif, alors que s'arrêter à mi-distance ou temporiser permet à la défense de se fermer."
+  }
+ ],
+ "p08": [
+  {
+   "type": "choix",
+   "consigne": "En Read & React (couche 4), tu es en poste 4 dans le coin droit pendant que le 3 pénètre vers la raquette depuis l'aile gauche. Que déclenche cette pénétration pour les joueurs sans ballon ?",
+   "options": [
+    "Un arrêt complet de tous les partenaires pour regarder le dribbleur.",
+    "Une coupe simultanée des quatre partenaires vers l'intérieur de la raquette.",
+    "Une rotation collective en cercle (circle movement) qui te fait monter du coin vers l'aile droite."
+   ],
+   "bonne": 2,
+   "indice": "Chaque mouvement du porteur dicte une réaction géométrique sur le périmètre.",
+   "explication": "En couche 4, toute pénétration lance la rotation en cercle afin que chaque joueur arrive équilibré dans une fenêtre de passe ouverte derrière l'arc. Rester immobile dans le coin te laisserait caché derrière l'aide."
+  },
+  {
+   "type": "trace",
+   "consigne": "Read & React (couche 3) : D4 ferme ta ligne de passe à l'aile gauche et le 3 pousse un dribble directement vers toi (dribble-at). Dessine ta réaction immédiate d'ailier fort !",
+   "scene": {
+    "attaque": [
+     {"id": "1", "pos": "coin_g"},
+     {"id": "2", "pos": "coin_d"},
+     {"id": "3", "pos": [32, 48], "balle": true},
+     {"id": "4", "pos": "aile_g", "toi": true},
+     {"id": "5", "pos": "aile_d"}
+    ],
+    "defense": [
+     {"id": "D1", "pos": [16, 16]},
+     {"id": "D2", "pos": [84, 16]},
+     {"id": "D3", "pos": [44, 48]},
+     {"id": "D4", "pos": [26, 46]},
+     {"id": "D5", "pos": [73, 37]}
+    ]
+   },
+   "reponse": ["bloc_g", "cercle"],
+   "autres": [
+    [[22, 22], "cercle"]
+   ],
+   "indice": "Plante un appui et plonge dans le dos de D4 dès que le porteur dribble vers toi.",
+   "explication": "Le dribble dans ta direction attire le regard et les appuis de D4 vers le ballon. Couper sans la moindre hésitation dans son dos vers le cercle ouvre une passe à terre directe pour finir près du panier."
+  },
+  {
+   "type": "joueur",
+   "consigne": "Read & React (couche 2) : tu reçois la balle au poste bas droit en poste 4 et le 2 qui t'a servi enchaîne aussitôt sa coupe vers le cercle autour de toi (Laker cut). À qui passes-tu ?",
+   "scene": {
+    "attaque": [
+     {"id": "1", "pos": "coin_g"},
+     {"id": "2", "pos": [54, 18]},
+     {"id": "3", "pos": "sommet"},
+     {"id": "4", "pos": "bloc_d", "toi": true, "balle": true},
+     {"id": "5", "pos": "aile_g"}
+    ],
+    "defense": [
+     {"id": "D1", "pos": [16, 16]},
+     {"id": "D2", "pos": [75, 34]},
+     {"id": "D3", "pos": [50, 48]},
+     {"id": "D4", "pos": [61, 16]},
+     {"id": "D5", "pos": [27, 37]}
+    ]
+   },
+   "reponse": "2",
+   "indice": "Récompense immédiatement le partenaire qui coupe fort autour de ta position au poste.",
+   "explication": "Sur la passe au poste de la couche 2, le 2 a surpris D2 par son démarrage vers l'anneau en rasant ton épaule. Lui glisser la passe devant le cercle offre un panier facile avant que les aides n'arrivent."
+  }
+ ],
+ "p09": [
+  {
+   "type": "choix",
+   "consigne": "Sur un Spain pick and roll (Stack pick and roll), le 5 pose l'écran porteur haut pour le 1 et tu dois poser l'écran dans le dos sur D5 avant de t'écarter à 3 points. Quel timing rend l'action efficace ?",
+   "options": [
+    "Te planter dans le dos de D5 trois secondes avant que le 1 n'utilise l'écran porteur.",
+    "Attendre que le porteur déclenche sa sortie d'écran pour bloquer D5 dans son angle mort puis exploser vers l'arc.",
+    "Suivre le 5 jusqu'au cercle en cherchant le contact après qu'il ait reçu la balle."
+   ],
+   "bonne": 1,
+   "indice": "Trop tôt permet à la défense d'échanger ; trop tard provoque une collision.",
+   "explication": "Synchroniser ton écran dans le dos sur la sortie du porteur empêche les défenseurs de communiquer à temps et évite de gêner la plongée du pivot. Ressortir ensuite à pleine vitesse vers l'arc oblige D4 à choisir entre le lob et ton tir ouvert."
+  },
+  {
+   "type": "trace",
+   "consigne": "Spain pick and roll : le meneur (1) attaque à gauche et le 5 plonge vers le cercle face à D5 qui défend en recul (drop) dans la raquette. Depuis le coude gauche, dessine ton écran dans le dos sur D5 suivi de ton écartement (pop) derrière l'arc !",
+   "scene": {
+    "attaque": [
+     {"id": "1", "pos": [38, 48], "balle": true},
+     {"id": "2", "pos": "coin_d"},
+     {"id": "3", "pos": "coin_g"},
+     {"id": "4", "pos": "coude_g", "toi": true},
+     {"id": "5", "pos": [52, 34]}
+    ],
+    "defense": [
+     {"id": "D1", "pos": [45, 50]},
+     {"id": "D2", "pos": [83, 15]},
+     {"id": "D3", "pos": [17, 15]},
+     {"id": "D4", "pos": [36, 33]},
+     {"id": "D5", "pos": [50, 30]}
+    ]
+   },
+   "reponse": [[52, 24], "pointe_d"],
+   "autres": [
+    [[52, 24], "sommet"],
+    ["raquette", "pointe_d"],
+    ["raquette", "sommet"]
+   ],
+   "indice": "Passe bloquer D5 juste derrière lui, puis ressors vite derrière la ligne à 3 points.",
+   "explication": "En te plaçant dans le dos de D5, tu l'empêches de suivre le roulement du pivot vers le cercle, puis ton écartement rapide vers l'arc ouvre une fenêtre de tir face au porteur. Rester dans la raquette fermerait l'espace du rouleur."
+  },
+  {
+   "type": "joueur",
+   "consigne": "Sur le Spain pick and roll, la défense a piégé le meneur (1), le 5 t'a servi en poste 4 sur ton pop en pointe droite, mais D2 sort fort sur toi pour fermer ton tir à 3 points. À qui fais-tu la passe supplémentaire ?",
+   "scene": {
+    "attaque": [
+     {"id": "1", "pos": [36, 48]},
+     {"id": "2", "pos": "coin_d"},
+     {"id": "3", "pos": "coin_g"},
+     {"id": "4", "pos": "pointe_d", "toi": true, "balle": true},
+     {"id": "5", "pos": [50, 30]}
+    ],
+    "defense": [
+     {"id": "D1", "pos": [40, 45]},
+     {"id": "D2", "pos": [72, 46]},
+     {"id": "D3", "pos": [17, 15]},
+     {"id": "D4", "pos": [48, 34]},
+     {"id": "D5", "pos": [48, 22]}
+    ]
+   },
+   "reponse": "2",
+   "indice": "Regarde qui est abandonné dans son coin par la sortie défensive sur toi.",
+   "explication": "D2 a quitté le coin droit pour contester ton tir en sortie d'écartement, laissant le 2 complètement seul derrière l'arc. Décaler immédiatement le ballon vers ce coin punit la rotation défensive."
+  }
+ ],
+ "p10": [
+  {
+   "type": "choix",
+   "consigne": "Ton équipe s'aligne en 1-4 high sur la ligne des lancers francs prolongée, mais l'adversaire installe une zone 2-3. Quelle adaptation immédiate faut-il appliquer ?",
+   "options": [
+    "Rester parfaitement statique en 1-4 high pour prendre des tirs lointains à l'arrêt.",
+    "Faire plonger ou flasher des attaquants vers les coudes et les coins courts pour étirer la ligne de fond.",
+    "Rassembler les quatre joueurs hauts au milieu pour poser un quadruple écran."
+   ],
+   "bonne": 1,
+   "indice": "Ne laisse pas les trois défenseurs du bas contrôler la peinture sans bouger.",
+   "explication": "Rester figé en 1-4 high face à une zone 2-3 permet aux trois défenseurs bas de verrouiller la raquette sans effort. Faire flasher des joueurs vers les coudes et les coins courts étire le dispositif et crée des fenêtres de passe."
+  },
+  {
+   "type": "trace",
+   "consigne": "Set Pistol : le 2 reçoit la passe avant à l'aile droite après son main-à-main avec le 1 et attaque vers l'axe. Depuis le sommet en poste 4 suiveur (trailer), dessine ta course pour venir poser l'écran porteur puis rouler au cercle !",
+   "scene": {
+    "attaque": [
+     {"id": "1", "pos": "aile_d"},
+     {"id": "2", "pos": [78, 46], "balle": true},
+     {"id": "3", "pos": "coin_g"},
+     {"id": "4", "pos": "sommet", "toi": true},
+     {"id": "5", "pos": "bloc_g"}
+    ],
+    "defense": [
+     {"id": "D1", "pos": [74, 38]},
+     {"id": "D2", "pos": [73, 44]},
+     {"id": "D3", "pos": [16, 17]},
+     {"id": "D4", "pos": [48, 46]},
+     {"id": "D5", "pos": [38, 17]}
+    ]
+   },
+   "reponse": [[72, 44], "cercle"],
+   "autres": [
+    [[72, 44], "raquette"],
+    ["aile_d", "cercle"],
+    ["aile_d", "raquette"]
+   ],
+   "indice": "Enchaîne sans ralentir jusqu'au porteur à droite avant de plonger dans la peinture dégagée.",
+   "explication": "Dans le set Pistol, l'ailier fort suiveur arrive en deuxième vague poser l'écran porteur dans le rythme du main-à-main, puis roule fort vers le panier pendant que la raquette est libérée. Ralentir casserait l'élan collectif."
+  },
+  {
+   "type": "joueur",
+   "consigne": "Set Elbow : tu tiens le ballon en poste 4 au coude droit pendant que le 2 et le 1 jouent l'action d'écran à deux (split action) côté droit. D1 reste accroché derrière l'écran et le 1 coupe vers l'aile ouverte. À qui passes-tu ?",
+   "scene": {
+    "attaque": [
+     {"id": "1", "pos": [76, 26]},
+     {"id": "2", "pos": "pointe_d"},
+     {"id": "3", "pos": "aile_g"},
+     {"id": "4", "pos": "coude_d", "toi": true, "balle": true},
+     {"id": "5", "pos": [36, 48]}
+    ],
+    "defense": [
+     {"id": "D1", "pos": [82, 18]},
+     {"id": "D2", "pos": [65, 54]},
+     {"id": "D3", "pos": [26, 38]},
+     {"id": "D4", "pos": [60, 34]},
+     {"id": "D5", "pos": [38, 40]}
+    ]
+   },
+   "reponse": "1",
+   "indice": "Lis lequel des deux partenaires de la split action s'est détaché de son défenseur.",
+   "explication": "Depuis le coude, tu as une vue directe sur l'action à deux : D2 colle le 2 en haut alors que D1 est bloqué derrière l'écran, ouvrant au 1 un chemin net sur sa coupe vers l'aile."
+  }
+ ],
+ "p11": [
+  {
+   "type": "choix",
+   "consigne": "Dans le set Zipper, tu descends du coude droit pour poser l'écran descendant sur le défenseur de l'arrière (2). Quelle attitude garantit un écran légal et efficace au moment où il frotte ton épaule ?",
+   "options": [
+    "T'arrêter complètement et garder tes appuis immobiles au sol avant et pendant le contact.",
+    "Glisser latéralement avec le 2 pour pousser son défenseur vers l'extérieur.",
+    "Poser ton écran à trois mètres du défenseur pour éviter tout contact."
+   ],
+   "bonne": 0,
+   "indice": "Un écran en mouvement est immédiatement sanctionné.",
+   "explication": "Arrêter complètement tes appuis avant le passage du 2 évite la faute offensive d'écran mobile et dresse un mur solide qui oblige D2 à perdre du terrain. Rester trop loin laisserait un couloir libre entre vous."
+  },
+  {
+   "type": "joueur",
+   "consigne": "Tu as posé l'écran Zipper puis reçu le ballon au sommet en poste 4 pendant que le 2 plonge sous le panneau pour enchaîner sur Floppy. D2 le suit dans le dos (trail) et le 2 enroule serré vers la raquette autour du 5 : à qui passes-tu ?",
+   "scene": {
+    "attaque": [
+     {"id": "1", "pos": [34, 26]},
+     {"id": "2", "pos": [56, 22]},
+     {"id": "3", "pos": "aile_g"},
+     {"id": "4", "pos": "sommet", "toi": true, "balle": true},
+     {"id": "5", "pos": [64, 24]}
+    ],
+    "defense": [
+     {"id": "D1", "pos": [36, 22]},
+     {"id": "D2", "pos": [68, 28]},
+     {"id": "D3", "pos": [27, 37]},
+     {"id": "D4", "pos": [52, 48]},
+     {"id": "D5", "pos": [60, 20]}
+    ]
+   },
+   "reponse": "2",
+   "indice": "Lis le retard du poursuivant dans le dos du coupeur.",
+   "explication": "Puisque D2 est resté collé derrière le 2 sur l'écran du Floppy, l'arrière a enroulé serré vers l'intérieur et se retrouve seul près du cercle. Le servir dans sa course donne un panier direct avant que l'aide ne ferme."
+  },
+  {
+   "type": "choix",
+   "consigne": "En set Floppy, tu formes avec le pivot (5) le double écran étagé (staggered screen) pour l'arrière, mais D4 et D5 décident de changer pour couper sa sortie. Comment punis-tu cet échange en poste 4 ?",
+   "options": [
+    "Tu recules vers la ligne médiane pour éviter tout contact dans la raquette.",
+    "Tu restes immobile à la place de l'écran sans regarder le ballon.",
+    "Tu demandes à l'ailier de prendre un tir contesté à neuf mètres.",
+    "Tu pivotes et glisses aussitôt vers le cercle pour sanctionner le duel favorable."
+   ],
+   "bonne": 3,
+   "indice": "Le changement défensif déséquilibre les deux défenseurs autour de l'écran.",
+   "explication": "Lorsque D4 monte fermer la sortie du tireur sur le double écran, l'espace intérieur s'ouvre aussitôt derrière lui. Glisser immédiatement vers le cercle punit l'échange par une réception dans la peinture ou un duel physique avantageux."
+  }
+ ],
+ "p12": [
+  {
+   "type": "choix",
+   "consigne": "Face à une défense pack-line déjà compacte autour de la raquette, tu reçois la balle en poste 4 à l'aile gauche. Quelle approche collective permet de fissurer ce dispositif ?",
+   "options": [
+    "Forcer un un-contre-un direct en dribble dans l'axe face aux quatre défenseurs regroupés.",
+    "Enchaîner des renversements rapides, des passes sautées côté faible et des écrans d'écartement.",
+    "Garder le ballon immobile à l'aile pendant huit secondes en attendant une faute."
+   ],
+   "bonne": 1,
+   "indice": "Il faut étirer les aides regroupées plutôt que foncer dans le mur.",
+   "explication": "La pack-line place quatre défenseurs sous la ligne de la balle pour fermer tout intervalle dès le premier pas. Faire voyager le ballon par renversements et passes sautées impose de longues sorties défensives qui ouvrent des tirs ou des attaques de pied avancé."
+  },
+  {
+   "type": "trace",
+   "consigne": "Couverture ice : tu tiens le ballon en poste 4 à l'aile gauche et le 5 vient poser l'écran côté axe, mais D4 verrouille très haut son épaule côté milieu pour te refuser l'écran. Dessine ton rejet d'écran vers la ligne de fond !",
+   "scene": {
+    "attaque": [
+     {"id": "1", "pos": "sommet"},
+     {"id": "2", "pos": "coin_d"},
+     {"id": "3", "pos": "pointe_d"},
+     {"id": "4", "pos": "aile_g", "toi": true, "balle": true},
+     {"id": "5", "pos": [28, 38]}
+    ],
+    "defense": [
+     {"id": "D1", "pos": [50, 46]},
+     {"id": "D2", "pos": [80, 18]},
+     {"id": "D3", "pos": [64, 52]},
+     {"id": "D4", "pos": [24, 48]},
+     {"id": "D5", "pos": [44, 22]}
+    ]
+   },
+   "reponse": [[14, 24], "bloc_g"],
+   "autres": [
+    [[14, 24], "cercle"],
+    ["coin_g", "bloc_g"]
+   ],
+   "indice": "En fermant l'accès à l'écran côté axe, D4 ouvre la porte vers la ligne de fond.",
+   "explication": "Lorsque D4 monte son épaule haute pour t'interdire de prendre l'écran en ice, il cède l'espace vers la ligne de fond. Rejeter l'écran dans ce couloir te permet d'attaquer pour un tir en suspension ou un floater avant le recul de D5."
+  },
+  {
+   "type": "joueur",
+   "consigne": "Face à une défense pack-line, tu tiens le ballon à l'aile gauche en poste 4 pendant que les défenseurs s'enfoncent autour de la raquette. À qui envoies-tu la passe sautée (skip pass) pour punir l'aide profonde ?",
+   "scene": {
+    "attaque": [
+     {"id": "1", "pos": "sommet"},
+     {"id": "2", "pos": "coin_d"},
+     {"id": "3", "pos": "aile_d"},
+     {"id": "4", "pos": "aile_g", "toi": true, "balle": true},
+     {"id": "5", "pos": "coin_g"}
+    ],
+    "defense": [
+     {"id": "D1", "pos": [42, 46]},
+     {"id": "D2", "pos": [62, 20]},
+     {"id": "D3", "pos": [68, 36]},
+     {"id": "D4", "pos": [26, 36]},
+     {"id": "D5", "pos": [22, 22]}
+    ]
+   },
+   "reponse": "2",
+   "indice": "Cherche le tireur le plus éloigné dont le défenseur est replié tout au fond de la raquette.",
+   "explication": "D2 est enfoncé dans la peinture selon les règles de la pack-line, abandonnant le 2 complètement ouvert dans le coin opposé. Une passe sautée tendue vers ce coin punit l'aide avant que D2 ne puisse revenir contester le tir."
+  }
+ ],
+ "p13": [
+  {
+   "type": "choix",
+   "consigne": "La défense adverse applique une zone matchup qui s'aligne comme une 2-3 mais suit les attaquants en individuelle dans chaque secteur. Comment la faire craquer ?",
+   "options": [
+    "En jouant lentement sur un seul côté du terrain comme contre une zone fixe.",
+    "En prenant un tir contesté dès la première passe sans fixer le poste haut.",
+    "En enchaînant au moins trois renversements rapides, en attaquant les coudes et les coins courts, et en posant des écrans."
+   ],
+   "bonne": 2,
+   "indice": "Le talon d'Achille de la zone matchup est la surcharge de communication.",
+   "explication": "Une attaque statique permet aux défenseurs de verrouiller chaque poste en individuelle dans leur secteur. Multiplier les renversements, viser les coudes ou les coins courts et poser des écrans provoque des retards de relais et ouvre des brèches."
+  },
+  {
+   "type": "trace",
+   "consigne": "Zone matchup : le 2 passe au 1 au sommet et tu es en poste 4 au coude gauche. Pour piéger D4 et provoquer une erreur de relais, dessine ton faux écran fantôme (ghost screen) vers le porteur suivi de ta fuite à 3 points en pointe droite !",
+   "scene": {
+    "attaque": [
+     {"id": "1", "pos": "sommet", "balle": true},
+     {"id": "2", "pos": "aile_d"},
+     {"id": "3", "pos": "aile_g"},
+     {"id": "4", "pos": "coude_g", "toi": true},
+     {"id": "5", "pos": [24, 14]}
+    ],
+    "defense": [
+     {"id": "D1", "pos": [50, 48]},
+     {"id": "D2", "pos": [70, 40]},
+     {"id": "D3", "pos": [27, 37]},
+     {"id": "D4", "pos": [44, 32]},
+     {"id": "D5", "pos": [36, 20]}
+    ]
+   },
+   "reponse": [[46, 52], "pointe_d"],
+   "autres": [
+    ["sommet", "pointe_d"],
+    [[48, 50], "pointe_d"]
+   ],
+   "indice": "Vends un vrai écran vers le 1 puis fuis vite derrière l'arc à droite sans toucher le défenseur.",
+   "explication": "En sprintant près du porteur comme sur un véritable écran puis en t'écartant brutalement derrière l'arc, tu obliges D1 et D4 à communiquer dans l'urgence pour échanger ou suivre. Le moindre retard de relais libère un tir ouvert."
+  },
+  {
+   "type": "choix",
+   "consigne": "Après trois renversements rapides contre une zone matchup, tu reçois le ballon derrière l'arc alors que le défenseur de secteur arrive en retard. Que fais-tu à la réception ?",
+   "options": [
+    "Tu déclenches vite ton tir sans baisser le ballon, ou tu feintes le tir pour attaquer en un dribble.",
+    "Tu baisses le ballon aux hanches deux secondes pour observer la raquette.",
+    "Tu recules vers la ligne médiane pour relancer un autre renversement."
+   ],
+   "bonne": 0,
+   "indice": "Les fenêtres contre une zone matchup se referment très vite.",
+   "explication": "Sur un relais tardif de zone matchup, tirer dès la réception (ou feinter puis attaquer la sortie précipitée en un dribble) exploite la faille créée. Baisser le ballon ou reculer rendrait au défenseur le temps de refermer la fenêtre."
+  }
+ ],
+ "p14": [
+  {
+   "type": "choix",
+   "consigne": "L'adversaire joue en box-and-1 avec un chasseur qui colle un de tes extérieurs sans jamais aider ailleurs. En poste 4, où se trouve la faille majeure du carré formé par les quatre autres défenseurs ?",
+   "options": [
+    "À neuf mètres du panier près de la ligne médiane.",
+    "Au poste haut, au cœur du carré au niveau des lancers francs, pour forcer la zone à s'effondrer.",
+    "Dans le coin où le chasseur presse déjà son joueur."
+   ],
+   "bonne": 1,
+   "indice": "Vise le centre géographique du carré défensif.",
+   "explication": "Le cœur du carré au poste haut est la zone mal couverte par les quatre défenseurs de la box-and-1. Y recevoir en flashant oblige les quatre joueurs de zone à s'effondrer, ce qui libère aussitôt les ailes et les coupes le long de la ligne de fond."
+  },
+  {
+   "type": "trace",
+   "consigne": "Face à une box-and-1, tu es en poste 4 visé par le chasseur (D4) qui te marque en face-guard en tournant le dos au ballon. Depuis le haut du coin droit, dessine ton démarquage en V (V-cut) pour pousser D4 vers la raquette puis ressortir sec à l'aile droite recevoir du 1 !",
+   "scene": {
+    "attaque": [
+     {"id": "1", "pos": "sommet", "balle": true},
+     {"id": "2", "pos": "coin_g"},
+     {"id": "3", "pos": "aile_g"},
+     {"id": "4", "pos": [84, 30], "toi": true},
+     {"id": "5", "pos": "bloc_g"}
+    ],
+    "defense": [
+     {"id": "D1", "pos": [38, 38]},
+     {"id": "D2", "pos": [38, 18]},
+     {"id": "D3", "pos": [62, 38]},
+     {"id": "D4", "pos": [78, 36]},
+     {"id": "D5", "pos": [62, 18]}
+    ]
+   },
+   "reponse": [[64, 22], "aile_d"],
+   "autres": [
+    ["bloc_d", "aile_d"],
+    [[64, 22], "pointe_d"]
+   ],
+   "indice": "Pousse d'abord ton chasseur vers le bas de la raquette avant de changer sèchement de direction vers l'aile.",
+   "explication": "Face à un chasseur qui te colle en face-guard, un démarquage en V l'oblige à reculer vers la peinture et te donne l'élan nécessaire pour te démarquer nettement à l'aile. Rester statique le laisserait couper facilement la ligne de passe."
+  },
+  {
+   "type": "joueur",
+   "consigne": "Contre une triangle-and-2 (D1 et D2 chassent le 1 et le 2 en haut, il ne reste qu'un triangle de trois défenseurs en zone), tu viens de recevoir le ballon en poste 4 au poste haut. À qui passes-tu pour punir le secteur ouvert ?",
+   "scene": {
+    "attaque": [
+     {"id": "1", "pos": [68, 48]},
+     {"id": "2", "pos": [56, 52]},
+     {"id": "3", "pos": "aile_g"},
+     {"id": "4", "pos": [50, 32], "toi": true, "balle": true},
+     {"id": "5", "pos": "bloc_d"}
+    ],
+    "defense": [
+     {"id": "D1", "pos": [68, 42]},
+     {"id": "D2", "pos": [58, 48]},
+     {"id": "D3", "pos": [50, 38]},
+     {"id": "D4", "pos": [34, 18]},
+     {"id": "D5", "pos": [60, 18]}
+    ]
+   },
+   "reponse": "3",
+   "indice": "Avec seulement trois défenseurs en zone, l'extérieur laissé libre à l'aile ou au coin est la cible clé.",
+   "explication": "Puisque deux défenseurs sont monopolisés par les chasseurs en haut, le triangle défensif ne peut pas couvrir tout le périmètre. Servir le 3 complètement ouvert à l'aile gauche sanctionne la zone réduite pendant que tu enchaînes vers le rebond offensif."
+  }
+ ]
+}

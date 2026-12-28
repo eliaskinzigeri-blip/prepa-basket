@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { currentLevel, isDue, nextBox, pickSession, startLevel, summarize, weakThemes, type Progress, type Situation } from "./reading";
+import { affinity, currentLevel, isDue, nextBox, pickSession, startLevel, summarize, weakThemes, type Progress, type Situation } from "./reading";
 
 const sit = (key: string, level: Situation["level"], lessonId = key.split("#")[0], theme = "T"): Situation =>
-  ({ key, lessonId, level, theme, title: lessonId, ex: { type: "choix", consigne: "?", explication: "", options: ["a", "b"], bonne: 0 } as never });
+  ({ key, lessonId, level, theme, title: lessonId, toi: 2, poste: null, ex: { type: "choix", consigne: "?", explication: "", options: ["a", "b"], bonne: 0 } as never });
 const bank: Situation[] = [
   ...Array.from({ length: 20 }, (_, i) => sit(`d${i}#0`, "debutant")),
   ...Array.from({ length: 20 }, (_, i) => sit(`i${i}#0`, "intermediaire")),
@@ -53,5 +53,24 @@ describe("lecture de jeu", () => {
     const b = [sit("d1#0", "debutant", "d1", "Écrans"), sit("d2#0", "debutant", "d2", "Défense")];
     const p = [prog("d1#0", 0, 1, 5, 1), prog("d2#0", 3, 1, 5, 5)];
     expect(weakThemes(b, p, 1)[0]).toEqual({ theme: "Écrans", pct: 20 });
+  });
+});
+
+describe("adaptation au joueur", () => {
+  const me = { position: "arriere", priorities: ["shoot_ext"] };
+  it("favorise les situations où le joueur tient son poste et ses thèmes d'objectifs", () => {
+    const a = { ...sit("x#0", "debutant", "x", "Écrans sans ballon"), toi: 2 };
+    const b = { ...sit("y#0", "debutant", "y", "Règles et jeu"), toi: 5 };
+    expect(affinity(a, me)).toBeGreaterThan(affinity(b, me) * 3);
+    expect(affinity(a, undefined)).toBe(1);
+  });
+  it("une séance sur-représente les situations adaptées", () => {
+    const mixed = [
+      ...Array.from({ length: 30 }, (_, i) => ({ ...sit(`m${i}#0`, "debutant", `m${i}`, "Règles et jeu"), toi: 5 })),
+      ...Array.from({ length: 30 }, (_, i) => ({ ...sit(`n${i}#0`, "debutant", `n${i}`, "Écrans sans ballon"), toi: 2 })),
+    ];
+    let hits = 0;
+    for (let k = 0; k < 20; k++) hits += pickSession(mixed, [], "debutant", Date.now(), rng, 10, me).filter((x) => x.toi === 2).length;
+    expect(hits / 200).toBeGreaterThan(0.7);
   });
 });
