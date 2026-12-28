@@ -17,7 +17,7 @@ export interface Animation {
   at: (t: number) => { scene: Scene; ball: Pt };
 }
 
-export function makeAnimation(a: Scene, b: Scene): Animation {
+export function makeAnimation(a: Scene, b: Scene, shot?: Pt): Animation {
   const before = new Map([...a.attaque, ...a.defense].map((u) => [u.id, pt(u)]));
   const movers: Mover[] = [];
   const add = (units: SceneUnit[], side: Mover["side"]) => units.forEach((u, i) => {
@@ -28,7 +28,7 @@ export function makeAnimation(a: Scene, b: Scene): Animation {
     movers.push({ id: u.id, side, from, to, u, delay: side === "defense" ? 0.14 + i * 0.03 : 0, dur: Math.max(0.3, d / SPEED), ctrl: bow ? [mid[0] + nx * bow, mid[1] + ny * bow] : null });
   });
   add(b.attaque, "attaque"); add(b.defense, "defense");
-  const total = Math.max(0.6, ...movers.map((m) => m.delay + m.dur)) + 0.1;
+  const total = shot ? 0.9 : Math.max(0.6, ...movers.map((m) => m.delay + m.dur)) + 0.1;
 
   const h0 = holderOf(a), h1 = holderOf(b);
   const passe = h0 !== h1;
@@ -41,6 +41,7 @@ export function makeAnimation(a: Scene, b: Scene): Animation {
   };
   const byId = new Map(movers.map((m) => [m.id, m]));
   const BALL: Pt = [3.6, -3.6];
+  const BASKET: Pt = [50, 10];
 
   return {
     duration: Math.max(total, passe ? flight1 + 0.1 : 0),
@@ -50,7 +51,11 @@ export function makeAnimation(a: Scene, b: Scene): Animation {
       const scene: Scene = { ...b, attaque: cur("attaque"), defense: cur("defense") };
       const at = (id: string | undefined): Pt => { const m = id ? byId.get(id) : undefined; return m ? posAt(m, s) : [50, 50]; };
       let ball: Pt;
-      if (!passe) { const p = at(h1); ball = [p[0] + BALL[0], p[1] + BALL[1]]; }
+      if (shot) {
+        // Tir : le ballon quitte les mains du tireur, monte vers le panier (arc dans l'axe de la vue du dessus : il ralentit en arrivant)
+        const k = Math.min(1, s / 0.8), e = 1 - Math.pow(1 - k, 2);
+        ball = [shot[0] + BALL[0] + (BASKET[0] - shot[0] - BALL[0]) * e, shot[1] + BALL[1] + (BASKET[1] - shot[1] - BALL[1]) * e];
+      } else if (!passe) { const p = at(h1); ball = [p[0] + BALL[0], p[1] + BALL[1]]; }
       else if (s <= flight0) { const p = at(h0); ball = [p[0] + BALL[0], p[1] + BALL[1]]; }
       else if (s >= flight1) { const p = at(h1); ball = [p[0] + BALL[0], p[1] + BALL[1]]; }
       else {

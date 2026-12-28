@@ -307,7 +307,7 @@ const resetTarget = (sc: Scene, toi: string): Pt => pt([...sc.attaque].filter((u
 /**
  * Ce que ton tracé veut dire : on le compare au tracé idéal de chaque action possible (départ, arrivée, direction) et on garde le plus proche.
  * Très tolérant : un doigt n'est jamais précis, et on préfère comprendre une intention approximative que refuser le trait.
- * Avec le ballon : vers un coéquipier = passe ; vers le panier = drive ; vers l'arrière = ressortir ; d'un grand vers toi = écran.
+ * Avec le ballon : vers un coéquipier = passe ; jusqu'au cercle = tir ; vers le panier en t'arrêtant avant = drive ; vers l'arrière = ressortir ; d'un grand vers toi = écran.
  * Sans le ballon : vers le panier = coupe ; vers l'extérieur = s'écarter ; vers le porteur = écran pour lui.
  */
 export function recognize(p: Possession, pts: Pt[], opts: Option[] = options(p)): Option | null {
@@ -316,7 +316,8 @@ export function recognize(p: Possession, pts: Pt[], opts: Option[] = options(p))
   const me = pt(unit(sc, p.toi)), holder = holderOf(sc);
   const cands: { o: Option; from: Pt; to: Pt }[] = [];
   for (const o of opts) {
-    if (o.kind === "passe") cands.push({ o, from: me, to: pt(unit(sc, o.target!)) });
+    if (o.kind === "tir") cands.push({ o, from: me, to: BASKET });
+    else if (o.kind === "passe") cands.push({ o, from: me, to: pt(unit(sc, o.target!)) });
     else if (o.kind === "drive") cands.push({ o, from: me, to: driveTarget(me) });
     else if (o.kind === "reset") cands.push({ o, from: me, to: resetTarget(sc, p.toi) });
     else if (o.kind === "ecran") cands.push({ o, from: pt(unit(sc, o.target!)), to: me });
@@ -421,7 +422,8 @@ export function generate(rng: () => number, niveau: Niveau, toiNum = 2): Possess
 // ---------------------------------------------------------------------------------------------
 // Jouer une décision : une suite d'images (ton action, la couverture, la réponse du coéquipier)
 // ---------------------------------------------------------------------------------------------
-export interface Frame { scene: Scene; texte: string }
+/** `tir` : position du tireur quand l'image est un tir (le ballon part vers le panier). */
+export interface Frame { scene: Scene; texte: string; tir?: Pt }
 export interface Played {
   frames: Frame[];
   /** Possession suivante (même joueur, ballon qui a circulé) ; null si elle est terminée. */
@@ -441,12 +443,15 @@ function pickWeighted<T extends { w: number }>(list: T[], rng: () => number): T 
 }
 
 /** Réponse de l'ordinateur : le porteur joue son meilleur coup (tir, drive, passe, ressortir). */
-function mate(sc: Scene, p: Possession, forcer: boolean): { frames: Frame[]; next: Possession | null; fin: Played["fin"] } {
+function mate(sc: Scene, p: Possession, forcer: boolean, rng: () => number): { frames: Frame[]; next: Possession | null; fin: Played["fin"] } {
   const ctx = { systeme: p.systeme, niveau: p.niveau };
   const H = holderOf(sc), hp = pt(unit(sc, H));
   const act = evaluate(sc, H, ctx).filter((o) => !forcer || o.kind === "tir" || o.kind === "drive")[0] ?? evaluate(sc, H, ctx)[0];
   const mk = (scene: Scene, texte: string) => ({ scene, texte });
-  if (act.kind === "tir") return { frames: [mk(withArrows(sc, [], [{ pos: [clamp(hp[0], 14, 86), Math.max(4, hp[1] - 7)] as Pt, texte: "TIR" }]), `Le ${H} tire à ${act.pts} points${nearest(hp, sc.defense.map(pt)) > 14 ? ", ouvert" : nearest(hp, sc.defense.map(pt)) > 6 ? ", gêné" : ", très gêné"}.`)], next: null, fin: { texte: `Le ${H} prend le tir à ${act.pts} points.`, ev: act.ev } };
+  if (act.kind === "tir") {
+    const dedans = rng() < act.p;
+    return { frames: [{ ...mk(withArrows(sc, [{ type: "tir", de: hp, vers: BASKET }]), `Le ${H} tire à ${act.pts} points${nearest(hp, sc.defense.map(pt)) > 14 ? ", ouvert" : nearest(hp, sc.defense.map(pt)) > 6 ? ", gêné" : ", très gêné"}.`), tir: hp }], next: null, fin: { texte: `Le ${H} prend le tir à ${act.pts} points : ${dedans ? "dedans !" : "raté."}`, ev: act.ev } };
+  }
   if (act.kind === "drive") {
     const to: Pt = [hp[0] + (BASKET[0] - hp[0]) * 0.72, hp[1] + (16 - hp[1]) * 0.8];
     const after = react(sc, setPos(sc, "attaque", H, to), p.systeme, LAG[p.niveau].balle);
@@ -468,7 +473,10 @@ export function play(p: Possession, opt: Option, rng: () => number = Math.random
   const mk = (scene: Scene, texte: string): Frame => ({ scene, texte });
   const continuer = (scene: Scene): Possession | null => (last ? null : { scene: withArrows(scene, []), toi: p.toi, systeme: p.systeme, step: p.step + 1, niveau: p.niveau });
 
-  if (opt.kind === "tir") return { frames: [mk(withArrows(sc, [], [{ pos: [clamp(mp[0], 14, 86), Math.max(4, mp[1] - 7)] as Pt, texte: "TIR" }]), "Tu tires.")], next: null, fin: { texte: "Tu as pris le tir.", ev: opt.ev } };
+  if (opt.kind === "tir") {
+    const dedans = rng() < opt.p;
+    return { frames: [{ ...mk(withArrows(sc, [{ type: "tir", de: mp, vers: BASKET }]), "Tu tires."), tir: mp }], next: null, fin: { texte: `Tu as pris le tir à ${opt.pts} points : ${dedans ? "dedans !" : "raté."} (le résultat dépend du hasard, ce qui compte c'est la qualité du tir)`, ev: opt.ev } };
+  }
   if (opt.kind === "drive") {
     const to = driveTarget(mp);
     const after = react(sc, setPos(sc, "attaque", p.toi, to), p.systeme, LAG[p.niveau].balle);
@@ -511,7 +519,7 @@ export function play(p: Possession, opt: Option, rng: () => number = Math.random
     after = react(sc, sc, p.systeme, LAG[p.niveau].coupe); texte = "Tu restes en place.";
   }
   const f1 = mk(withArrows(after, arrows, labels), texte);
-  const reply = mate(after, p, last);
+  const reply = mate(after, p, last, rng);
   const frames = [f1, ...reply.frames];
   return { frames, next: reply.next, fin: reply.fin };
 }

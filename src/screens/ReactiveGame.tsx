@@ -93,7 +93,7 @@ export function ReactiveGame({ position, startLevel, onExit, onAgain }: { positi
     for (const f of frames) {
       if (id !== runId.current) return;
       setShown((l) => [...l, f]);
-      const anim = makeAnimation(prev, f.scene);
+      const anim = makeAnimation(prev, f.scene, f.tir);
       await new Promise<void>((done) => {
         const t0 = performance.now();
         const step = (now: number) => {
@@ -122,7 +122,7 @@ export function ReactiveGame({ position, startLevel, onExit, onAgain }: { positi
   const onStroke = (pts: Pt[]) => {
     if (phase !== "choose") return;
     const o = recognize(poss, pts, options);
-    if (o) { setHint(null); choose(o); } else setHint(onBall ? "Je n'ai pas compris ton tracé : pars de ton joueur et finis sur un coéquipier (passe) ou vers le panier (drive)." : "Je n'ai pas compris ton tracé : pars de ton joueur et finis près du panier (coupe), à l'extérieur (s'écarter) ou sur le porteur (écran).");
+    if (o) { setHint(null); choose(o); } else setHint(onBall ? "Je n'ai pas compris ton tracé : pars de ton joueur et finis sur un coéquipier (passe), au cercle (tir) ou juste avant (drive)." : "Je n'ai pas compris ton tracé : pars de ton joueur et finis près du panier (coupe), à l'extérieur (s'écarter) ou sur le porteur (écran).");
   };
   const onTap = (at: Pt) => {
     if (phase !== "choose") return;
@@ -194,7 +194,7 @@ export function ReactiveGame({ position, startLevel, onExit, onAgain }: { positi
         {phase === "choose" ? (
           <>
             <p className="pb-subtle" style={{ margin: 0, fontSize: 13, lineHeight: "19px" }}>
-              {onBall ? "Dessine ton action au doigt, en partant de ton joueur : vers un coéquipier = passe, vers le panier = drive, vers l'arrière = ressortir. Un appui sur ton joueur = tir. D'un grand vers toi = écran." : "Dessine ton mouvement au doigt, en partant de ton joueur : vers le panier = coupe, vers l'extérieur = t'écarter, vers le porteur = écran pour lui. Un appui sur ton joueur = rester."}
+              {onBall ? "Dessine ton action au doigt, en partant de ton joueur : vers un coéquipier = passe, jusqu'au cercle = tir (un simple appui sur ton joueur aussi), vers le panier en t'arrêtant avant = drive, vers l'arrière = ressortir. D'un grand vers toi = écran." : "Dessine ton mouvement au doigt, en partant de ton joueur : vers le panier = coupe, vers l'extérieur = t'écarter, vers le porteur = écran pour lui. Un appui sur ton joueur = rester."}
             </p>
             {hint ? <Notice tone="error">{hint}</Notice> : null}
             <details>

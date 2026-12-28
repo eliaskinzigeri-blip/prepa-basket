@@ -106,6 +106,7 @@ describe("tracé au doigt et cohérence", () => {
     expect(recognize(p, [me, [12, 25], [7, 13]])?.id).toBe("passe:4");
     expect(recognize(p, [[23, 40], [14, 30], [12, 18]])?.id).toBe("passe:4"); // tracé approximatif, départ décalé
     expect(recognize(p, [me, [28, 30], [38, 20]])?.kind).toBe("drive");
+    expect(recognize(p, [me, [35, 26], [49, 12]])?.kind).toBe("tir"); // jusqu'au cercle : tir
     expect(recognize(p, [me, [30, 55], [40, 70]])?.kind).toBe("reset");
     expect(recognize(p, [me, [20, 44]])).toBeNull(); // trop court
   });
@@ -131,5 +132,16 @@ describe("tracé au doigt et cohérence", () => {
   });
   it("un tir collé par son défenseur ne vaut presque rien", () => {
     expect(shot([50, 56], [[50, 50]]).p).toBeLessThan(0.15);
+  });
+});
+
+describe("le tir", () => {
+  it("un tir donne une image où le ballon part vers le panier, puis la possession se termine avec le résultat", () => {
+    const p = poss(open);
+    const r = play(p, options(p).find((o) => o.kind === "tir")!, () => 0);
+    expect(r.frames[0].tir).toBeDefined();
+    expect(r.frames[0].scene.fleches?.some((f) => f.type === "tir")).toBe(true);
+    expect(r.next).toBeNull();
+    expect(r.fin!.texte).toMatch(/dedans|raté/);
   });
 });

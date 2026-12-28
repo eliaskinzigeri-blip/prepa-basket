@@ -41,3 +41,12 @@ describe("animation", () => {
     expect(Math.hypot(end[0] - 63.6, end[1] - 46.4)).toBeLessThan(0.5);
   });
 });
+
+describe("animation d'un tir", () => {
+  it("le ballon quitte le tireur et arrive au panier", () => {
+    const an = makeAnimation(a, a, [20, 42]);
+    const s = an.at(0).ball, e = an.at(1).ball;
+    expect(Math.hypot(s[0] - 23.6, s[1] - 38.4)).toBeLessThan(0.5);
+    expect(Math.hypot(e[0] - 50, e[1] - 10)).toBeLessThan(0.5);
+  });
+});
