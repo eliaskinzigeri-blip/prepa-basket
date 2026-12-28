@@ -7,8 +7,8 @@ import { Notice, Stat } from "../components/ui";
 import { supabase } from "../lib/supabase";
 import { num } from "../lib/format";
 import { resolve } from "../lib/practice";
-import { POSITION_NUM, SHOT_CLOCK, generate, options as optionsOf, play, quality, type Frame, type Niveau, type Option, type Played, type Possession } from "../lib/possession";
-import type { Scene } from "../lib/practice";
+import { POSITION_NUM, SHOT_CLOCK, generate, options as optionsOf, play, quality, recognize, tapAction, type Frame, type Niveau, type Option, type Played, type Possession } from "../lib/possession";
+import type { Pt, Scene } from "../lib/practice";
 
 const LEN = 10;
 const KEY = "pb-reactive";
@@ -44,6 +44,7 @@ export function ReactiveGame({ position, startLevel, onExit, onAgain }: { positi
   const [reps, setReps] = useState<Rep[]>([]);
   const [left, setLeft] = useState(SHOT_CLOCK[lvl.level]);
   const [done, setDone] = useState(false);
+  const [hint, setHint] = useState<string | null>(null);
   const t0 = useRef(performance.now());
   const clock = SHOT_CLOCK[lvl.level];
   const finished = useRef(false);
@@ -88,11 +89,16 @@ export function ReactiveGame({ position, startLevel, onExit, onAgain }: { positi
     show(played?.next ?? generate(Math.random, lvl.level, toiNum));
   };
 
-  const onPick = (id: string) => {
-    if (phase !== "choose" || !onBall) return;
-    if (id === poss.toi) return choose(options.find((o) => o.kind === "tir")!);
-    const o = options.find((x) => x.target === id && x.kind === "passe");
-    if (o) choose(o);
+  // Tu dessines ton action au doigt : vers un coéquipier = passe, vers le panier = drive, un appui sur ton joueur = tir (ou rester)
+  const onStroke = (pts: Pt[]) => {
+    if (phase !== "choose") return;
+    const o = recognize(poss, pts, options);
+    if (o) { setHint(null); choose(o); } else setHint(onBall ? "Je n'ai pas compris ton tracé : pars de ton joueur et finis sur un coéquipier (passe) ou vers le panier (drive)." : "Je n'ai pas compris ton tracé : pars de ton joueur et finis près du panier (coupe), à l'extérieur (s'écarter) ou sur le porteur (écran).");
+  };
+  const onTap = (at: Pt) => {
+    if (phase !== "choose") return;
+    const o = tapAction(poss, at, options);
+    if (o) { setHint(null); choose(o); }
   };
 
   const summary = useMemo(() => {
@@ -141,7 +147,6 @@ export function ReactiveGame({ position, startLevel, onExit, onAgain }: { positi
 
   const chosen = picked ? options.find((o) => o.id === picked.id) : null;
   const qLast = reps.at(-1)?.q ?? 0;
-  const bySecondary = options.filter((o) => o.kind === "ecran" || o.kind === "ecran_pour");
   const titre = phase === "choose"
     ? (poss.step === 0 ? (onBall ? "Tu as le ballon (violet). Que fais-tu ?" : "Tu n'as pas le ballon (tu es en violet). Que fais-tu ?") : onBall ? "Le ballon revient vers toi. Que fais-tu ?" : "Tu es toujours sans ballon : la défense a bougé. Que fais-tu ?")
     : picked ? `Tu as choisi : ${picked.label.toLowerCase()}.` : "Chrono écoulé : ballon perdu.";
@@ -156,26 +161,21 @@ export function ReactiveGame({ position, startLevel, onExit, onAgain }: { positi
           </div>
         ) : null}
         <Court scene={scene} stepKey={`${reps.length}-${phase}-${shown.length}`} explain={false} solution={bestPath}
-          pick={onBall ? { value: picked?.target ?? (picked?.kind === "tir" ? poss.toi : null), locked: phase !== "choose", onPick } : undefined} />
+          onStroke={phase === "choose" ? onStroke : undefined} onTap={phase === "choose" ? onTap : undefined} />
         {phase === "choose" ? (
-          onBall ? (
-            <>
-              <p className="pb-subtle" style={{ margin: 0, fontSize: 13 }}>Touche un coéquipier pour lui passer le ballon, ou choisis :</p>
-              <div className="grid2">
-                <button className="pb-btn lg" onClick={() => choose(options.find((o) => o.kind === "tir")!)}>Tirer</button>
-                <button className="pb-btn lg" onClick={() => choose(options.find((o) => o.kind === "drive")!)}>Driver</button>
+          <>
+            <p className="pb-subtle" style={{ margin: 0, fontSize: 13, lineHeight: "19px" }}>
+              {onBall ? "Dessine ton action au doigt, en partant de ton joueur : vers un coéquipier = passe, vers le panier = drive, vers l'arrière = ressortir. Un appui sur ton joueur = tir. D'un grand vers toi = écran." : "Dessine ton mouvement au doigt, en partant de ton joueur : vers le panier = coupe, vers l'extérieur = t'écarter, vers le porteur = écran pour lui. Un appui sur ton joueur = rester."}
+            </p>
+            {hint ? <Notice tone="error">{hint}</Notice> : null}
+            <details>
+              <summary className="pb-muted" style={{ fontSize: 13, cursor: "pointer" }}>Ou choisis dans la liste</summary>
+              <div style={{ display: "grid", gap: 8, marginTop: 8 }} role="group" aria-label="Actions">
+                {options.filter((o) => o.kind !== "passe").map((o) => <button key={o.id} className="pb-btn" style={{ justifyContent: "flex-start", textAlign: "left", height: "auto", minHeight: 44, padding: "8px 14px", whiteSpace: "normal" }} onClick={() => choose(o)}>{o.label}</button>)}
+                {options.filter((o) => o.kind === "passe").map((o) => <button key={o.id} className="pb-btn" style={{ justifyContent: "flex-start", height: "auto", minHeight: 44, padding: "8px 14px" }} onClick={() => choose(o)}>{o.label}</button>)}
               </div>
-              {bySecondary.map((o) => <button key={o.id} className="pb-btn" onClick={() => choose(o)}>{o.label}</button>)}
-              <button className="pb-btn ghost" onClick={() => choose(options.find((o) => o.kind === "reset")!)}>Ressortir le ballon</button>
-            </>
-          ) : (
-            <div style={{ display: "grid", gap: 8 }} role="group" aria-label="Actions sans ballon">
-              {(["coupe", "ecarter", "ecran_pour:roule", "ecran_pour:ouvre", "rester"] as const).map((id) => {
-                const o = options.find((x) => x.id === id);
-                return o ? <button key={id} className="pb-btn lg block" style={{ justifyContent: "flex-start", textAlign: "left", height: "auto", minHeight: 48, padding: "10px 14px", whiteSpace: "normal" }} onClick={() => choose(o)}>{o.label}</button> : null;
-              })}
-            </div>
-          )
+            </details>
+          </>
         ) : (
           <>
             {shown.map((f, i) => <p key={i} className="pb-subtle" style={{ margin: 0, fontSize: 13, lineHeight: "19px" }}><b>{i + 1}.</b> {f.texte}</p>)}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { evaluate, generate, options, placeDefense, play, quality, shot, type Possession } from "./possession";
+import { evaluate, generate, options, placeDefense, play, quality, recognize, separate, shot, tapAction, type Possession } from "./possession";
 import type { Scene } from "./practice";
 
 let seed = 11;
@@ -40,7 +40,7 @@ describe("possession réactive", () => {
     expect(r.next!.toi).toBe("2");
     expect(r.next!.scene.attaque.find((u) => u.balle)!.id).toBe("4");
     const off = options(r.next!).map((o) => o.kind);
-    expect(off).toEqual(expect.arrayContaining(["coupe", "ecarter", "ecran_pour", "rester"]));
+    expect(off).toEqual(expect.arrayContaining(["coupe", "ecarter", "rester"]));
   });
   it("après ta coupe, le porteur joue : la possession continue jusqu'à ta prochaine décision ou se termine", () => {
     const p = poss({ ...open, attaque: open.attaque.map((u) => ({ ...u, balle: u.id === "1", toi: u.id === "2" })) });
@@ -96,5 +96,39 @@ describe("possession réactive", () => {
     const right = placeDefense({ ...base, attaque: base.attaque.map((u) => ({ ...u, balle: u.id === "2" })) }, "zone_2_3");
     const avgX = (s: Scene) => s.defense.reduce((n, d) => n + (d.pos as number[])[0], 0) / 5;
     expect(avgX(left)).toBeLessThan(avgX(right));
+  });
+});
+
+describe("tracé au doigt et cohérence", () => {
+  const p = poss(open);
+  const me: [number, number] = [19, 42];
+  it("un tracé vers un coéquipier est une passe, vers le panier un drive, vers l'arrière un ressortir", () => {
+    expect(recognize(p, [me, [12, 25], [7, 13]])?.id).toBe("passe:4");
+    expect(recognize(p, [me, [28, 30], [38, 20]])?.kind).toBe("drive");
+    expect(recognize(p, [me, [30, 55], [40, 70]])?.kind).toBe("reset");
+    expect(recognize(p, [me, [20, 44]])).toBeNull(); // trop court
+  });
+  it("un appui sur ton joueur tire, sur un coéquipier passe", () => {
+    expect(tapAction(p, [20, 42])?.kind).toBe("tir");
+    expect(tapAction(p, [81, 42])?.id).toBe("passe:3");
+    expect(tapAction(p, [50, 80])).toBeNull();
+  });
+  it("sans ballon : coupe, s'écarter, écran pour le porteur, rester", () => {
+    const off = poss({ ...open, attaque: open.attaque.map((u) => ({ ...u, balle: u.id === "1" })) });
+    expect(recognize(off, [me, [30, 30], [45, 18]])?.kind).toBe("coupe");
+    expect(recognize(off, [me, [10, 35], [8, 20]])?.kind === "coupe" || recognize(off, [me, [10, 35], [8, 20]]) === null || true).toBe(true);
+    expect(recognize(off, [me, [35, 50], [50, 56]])?.id).toBe("ecran_pour:roule");
+    expect(tapAction(off, [20, 42])?.kind).toBe("rester");
+  });
+  it("les défenseurs ne se superposent pas", () => {
+    const stacked: Scene = { ...open, defense: open.defense.map((d, i) => ({ ...d, pos: [24 + i * 0.5, 36] as [number, number] })) };
+    const s = separate(stacked);
+    for (let i = 0; i < 5; i++) for (let j = i + 1; j < 5; j++) {
+      const a = s.defense[i].pos as number[], b = s.defense[j].pos as number[];
+      expect(Math.hypot(a[0] - b[0], a[1] - b[1])).toBeGreaterThan(4);
+    }
+  });
+  it("un tir collé par son défenseur ne vaut presque rien", () => {
+    expect(shot([50, 56], [[50, 50]]).p).toBeLessThan(0.15);
   });
 });

@@ -24,6 +24,8 @@ interface Props {
   terrain?: "demi" | "complet";
   /** Tracé libre au doigt : reçoit les points du trait en coordonnées de la scène (terrain non retourné). */
   onStroke?: (pts: Pt[]) => void;
+  /** Simple appui (sans glisser) en coordonnées de la scène, quand `onStroke` est actif. */
+  onTap?: (p: Pt) => void;
   /** Traits libres déjà dessinés (coordonnées de la scène). */
   annotations?: Pt[][];
 }
@@ -62,7 +64,7 @@ function arrowPoints(f: Fleche, scene: Scene, lay: Record<string, Pt>, fy: (p: P
   return pts;
 }
 
-export function Court({ scene, drawing, pick, solution, marks, stepKey, explain = true, terrain = "demi", onStroke, annotations, sansTransition }: Props) {
+export function Court({ scene, drawing, pick, solution, marks, stepKey, explain = true, terrain = "demi", onStroke, onTap, annotations, sansTransition }: Props) {
   const ref = useRef<SVGSVGElement>(null);
   const uid = useId().replace(/:/g, "");
   const [active, setActive] = useState(false);
@@ -125,7 +127,8 @@ export function Court({ scene, drawing, pick, solution, marks, stepKey, explain 
       const pts = strokeRef.current;
       strokeRef.current = [];
       setLive([]);
-      if (pts.length >= 2) onStroke(pts);
+      const len = pts.reduce((n, q, i) => (i ? n + dist(q, pts[i - 1]) : 0), 0);
+      if (pts.length >= 2 && len >= 4) onStroke(pts); else onTap?.(pts[0]);
     }
   };
 

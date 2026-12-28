@@ -111,21 +111,46 @@ export function shot(p: Pt, defs: Pt[], openness?: number): { p: number; pts: nu
   const d = dist(p, BASKET);
   const base = d <= 14 ? 0.55 : d <= 26 ? 0.4 : d < THREE ? 0.34 : 0.32;
   const c = openness ?? nearest(p, defs);
-  const f = c <= 5 ? 0.4 : c <= 8 ? 0.6 : c <= 12 ? 0.82 : c <= 18 ? 1 : 1.08;
+  // c en unités (1 u = 0,15 m) : tir contesté sous 0,9 m, gêné jusqu'à 2,1 m, ouvert au-delà de 3 m
+  const f = c <= 6 ? 0.35 : c <= 10 ? 0.55 : c <= 14 ? 0.8 : c <= 20 ? 1 : 1.08;
   // Les coins (derrière la ligne droite à 6,6 m de l'axe) valent aussi 3 points
   const corner = p[1] < 19.4 && (p[0] <= 8 || p[0] >= 92);
   return { p: clamp(base * f, 0.05, 0.85), pts: d >= THREE || corner ? 3 : 2, c };
 }
 const ev1 = (s: { p: number; pts: number }) => Math.round(s.p * s.pts * 100) / 100;
-const openWord = (c: number) => (c > 12 ? "seul" : c > 8 ? "gêné" : "collé par son défenseur");
+const openWord = (c: number) => (c > 14 ? "seul" : c > 10 ? "à peine gêné" : "collé par son défenseur");
 
 /** Retard des défenseurs à bouger : un défenseur ne se replace jamais instantanément (fermeture sur une passe, suivi d'une coupe). */
 const LAG: Record<Niveau, { balle: number; coupe: number }> = { debutant: { balle: 0.45, coupe: 0.55 }, intermediaire: { balle: 0.3, coupe: 0.4 }, pro: { balle: 0.2, coupe: 0.25 } };
 
+/** Personne ne se chevauche : deux défenseurs restent à 6 unités l'un de l'autre, et un défenseur ne se superpose pas à un attaquant qu'il ne marque pas. */
+export function separate(sc: Scene): Scene {
+  const d = sc.defense.map((u) => [...pt(u)] as Pt), a = sc.attaque.map(pt);
+  for (let it = 0; it < 12; it++) {
+    for (let i = 0; i < d.length; i++) {
+      for (let j = i + 1; j < d.length; j++) {
+        const dx = d[j][0] - d[i][0], dy = d[j][1] - d[i][1], l = Math.hypot(dx, dy);
+        if (l >= 6) continue;
+        const ux = l < 0.01 ? 1 : dx / l, uy = l < 0.01 ? 0 : dy / l, k = (6 - l) / 2;
+        d[i] = [d[i][0] - ux * k, d[i][1] - uy * k]; d[j] = [d[j][0] + ux * k, d[j][1] + uy * k];
+      }
+      const mark = a.reduce((m, q, k) => (dist(d[i], q) < dist(d[i], a[m]) ? k : m), 0);
+      a.forEach((q, k) => {
+        if (k === mark) return;
+        const l = dist(d[i], q);
+        if (l >= 4.5) return;
+        const ux = l < 0.01 ? 1 : (d[i][0] - q[0]) / l, uy = l < 0.01 ? 0 : (d[i][1] - q[1]) / l;
+        d[i] = [d[i][0] + ux * (4.5 - l), d[i][1] + uy * (4.5 - l)];
+      });
+    }
+  }
+  return { ...sc, defense: sc.defense.map((u, i) => ({ ...u, pos: [Math.round(clamp(d[i][0], 4, 96) * 10) / 10, Math.round(clamp(d[i][1], 5, 90) * 10) / 10] as Pos })) };
+}
+
 /** La défense rejoint sa position idéale pour la nouvelle attaque, mais avec du retard : c'est ce retard qui libère les joueurs. */
 function react(prev: Scene, next: Scene, systeme: Systeme, lag: number): Scene {
   const target = placeDefense(next, systeme);
-  return { ...next, defense: prev.defense.map((d, i) => ({ ...d, pos: lerp(pt(d), pt(target.defense[i]), 1 - lag) as Pos })) };
+  return separate({ ...next, defense: prev.defense.map((d, i) => ({ ...d, pos: lerp(pt(d), pt(target.defense[i]), 1 - lag) as Pos })) });
 }
 
 /** Options du porteur de balle : tir, drive, passes, ressortir (évaluation à un coup d'avance, défense en retard comprise). */
@@ -136,7 +161,7 @@ export function evaluate(sc: Scene, holderId: string, ctx?: { systeme: Systeme; 
 
   const s = shot(mp, defs);
   out.push({ id: "tir", kind: "tir", label: "Tirer", ev: ev1(s), p: s.p, pts: s.pts,
-    why: `Tu es à ${fm(dist(mp, BASKET))} m du panier et ton défenseur le plus proche est à ${fm(s.c)} m : un tir à ${s.pts} points ${s.c > 12 ? "ouvert" : s.c > 8 ? "gêné" : "très gêné"}.` });
+    why: `Tu es à ${fm(dist(mp, BASKET))} m du panier et ton défenseur le plus proche est à ${fm(s.c)} m : un tir à ${s.pts} points ${s.c > 14 ? "ouvert" : s.c > 10 ? "à peine gêné" : s.c > 6 ? "gêné" : "très gêné"}.` });
 
   const blockers = defs.filter((d) => dist(d, BASKET) < dist(mp, BASKET) + 4 && segDist(d, mp, [BASKET[0], BASKET[1] + 5]) < 8);
   const dp = clamp(0.6 * Math.pow(0.5, blockers.length), 0.08, 0.6);
@@ -214,7 +239,7 @@ function screenOutcomes(sc: Scene, B: string, S: string, systeme: Systeme, varia
       o = setPos(o, "defense", DB.id, front(BN, 7));         // il passe au-dessus : l'écran n'a rien changé
       o = setPos(o, "defense", DS.id, behind(S1, 4.5));
     }
-    return { w, scene: o, couverture: cov, switched };
+    return { w, scene: separate(o), couverture: cov, switched };
   });
 }
 
@@ -237,7 +262,10 @@ export function options(p: Possession): Option[] {
   const holder = holderOf(sc);
   if (holder === p.toi) {
     const out = evaluate(sc, p.toi, ctx);
-    for (const x of sc.attaque.filter((u) => u.id !== p.toi && (u.id === "4" || u.id === "5" || sc.attaque.length < 4)).slice(0, 2)) {
+    // Un écran n'a de sens que loin du panier, avec un coéquipier assez loin pour venir le poser (grands d'abord)
+    const farFromRim = dist(pt(unit(sc, p.toi)), BASKET) > 24 && pt(unit(sc, p.toi))[1] > 24;
+    const screeners = farFromRim ? sc.attaque.filter((u) => u.id !== p.toi && dist(pt(u), pt(unit(sc, p.toi))) >= 12).sort((a, b) => Number(b.id >= "4") - Number(a.id >= "4")).slice(0, 2) : [];
+    for (const x of screeners) {
       const outs = screenOutcomes(sc, p.toi, x.id, p.systeme, "roule");
       const ev = Math.round(outs.reduce((n, o) => n + o.w * evaluate(o.scene, p.toi, ctx)[0].ev, 0) * 0.93 * 100) / 100;
       out.push({ id: `ecran:${x.id}`, kind: "ecran", label: `Appeler l'écran du ${x.id}`, target: x.id, variant: "roule", ev, p: 0, pts: 0,
@@ -254,7 +282,8 @@ export function options(p: Possession): Option[] {
   const spot = arcSpot(sc, p.toi);
   const spread = moveOutcome(sc, p.toi, spot, ctx);
   out.push({ id: "ecarter", kind: "ecarter", label: "S'écarter à 3 points", ev: Math.round(val(spread) * 0.95 * 100) / 100, p: 0, pts: 0, why: "En t'écartant derrière la ligne, tu étires la défense et tu offres une passe vers un tir ouvert." });
-  for (const variant of ["roule", "ouvre"] as const) {
+  const holderFar = dist(pt(unit(sc, H)), BASKET) > 24 && pt(unit(sc, H))[1] > 24;
+  for (const variant of holderFar ? (["roule", "ouvre"] as const) : []) {
     const outs = screenOutcomes(sc, H, p.toi, p.systeme, variant);
     const ev = Math.round(outs.reduce((n, o) => n + o.w * val(o.scene), 0) * 0.93 * 100) / 100;
     out.push({ id: `ecran_pour:${variant}`, kind: "ecran_pour", variant, label: variant === "roule" ? `Écran pour le ${H} puis rouler` : `Écran pour le ${H} puis ouvrir`, target: H, ev, p: 0, pts: 0,
@@ -263,6 +292,51 @@ export function options(p: Possession): Option[] {
   const stay = react(sc, sc, p.systeme, LAG[p.niveau].coupe);
   out.push({ id: "rester", kind: "rester", label: "Rester en place", ev: Math.round(val(stay) * 0.9 * 100) / 100, p: 0, pts: 0, why: "Ne rien faire : le porteur n'a pas de nouvelle option." });
   return out.sort((a, b) => b.ev - a.ev);
+}
+
+// ---------------------------------------------------------------------------------------------
+// Reconnaissance d'un tracé au doigt (comme sur le tableau de dessin) : passe, drive, coupe, écran, ressortir…
+// ---------------------------------------------------------------------------------------------
+const pathLen = (pts: Pt[]) => pts.reduce((n, q, i) => (i ? n + dist(q, pts[i - 1]) : 0), 0);
+
+/**
+ * Ce que ton tracé veut dire, d'après son départ et son arrivée.
+ * Avec le ballon : vers un coéquipier = passe ; vers le panier = drive ; vers l'arrière = ressortir ; d'un grand vers toi = écran.
+ * Sans le ballon : vers le panier = coupe ; vers l'extérieur = s'écarter ; vers le porteur = écran pour lui.
+ */
+export function recognize(p: Possession, pts: Pt[], opts: Option[] = options(p)): Option | null {
+  if (pts.length < 2 || pathLen(pts) < 6) return null;
+  const sc = p.scene, start = pts[0], end = pts[pts.length - 1];
+  const me = pt(unit(sc, p.toi)), holder = holderOf(sc);
+  const by = (pred: (o: Option) => boolean) => opts.find(pred) ?? null;
+  const nearUnit = (q: Pt, skip?: string) => sc.attaque.filter((u) => u.id !== skip && dist(pt(u), q) <= 11).sort((a, b) => dist(pt(a), q) - dist(pt(b), q))[0];
+  if (holder === p.toi) {
+    if (dist(start, me) <= 14) {
+      const t = nearUnit(end, p.toi);
+      if (t) return by((o) => o.kind === "passe" && o.target === t.id);
+      const toward = dist(start, BASKET) - dist(end, BASKET);
+      if (toward >= 8) return by((o) => o.kind === "drive");
+      if (toward <= -8) return by((o) => o.kind === "reset");
+      return null;
+    }
+    const s = nearUnit(start, p.toi);
+    if (s && dist(end, me) <= 14) return by((o) => o.kind === "ecran" && o.target === s.id);
+    return null;
+  }
+  if (dist(start, me) > 14) return null;
+  if (dist(end, pt(unit(sc, holder))) <= 12) return by((o) => o.id === "ecran_pour:roule");
+  if (dist(end, BASKET) <= 24) return by((o) => o.kind === "coupe");
+  if (dist(end, BASKET) >= 38) return by((o) => o.kind === "ecarter");
+  return null;
+}
+
+/** Un simple appui sur ton joueur : tirer avec le ballon, rester en place sans. Sur un coéquipier avec le ballon : lui passer. */
+export function tapAction(p: Possession, at: Pt, opts: Option[] = options(p)): Option | null {
+  const sc = p.scene, holder = holderOf(sc);
+  const hit = sc.attaque.filter((u) => dist(pt(u), at) <= 9).sort((a, b) => dist(pt(a), at) - dist(pt(b), at))[0];
+  if (!hit) return null;
+  if (hit.id === p.toi) return opts.find((o) => (holder === p.toi ? o.kind === "tir" : o.kind === "rester")) ?? null;
+  return holder === p.toi ? opts.find((o) => o.kind === "passe" && o.target === hit.id) ?? null : null;
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -311,7 +385,7 @@ function build(rng: () => number, niveau: Niveau, toiNum: number, sansBallon: bo
       moveDef(t.id, [p[0] + v[0] * 15, p[1] + v[1] * 15]);
     } else if (twist === "toi_libre" || twist === "route_libre") {
       const d = scene.defense.find((x) => x.id === `D${toiNum}`)!, p = pt(d), side = p[0] < 50 ? -1 : 1;
-      moveDef(String(toiNum), [p[0] + side * 14, p[1] + (twist === "toi_libre" ? 6 : 2)]);
+      moveDef(String(toiNum), [p[0] + side * (twist === "toi_libre" ? 19 : 14), p[1] + (twist === "toi_libre" ? 9 : 2)]);
       if (twist === "route_libre") for (const o of others) { const od = scene.defense.find((x) => x.id === `D${o.id}`)!, q = pt(od); if (dist(q, BASKET) < 30) moveDef(o.id, [q[0] + (q[0] < 50 ? -10 : 10), q[1] + 6]); }
     }
   }
@@ -364,7 +438,7 @@ function mate(sc: Scene, p: Possession, forcer: boolean): { frames: Frame[]; nex
   const H = holderOf(sc), hp = pt(unit(sc, H));
   const act = evaluate(sc, H, ctx).filter((o) => !forcer || o.kind === "tir" || o.kind === "drive")[0] ?? evaluate(sc, H, ctx)[0];
   const mk = (scene: Scene, texte: string) => ({ scene, texte });
-  if (act.kind === "tir") return { frames: [mk(withArrows(sc, [], [{ pos: [clamp(hp[0], 14, 86), Math.max(4, hp[1] - 7)] as Pt, texte: "TIR" }]), `Le ${H} tire à ${act.pts} points${nearest(hp, sc.defense.map(pt)) > 12 ? ", ouvert" : nearest(hp, sc.defense.map(pt)) > 8 ? ", gêné" : ", très gêné"}.`)], next: null, fin: { texte: `Le ${H} prend le tir à ${act.pts} points.`, ev: act.ev } };
+  if (act.kind === "tir") return { frames: [mk(withArrows(sc, [], [{ pos: [clamp(hp[0], 14, 86), Math.max(4, hp[1] - 7)] as Pt, texte: "TIR" }]), `Le ${H} tire à ${act.pts} points${nearest(hp, sc.defense.map(pt)) > 14 ? ", ouvert" : nearest(hp, sc.defense.map(pt)) > 6 ? ", gêné" : ", très gêné"}.`)], next: null, fin: { texte: `Le ${H} prend le tir à ${act.pts} points.`, ev: act.ev } };
   if (act.kind === "drive") {
     const to: Pt = [hp[0] + (BASKET[0] - hp[0]) * 0.72, hp[1] + (16 - hp[1]) * 0.8];
     const after = react(sc, setPos(sc, "attaque", H, to), p.systeme, LAG[p.niveau].balle);
