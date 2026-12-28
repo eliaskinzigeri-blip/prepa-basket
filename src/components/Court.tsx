@@ -149,7 +149,7 @@ export function Court({ scene, drawing, pick, solution, marks, stepKey, explain 
         {u.toi ? <circle className="court-halo" r="6.4" fill="rgba(122,99,255,.35)" /> : null}
         <circle r={def ? 3.2 : 3.8} fill={fill} stroke={stroke} strokeWidth={state || u.toi ? 1.2 : 0.8} />
         <text textAnchor="middle" dy="1.2" fontSize={def ? 3 : 3.6} fontWeight="700" fill={u.toi || (scene.equipe ? mine : !def) ? "#fff" : "#ff9a9a"} style={{ pointerEvents: "none" }}>{def ? u.id.replace("D", "") : u.id}</text>
-        {u.balle && !ballAt ? <circle cx="3.6" cy="-3.6" r="1.8" fill="#ff9b3d" stroke="#7a3b00" strokeWidth=".4" /> : null}
+        {u.balle && !ballAt ? <circle cx="3.6" cy="-3.6" r="1.8" fill="#ff7d33" stroke="#7a3b00" strokeWidth=".4" /> : null}
       </g>
     );
   };
@@ -158,7 +158,7 @@ export function Court({ scene, drawing, pick, solution, marks, stepKey, explain 
     <>
       <svg ref={ref} viewBox={full ? "-9 -9 118 206" : outside ? "-9 -9 118 112" : "0 0 100 94"} role="img" aria-label="Demi-terrain de basket vu du dessus, panier en haut"
         onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}
-        style={{ width: "100%", maxHeight: full ? "66vh" : undefined, display: "block", touchAction: onStroke || (drawing && !drawing.locked) ? "none" : "auto", borderRadius: 16, background: "rgba(255,255,255,.05)" }}>
+        style={{ width: "100%", maxHeight: full ? "66vh" : undefined, display: "block", touchAction: onStroke || (drawing && !drawing.locked) ? "none" : "auto", borderRadius: 16, background: "var(--bg-800)" }}>
         <ArrowDefs uid={uid} />
         <g fill="none" stroke="rgba(255,255,255,.35)" strokeWidth=".6" transform={flip ? "translate(0 94) scale(1 -1)" : undefined}>
 
@@ -167,7 +167,7 @@ export function Court({ scene, drawing, pick, solution, marks, stepKey, explain 
           <path d="M38 39 A12 12 0 0 0 62 39" /><path d="M38 39 A12 12 0 0 1 62 39" strokeDasharray="2 2" />
           <path d="M6 0 V19.4 A45 45 0 0 0 94 19.4 V0" />
           <path d="M42 10 A8 8 0 0 0 58 10" />
-          <path d="M44 6 H56" strokeWidth="1" /><circle cx="50" cy="10" r="1.8" stroke="#ff9b3d" />
+          <path d="M44 6 H56" strokeWidth="1" /><circle cx="50" cy="10" r="1.8" stroke="#ff7d33" />
                   {full ? (
             <g transform="translate(0 188) scale(1 -1)">
 
@@ -176,7 +176,7 @@ export function Court({ scene, drawing, pick, solution, marks, stepKey, explain 
           <path d="M38 39 A12 12 0 0 0 62 39" /><path d="M38 39 A12 12 0 0 1 62 39" strokeDasharray="2 2" />
           <path d="M6 0 V19.4 A45 45 0 0 0 94 19.4 V0" />
           <path d="M42 10 A8 8 0 0 0 58 10" />
-          <path d="M44 6 H56" strokeWidth="1" /><circle cx="50" cy="10" r="1.8" stroke="#ff9b3d" />
+          <path d="M44 6 H56" strokeWidth="1" /><circle cx="50" cy="10" r="1.8" stroke="#ff7d33" />
                     </g>
           ) : null}
           {full ? <><path d="M0 94 H100" /><circle cx="50" cy="94" r="12" /></> : null}
@@ -236,7 +236,7 @@ export function Court({ scene, drawing, pick, solution, marks, stepKey, explain 
         {live.length > 1 ? <path d={arrowPath(live.map(fy))} fill="none" stroke="#7ad7ff" strokeWidth="1.1" strokeLinecap="round" strokeLinejoin="round" /> : null}
         {scene.defense.map((u) => unit(u, true))}
         {scene.attaque.map((u) => unit(u, false))}
-        {ballAt ? <circle cx={fy(ballAt)[0]} cy={fy(ballAt)[1]} r="1.8" fill="#ff9b3d" stroke="#7a3b00" strokeWidth=".4" style={{ pointerEvents: "none" }} /> : null}
+        {ballAt ? <circle cx={fy(ballAt)[0]} cy={fy(ballAt)[1]} r="1.8" fill="#ff7d33" stroke="#7a3b00" strokeWidth=".4" style={{ pointerEvents: "none" }} /> : null}
       </svg>
       {canExplain && legend ? <ArrowLegend type={legend} onClose={() => setLegend(null)} /> : null}
     </>

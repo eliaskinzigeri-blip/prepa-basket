@@ -57,8 +57,8 @@ export function SessionLauncher() {
   const same = (c: Choice) => JSON.stringify(c) === JSON.stringify(choice);
   const row = (c: Choice, icon: IconName, title: string, sub: string, disabled = false) => (
     <button key={JSON.stringify(c)} className="pb-li" onClick={() => setChoice(c)} disabled={disabled} aria-pressed={same(c)}
-      style={{ opacity: disabled ? 0.45 : 1, background: same(c) ? "rgba(140,123,255,.18)" : undefined }}>
-      <div className="pb-tile" style={{ width: 44, height: 44, color: c.kind === "workout" ? "var(--cat-workout)" : "var(--cat-basket)" }}><Icon name={icon} size="sm" /></div>
+      style={{ opacity: disabled ? 0.45 : 1, background: same(c) ? "var(--bg-600)" : undefined }}>
+      <Icon name={icon} style={{ color: c.kind === "workout" ? "var(--cat-workout)" : "var(--cat-basket)" }} />
       <div className="t">{title}<small>{sub}</small></div>
       {same(c) ? <Icon name="check" size="sm" style={{ color: "var(--primary-bright)" }} /> : null}
     </button>
@@ -66,10 +66,7 @@ export function SessionLauncher() {
 
   return (
     <>
-      <button className="pb-btn primary block" style={{ marginTop: 14, minHeight: 56, whiteSpace: "normal", textAlign: "center" }} onClick={() => setOpen(true)}>
-        <Icon name="play" size="sm" />
-        {planned ? "Une séance est déjà prévue aujourd’hui : veux-tu la commencer maintenant ?" : "Lancer une séance"}
-      </button>
+      <button className="pb-btn block" style={{ marginTop: 10 }} onClick={() => setOpen(true)}>Lancer une autre séance</button>
 
       {open ? (
         <Sheet title={planned && !other ? "Séance prévue aujourd’hui" : "Lancer une séance"} onClose={close}>
@@ -77,7 +74,7 @@ export function SessionLauncher() {
             <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
               <div className="pb-glass" style={{ padding: 14 }}>
                 <b style={{ display: "block", fontSize: 17 }}>{planned.title}</b>
-                <span className="pb-muted" style={{ fontSize: 14 }}>Prévue {planned.start_min != null ? `à ${range(planned.start_min, planned.end_min)}` : "aujourd’hui"}{planned.location ? ` · ${PLACE_LABEL[planned.location] ?? planned.location}` : ""}</span>
+                <span className="pb-muted" style={{ fontSize: 15 }}>Prévue {planned.start_min != null ? `à ${range(planned.start_min, planned.end_min)}` : "aujourd’hui"}{planned.location ? ` · ${PLACE_LABEL[planned.location] ?? planned.location}` : ""}</span>
               </div>
               <button className="pb-btn primary block" onClick={() => { close(); nav(startPath(planned)); }}><Icon name="play" size="sm" />La commencer maintenant</button>
               <button className="pb-btn block" onClick={() => setOther(true)}>Non, choisir une autre séance</button>
@@ -85,7 +82,7 @@ export function SessionLauncher() {
           ) : (
             <div style={{ display: "flex", flexDirection: "column", gap: 12, paddingBottom: 8 }}>
               {arm || legs ? <Notice>{arm && legs ? "Bras et jambes au repos aujourd’hui : aucune séance possible." : arm ? "Bras au repos : seulement les jambes, sans les bras." : "Jambes au repos : haut du corps ou récupération."}</Notice> : null}
-              <div className="lbl section" style={{ margin: 0 }}>Workout</div>
+              <div className="lbl section" style={{ margin: 0 }}>Physique</div>
               <div className="pb-glass" style={{ padding: "4px 0" }}>
                 {WORKOUTS.filter((k) => TEMPLATES[k] && (k !== "jambes" || arm)).map((k) =>
                   row({ kind: "workout", template: k }, "dumbbell", TEMPLATES[k].title, `${profile.session_minutes} min · échauffement inclus`, !workoutOk(k)))}
@@ -105,7 +102,7 @@ export function SessionLauncher() {
                 {row({ kind: "tests" }, "timer", "Tests athlétiques", "Détente, sprint, agilité", !testsOk)}
                 {hasRower(profile) ? row({ kind: "rameur" }, "rower", "Rameur", "Séance au rameur connecté", !rowerOk) : null}
               </div>
-              <div style={{ position: "sticky", bottom: 0, paddingTop: 6 }}>
+              <div style={{ position: "sticky", bottom: -24, margin: "0 -20px -8px", padding: "10px 20px 24px", background: "var(--bg-900)" }}>
                 <button className="pb-btn primary block" onClick={launch} disabled={!choice}>
                   <Icon name="play" size="sm" />{choice ? "Lancer la séance" : "Choisis un type de séance"}
                 </button>

@@ -55,18 +55,19 @@ function MatchDetail({ e }: { e: CalEvent }) {
 
   return (
     <main className="pb-page screen full no-nav">
-      <div style={{ padding: "calc(env(safe-area-inset-top) + 16px) 20px 18px", borderRadius: "0 0 36px 36px", background: "linear-gradient(180deg,rgba(255,255,255,.10),rgba(255,255,255,.04))", borderBottom: "1px solid var(--stroke-100)" }}>
+      <div className="peint" style={{ "--c": "var(--cat-match)", borderRadius: 0, padding: "calc(env(safe-area-inset-top) + 14px) 18px 18px" } as React.CSSProperties}>
+        <svg className="lignes" viewBox="0 0 100 94" aria-hidden="true" style={{ right: "50%", width: 420, marginRight: -210 }}><path d="M34 0V39H66V0M38 39A12 12 0 0 0 62 39M38 39A12 12 0 0 1 62 39M6 0V19.4A45 45 0 0 0 94 19.4V0M42 10A8 8 0 0 0 58 10M44 6H56" /></svg>
         <div className="hdr"><BackButton /><span className="sp" /><Link to="/profil/notifications" className="pb-icon-btn" aria-label="Rappels de match"><Icon name="bell" /></Link></div>
         <div style={{ display: "grid", gridTemplateColumns: "minmax(0,1fr) auto minmax(0,1fr)", alignItems: "center", gap: 6, marginTop: 22 }}>
           {[left, null, right].map((side, i) => side ? (
             <div key={i} style={{ textAlign: "center" }}>
-              <div className="pb-crest" style={side.me ? { background: "var(--primary)", color: "var(--ink)" } : undefined}>{initials(side.name)}</div>
+              <div className="pb-crest" style={side.me ? { background: "var(--bg-950)", color: "#fff" } : undefined}>{initials(side.name)}</div>
               <div style={{ font: "600 14px/18px var(--font-sans)", overflowWrap: "anywhere", textWrap: "balance" }}>{side.name}</div>
-              <div className="pb-subtle" style={{ fontSize: 12 }}>{side.me ? "Ton équipe" : p.home ? "Visiteur" : "Domicile"}</div>
+              <div style={{ fontSize: 14 }}>{side.me ? "Ton équipe" : p.home ? "Visiteur" : "Domicile"}</div>
             </div>
           ) : (
-            <div key={i} className="pb-num" style={{ fontSize: 44, fontWeight: 600, letterSpacing: "-.02em", textAlign: "center" }}>
-              {hasScore ? <>{scoreL} <span className="pb-subtle">:</span> {scoreR}</> : <span style={{ fontSize: 28 }}>{range(e.start_min, null)}</span>}
+            <div key={i} className="pb-num" style={{ fontSize: 52, fontWeight: 850, textAlign: "center" }}>
+              {hasScore ? <>{scoreL} <span>:</span> {scoreR}</> : <span style={{ fontSize: 44 }}>{range(e.start_min, null)}</span>}
             </div>
           ))}
         </div>
@@ -96,13 +97,13 @@ function MatchDetail({ e }: { e: CalEvent }) {
             {p.competition ? <div className="pb-li"><Icon name="trophy" className="pb-muted" /><div className="t">{p.competition}</div></div> : null}
           </div>
         ) : null}
-        <div className="lbl" style={{ margin: "18px 0 10px" }}>Programme adapté</div>
+        <h2 className="s" style={{ margin: "28px 0 10px" }}>Programme adapté</h2>
         <div className="col" style={{ gap: 8 }}>
           {around.length ? around.map((x) => {
             const note = x.date < e.date ? "Pas de jambes lourdes la veille" : x.date === e.date ? (x.type === "match" ? "Pas de test sprint / détente" : "Séance légère le jour du match") : "Récupération le lendemain";
             return (
               <Link key={x.id} to={x.type === "match" ? "#" : `/evenement/${x.id}`} className={`pb-ev ${x.type === "match" ? "match" : `c-${x.type === "test" ? "workout" : x.type}`}`}
-                style={{ padding: "10px 12px 10px 14px", fontSize: 14, color: x.type === "match" ? "var(--bg-950)" : "var(--ink)", textDecoration: "none" }}>
+                style={{ padding: "10px 14px", fontSize: 16, textDecoration: "none" }}>
                 {DAYS_SHORT[weekday(x.date)]} · {x.type === "match" ? "Match" : x.title}<small>{note}{x.start_min != null && x.type !== "match" ? ` · ${range(x.start_min, x.end_min)}` : ""}</small>
               </Link>
             );
@@ -162,7 +163,7 @@ function SessionDetail({ e }: { e: CalEvent }) {
       {e.status === "skipped" ? <div style={{ marginTop: 14 }}><Notice>Séance annulée.</Notice></div> : null}
       {e.payload.deload && e.status === "planned" ? <div style={{ marginTop: 14 }}><Notice>Semaine allégée : une série de moins sur chaque exercice. Ton corps assimile le travail des 3 semaines précédentes, c'est là que tu progresses.</Notice></div> : null}
       <ReadinessBanner e={e} />
-      {e.payload.note && e.payload.template === "recup" ? <p className="pb-muted" style={{ margin: "10px 0 0", fontSize: 14 }}>{e.payload.note}</p> : null}
+      {e.payload.note && e.payload.template === "recup" ? <p className="pb-muted" style={{ margin: "10px 0 0", fontSize: 15 }}>{e.payload.note}</p> : null}
       {e.status === "planned" && e.type !== "rest" && e.type !== "club" ? <div style={{ marginTop: 14 }}><HeartButton hint="Mets ta ceinture avant de commencer : ta FC est enregistrée avec la séance." /></div> : null}
       {e.type === "rest" ? <p className="lead" style={{ marginTop: 16 }}>Jour de repos : laisse tes muscles et tes articulations récupérer. Marche, étirements doux, sommeil.</p> : null}
       {rowerSession ? (
@@ -211,7 +212,7 @@ function SessionDetail({ e }: { e: CalEvent }) {
       ) : null}
       {moving ? (
         <Sheet title="Déplacer la séance" onClose={() => setMoving(false)}>
-          <p className="pb-muted" style={{ marginTop: 0, fontSize: 14 }}>Créneaux libres des 7 prochains jours, sans cours ni autre séance.</p>
+          <p className="pb-muted" style={{ marginTop: 0, fontSize: 15 }}>Créneaux libres des 7 prochains jours, sans cours ni autre séance.</p>
           {options.length ? (
             <div className="pb-glass" style={{ padding: "4px 0" }}>
               {options.map((o) => (
@@ -230,7 +231,7 @@ function SessionDetail({ e }: { e: CalEvent }) {
 
 function LevelNote({ prog }: { prog: ReturnType<typeof useProgression> }) {
   return (
-    <p className="pb-muted" style={{ margin: "0 2px 10px", fontSize: 13 }}>
+    <p className="pb-muted" style={{ margin: "0 2px 10px", fontSize: 14 }}>
       Niveau {STAGE_LABEL[prog.stage].toLowerCase()} · palier {levelIndex(prog)}/12.{" "}
       {prog.lestKg
         ? `Niveau max dépassé : leste-toi de ${String(prog.lestKg).replace(".", ",")} kg (gilet lesté ou sac à dos) sur les exercices au poids du corps.${prog.toNext == null ? " C'est le lest maximum conseillé pour toi." : ` Lest plus lourd dans ${prog.toNext} séance${prog.toNext > 1 ? "s" : ""}.`}`

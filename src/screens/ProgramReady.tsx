@@ -69,7 +69,7 @@ export default function ProgramReady() {
             {(["workout", "basket", "match", "rest"] as const).map((k) => (
               <div key={k} className="pb-glass" style={{ padding: "12px 6px", textAlign: "center", borderRadius: 18 }}>
                 <b className="pb-num" style={{ fontSize: 24, color: CAT_COLOR[k] }}>{count(k)}</b>
-                <div className="pb-muted" style={{ fontSize: 12, marginTop: 2 }}>{{ workout: "Workout", basket: "Basket", match: "Match", rest: "Repos" }[k]}</div>
+                <div className="pb-muted" style={{ fontSize: 13, marginTop: 2 }}>{{ workout: "Workout", basket: "Basket", match: "Match", rest: "Repos" }[k]}</div>
               </div>
             ))}
           </div>

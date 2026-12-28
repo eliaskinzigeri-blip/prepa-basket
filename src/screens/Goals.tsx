@@ -42,7 +42,7 @@ export default function Goals() {
 
   return (
     <main className="pb-page screen no-nav" style={{ paddingBottom: 140 }}>
-      <div className="hdr"><BackButton /><h1 className="t" style={{ fontSize: 22 }}>Mes objectifs</h1></div>
+      <div className="hdr"><BackButton /><h1 className="t" style={{ fontSize: 26 }}>Mes objectifs</h1></div>
       <p className="lead" style={{ margin: "4px 0 16px" }}>Tes objectifs choisissent les tests de chaque mois et l'orientation de ton programme. Après chaque test, l'estimation se recalcule avec ta vraie progression.</p>
 
       {goals.length ? goals.map((g) => <GoalCard key={g.id} goal={g} onRemove={() => remove(g)} busy={busy} />) : (
@@ -53,7 +53,7 @@ export default function Goals() {
       )}
 
       {goals.length && nextTest ? (
-        <p className="pb-subtle" style={{ fontSize: 13, marginTop: 12 }}>Prochaine session de tests : {new Date(nextTest.date + "T12:00:00").toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" })}.</p>
+        <p className="pb-subtle" style={{ fontSize: 14, marginTop: 12 }}>Prochaine session de tests : {new Date(nextTest.date + "T12:00:00").toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" })}.</p>
       ) : null}
       {error ? <Notice tone="error">{error}</Notice> : null}
 
@@ -89,7 +89,7 @@ function GoalCard({ goal, onRemove, busy }: { goal: Goal; onRemove: () => void; 
         </div>
         <div style={{ flex: 1, minWidth: 0 }}>
           <h2 className="t" style={{ fontSize: 17, margin: 0 }}>{goalTitle(goal)}</h2>
-          <p className="pb-muted" style={{ margin: "2px 0 0", fontSize: 13 }}>
+          <p className="pb-muted" style={{ margin: "2px 0 0", fontSize: 14 }}>
             {m.label} : {f.current != null ? `${num(f.current, m.digits)} ${m.unit}` : "pas encore mesuré"} → {num(f.target, m.digits)} {m.unit}
             {goal.kind === "dunk" ? ` (allonge ${reachOf(profile!)} cm)` : ""}
           </p>
@@ -104,13 +104,13 @@ function GoalCard({ goal, onRemove, busy }: { goal: Goal; onRemove: () => void; 
           : f.months == null ? <>Passe le test de départ pour savoir en combien de temps tu peux l'atteindre.</>
           : <>Au rythme {f.basis === "progression" ? "de ta progression" : "estimé pour ton âge et ton niveau"} : <b>{monthsLabel(f.months)}</b>, vers {dateLabel(f.date!)}.</>}
       </p>
-      {f.stalled ? <p className="pb-subtle" style={{ fontSize: 13, margin: "6px 0 0" }}>Tes derniers tests stagnent : le programme met l'accent dessus, garde la régularité.</p> : null}
-      {goal.kind === "dunk" && !profile?.reach_cm ? <p className="pb-subtle" style={{ fontSize: 13, margin: "6px 0 0" }}>Allonge estimée d'après ta taille. Mesure-la (debout, bras tendu contre un mur) pour un calcul exact.</p> : null}
+      {f.stalled ? <p className="pb-subtle" style={{ fontSize: 14, margin: "6px 0 0" }}>Tes derniers tests stagnent : le programme met l'accent dessus, garde la régularité.</p> : null}
+      {goal.kind === "dunk" && !profile?.reach_cm ? <p className="pb-subtle" style={{ fontSize: 14, margin: "6px 0 0" }}>Allonge estimée d'après ta taille. Mesure-la (debout, bras tendu contre un mur) pour un calcul exact.</p> : null}
 
       {goal.kind === "dribble" ? (
         <details style={{ marginTop: 12 }}>
-          <summary className="link" style={{ cursor: "pointer", fontSize: 14 }}>Comment devenir ambidextre</summary>
-          <ul className="pb-muted" style={{ margin: "8px 0 0", paddingLeft: 18, display: "grid", gap: 6, fontSize: 14, lineHeight: "20px" }}>
+          <summary className="link" style={{ cursor: "pointer", fontSize: 15 }}>Comment devenir ambidextre</summary>
+          <ul className="pb-muted" style={{ margin: "8px 0 0", paddingLeft: 18, display: "grid", gap: 6, fontSize: 15, lineHeight: "20px" }}>
             {AMBI_TIPS.map((t) => <li key={t}>{t}</li>)}
           </ul>
         </details>
@@ -214,7 +214,7 @@ function AddGoal({ onClose, onSaved, existingKinds, measurements }: {
                 <Chip active={hands === "deux"} onClick={() => setHands("deux")}>À deux mains</Chip>
               </div>
               <NumField label="Allonge debout, bras tendu" value={reach} unit="cm" min={170} max={300} onChange={setReach} />
-              <p className="pb-muted" style={{ margin: 0, fontSize: 14 }}>Mesure-la debout contre un mur, bras tendu le plus haut possible, pieds à plat. Sans mesure, on l'estime à 1,33 × ta taille.</p>
+              <p className="pb-muted" style={{ margin: 0, fontSize: 15 }}>Mesure-la debout contre un mur, bras tendu le plus haut possible, pieds à plat. Sans mesure, on l'estime à 1,33 × ta taille.</p>
               <Notice>Cercle à 3,05 m : il te faut environ <b>{dunkCm} cm</b> de détente au test sur place (un saut avec élan monte environ 12 % plus haut).</Notice>
             </>
           ) : null}
@@ -225,14 +225,14 @@ function AddGoal({ onClose, onSaved, existingKinds, measurements }: {
                 {SHOOT_ZONES.map((z) => <Chip key={z.id} active={zone === z.id} onClick={() => setZone(z.id)}>{z.label}</Chip>)}
               </div>
               <NumField label="Pourcentage visé" value={pct} unit="%" min={10} max={100} onChange={setPct} />
-              <p className="pb-muted" style={{ margin: 0, fontSize: 14 }}>Mesuré chaque mois par une séance de tir filmée ({zone === "lf" ? "séries de lancers" : "5 spots × 10 tirs"}).</p>
+              <p className="pb-muted" style={{ margin: 0, fontSize: 15 }}>Mesuré chaque mois par une séance de tir filmée ({zone === "lf" ? "séries de lancers" : "5 spots × 10 tirs"}).</p>
             </>
           ) : null}
           {kind === "sprint" ? (
             <>
               <NumField label="Distance" value={distance} unit="m" step={5} min={5} max={400} onChange={setDistance} />
               <NumField label="Temps visé" value={time} unit="s" step={0.1} digits={1} min={1} max={90} onChange={setTime} />
-              <p className="pb-muted" style={{ margin: 0, fontSize: 14 }}>Soit {num(sprintKmh, 1)} km/h de moyenne. {distance === 10 || distance === 20 ? "Mesuré par la caméra." : "Chronométré par un partenaire ou saisi à la main."}</p>
+              <p className="pb-muted" style={{ margin: 0, fontSize: 15 }}>Soit {num(sprintKmh, 1)} km/h de moyenne. {distance === 10 || distance === 20 ? "Mesuré par la caméra." : "Chronométré par un partenaire ou saisi à la main."}</p>
             </>
           ) : null}
           {kind === "cardio" ? (
@@ -243,7 +243,7 @@ function AddGoal({ onClose, onSaved, existingKinds, measurements }: {
                 ))}
               </div>
               <NumField label="Ou une VMA précise" value={vma} unit="km/h" step={0.5} digits={1} min={10} max={21} onChange={setVma} />
-              <p className="pb-muted" style={{ margin: 0, fontSize: 14 }}>Mesurée chaque mois par le test navette (allers-retours de 20 m avec bips).</p>
+              <p className="pb-muted" style={{ margin: 0, fontSize: 15 }}>Mesurée chaque mois par le test navette (allers-retours de 20 m avec bips).</p>
             </>
           ) : null}
           {kind === "physique" ? (
@@ -257,7 +257,7 @@ function AddGoal({ onClose, onSaved, existingKinds, measurements }: {
                 return (
                   <>
                     <NumField label={`${x.label} visé${x.id === "fat_pct" ? "e" : ""}`} value={value} unit={x.unit} step={x.id === "fat_pct" ? 0.5 : 1} digits={1} min={x.id === "fat_pct" ? 5 : 30} max={x.id === "fat_pct" ? 40 : 150} onChange={setValue} />
-                    <p className="pb-muted" style={{ margin: 0, fontSize: 14 }}>{cur != null ? `Actuellement ${num(cur, 1)} ${x.unit}.` : "Pas encore de mesure : pèse-toi (TrackFit ou à la main dans Progrès › Mesures)."}</p>
+                    <p className="pb-muted" style={{ margin: 0, fontSize: 15 }}>{cur != null ? `Actuellement ${num(cur, 1)} ${x.unit}.` : "Pas encore de mesure : pèse-toi (TrackFit ou à la main dans Progrès › Mesures)."}</p>
                   </>
                 );
               })()}
@@ -266,7 +266,7 @@ function AddGoal({ onClose, onSaved, existingKinds, measurements }: {
           {kind === "dribble" ? (
             <>
               <NumField label="Main faible aussi bonne que la forte à" value={rate} unit="%" step={5} digits={0} min={60} max={100} onChange={setRate} />
-              <p className="pb-muted" style={{ margin: 0, fontSize: 14 }}>On compare tes deux mains au dribble (20 s chacune) et en finition près du cercle (10 essais chacune). 100 % = aussi fort des deux mains.</p>
+              <p className="pb-muted" style={{ margin: 0, fontSize: 15 }}>On compare tes deux mains au dribble (20 s chacune) et en finition près du cercle (10 essais chacune). 100 % = aussi fort des deux mains.</p>
             </>
           ) : null}
           {error ? <Notice tone="error">{error}</Notice> : null}

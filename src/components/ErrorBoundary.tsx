@@ -20,7 +20,7 @@ export class ErrorBoundary extends Component<{ children: ReactNode; resetKey: st
     const stale = /dynamically imported module|Importing a module script failed|Failed to fetch/i.test(this.state.error.message);
     return (
       <main className="pb-page screen" style={{ display: "grid", alignContent: "center", gap: 14, textAlign: "center" }}>
-        <h1 className="t" style={{ fontSize: 22 }}>{stale ? "Nouvelle version disponible" : "Cet écran n'a pas pu s'afficher"}</h1>
+        <h1 className="t" style={{ fontSize: 26 }}>{stale ? "Nouvelle version disponible" : "Cet écran n'a pas pu s'afficher"}</h1>
         <p className="lead">{stale ? "Recharge l'app pour l'utiliser." : "Réessaie. Si ça recommence, reviens à l'accueil."}</p>
         <button className="pb-btn primary lg block" onClick={() => (stale ? window.location.reload() : this.setState({ error: null }))}>{stale ? "Recharger" : "Réessayer"}</button>
         {!stale ? <button className="pb-btn lg block" onClick={() => window.location.assign("/")}>Retour à l'accueil</button> : null}

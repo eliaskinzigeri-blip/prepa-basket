@@ -48,7 +48,7 @@ export function StepProfile({ draft, set, showErrors, trackfitWeight }: StepProp
         </div>
       </div>
       {showErrors && (e.height_cm || e.weight_kg) ? <p className="err">{e.height_cm ?? e.weight_kg}</p> : null}
-      {trackfitWeight != null ? <p className="pb-muted" style={{ margin: 0, fontSize: 13 }}>Poids récupéré depuis TrackFit : {num(trackfitWeight, 1)} kg.</p> : null}
+      {trackfitWeight != null ? <p className="pb-muted" style={{ margin: 0, fontSize: 14 }}>Poids récupéré depuis TrackFit : {num(trackfitWeight, 1)} kg.</p> : null}
       <div className="field">
         <span className="lbl">Main forte</span>
         <div className="grid2">
@@ -226,7 +226,7 @@ export function StepPriorities({ draft, set, showErrors }: StepProps) {
       </div>
       {showErrors && (high.length < 1 || low.length < 1) ? <p className="err" style={{ marginBottom: 12 }}>Choisis 1 à 2 compétences à beaucoup améliorer et 1 à 3 à un peu améliorer.</p> : null}
       <div className="pb-glass" style={{ padding: 16 }}>
-        <div className="row between" style={{ marginBottom: 12 }}><h3 className="s" style={{ fontSize: 15 }}>Répartition du volume</h3><span className="pb-subtle" style={{ fontSize: 13 }}>par semaine</span></div>
+        <div className="row between" style={{ marginBottom: 12 }}><h3 className="s" style={{ fontSize: 15 }}>Répartition du volume</h3><span className="pb-subtle" style={{ fontSize: 14 }}>par semaine</span></div>
         <div style={{ display: "flex", height: 10, borderRadius: 999, overflow: "hidden", gap: 3 }}>
           <span style={{ flex: 60, background: "var(--primary)" }} /><span style={{ flex: 25, background: "var(--primary-bright)" }} /><span style={{ flex: 15, background: "var(--heat)" }} />
         </div>
@@ -252,7 +252,7 @@ export function StepPlaces({ draft, set, showErrors }: StepProps) {
         <div className="wrap" style={{ marginTop: 10 }}>
           {WORKOUT_PLACES.map((p) => <Chip key={p.id} active={locs.includes(p.id)} icon={locs.includes(p.id) ? "check" : undefined} onClick={() => set({ workout_locations: toggle(locs, p.id) })}>{p.label}</Chip>)}
         </div>
-        {locs.includes("basicfit") ? <p className="pb-muted" style={{ fontSize: 13, margin: "8px 0 0" }}>À Basic-Fit, on compte sur les machines et les poids libres standard du club.</p> : null}
+        {locs.includes("basicfit") ? <p className="pb-muted" style={{ fontSize: 14, margin: "8px 0 0" }}>À Basic-Fit, on compte sur les machines et les poids libres standard du club.</p> : null}
       </div>
       {locs.includes("maison") ? (
         <div>
@@ -299,7 +299,7 @@ export function StepWeek({ draft, set }: StepProps) {
           {w.ab ? "Une seule semaine" : "Semaines A / B"}
         </Chip>
       </div>
-      {w.ab ? <p className="pb-muted" style={{ margin: 0, fontSize: 13 }}>La semaine en cours compte comme semaine A.</p> : null}
+      {w.ab ? <p className="pb-muted" style={{ margin: 0, fontSize: 14 }}>La semaine en cours compte comme semaine A.</p> : null}
 
       <WeekPreview classes={classes} clubs={w.clubs} latest={latest} />
 
@@ -349,7 +349,7 @@ export function StepWeek({ draft, set }: StepProps) {
           <Icon name="plus" className="pb-muted" /><span className="t">Ajouter un entraînement</span>
         </button>
       </div>
-      <p className="pb-muted" style={{ margin: 0, fontSize: 13 }}>Les matchs arrivent du connecteur FFBB.</p>
+      <p className="pb-muted" style={{ margin: 0, fontSize: 14 }}>Les matchs arrivent du connecteur FFBB.</p>
 
       <span className="lbl" style={{ marginTop: 6 }}>Lieu possible en dehors des cours</span>
       <div className="pb-glass" style={{ padding: "4px 0" }}>
@@ -358,7 +358,7 @@ export function StepWeek({ draft, set }: StepProps) {
             <span className="pill-sm" style={{ width: 46, justifyContent: "center" }}>{d}</span>
             <div className="row" style={{ gap: 6, flex: 1, justifyContent: "flex-end" }}>
               {PLACES.map((p) => (
-                <button key={p.id} type="button" className={`pb-chip${w.places[i] === p.id ? " active" : ""}`} aria-pressed={w.places[i] === p.id} aria-label={`${d} : ${p.label}`} style={{ height: 36, padding: "0 10px", fontSize: 13 }}
+                <button key={p.id} type="button" className={`pb-chip${w.places[i] === p.id ? " active" : ""}`} aria-pressed={w.places[i] === p.id} aria-label={`${d} : ${p.label}`} style={{ height: 36, padding: "0 10px", fontSize: 14 }}
                   onClick={() => setWeek({ places: w.places.map((x, k) => (k === i ? p.id : x)) })}>{p.label}</button>
               ))}
             </div>
@@ -405,9 +405,9 @@ function WeekPreview({ classes, clubs, latest }: { classes: ({ start: number; en
         </div>
         {DAYS_SHORT.slice(0, 6).map((d, i) => (
           <div key={d} style={{ position: "relative" }}>
-            {classes[i] ? <div className="pb-ev class" style={{ position: "absolute", left: 0, right: 0, top: y(classes[i]!.start), height: h(classes[i]!.start, classes[i]!.end), padding: "3px 4px", fontSize: 10 }}>Cours</div> : null}
+            {classes[i] ? <div className="pb-ev class" style={{ position: "absolute", left: 0, right: 0, top: y(classes[i]!.start), height: h(classes[i]!.start, classes[i]!.end), padding: "3px 5px", fontSize: 11, background: "var(--bg-600)", color: "var(--ink)" }}>Cours</div> : null}
             {clubs.filter((c) => c.weekday === i).map((c, k) => (
-              <div key={k} className="pb-ev c-club" style={{ position: "absolute", left: 0, right: 0, top: y(c.start), height: h(c.start, c.end), padding: "2px 4px", fontSize: 10 }}>Club</div>
+              <div key={k} className="pb-ev c-club" style={{ position: "absolute", left: 0, right: 0, top: y(c.start), height: h(c.start, c.end), padding: "1px 5px", fontSize: 11, lineHeight: "14px" }}>Club</div>
             ))}
           </div>
         ))}
@@ -415,7 +415,7 @@ function WeekPreview({ classes, clubs, latest }: { classes: ({ start: number; en
           Heure limite {hm(latest)}
         </div>
       </div>
-      {clubs.some((c) => c.weekday === 6) ? <p className="pb-muted" style={{ fontSize: 12, margin: "6px 0 0" }}>+ entraînement le dimanche ({clubs.filter((c) => c.weekday === 6).map((c) => range(c.start, c.end)).join(", ")})</p> : null}
+      {clubs.some((c) => c.weekday === 6) ? <p className="pb-muted" style={{ fontSize: 13, margin: "6px 0 0" }}>+ entraînement le dimanche ({clubs.filter((c) => c.weekday === 6).map((c) => range(c.start, c.end)).join(", ")})</p> : null}
     </div>
   );
 }
@@ -428,9 +428,9 @@ export function StepTrackfit({ draft, set }: StepProps) {
       <div className="pb-glass" style={{ padding: 16 }}>
         <div className="row" style={{ marginBottom: 10 }}>
           <div className="pb-tile" style={{ width: 48, height: 48, color: "var(--success)" }}><Icon name="scale" /></div>
-          <div><b style={{ fontSize: 16 }}>TrackFit</b><div className="pb-muted" style={{ fontSize: 13 }}>Poids, masse grasse, masse musculaire, fréquence cardiaque au repos</div></div>
+          <div><b style={{ fontSize: 16 }}>TrackFit</b><div className="pb-muted" style={{ fontSize: 14 }}>Poids, masse grasse, masse musculaire, fréquence cardiaque au repos</div></div>
         </div>
-        <p style={{ margin: 0, fontSize: 14, lineHeight: "21px" }}>Chaque nouvelle pesée arrive dans l'app en moins d'une minute. Tu peux déconnecter TrackFit à tout moment et saisir ton poids à la main.</p>
+        <p style={{ margin: 0, fontSize: 15, lineHeight: "21px" }}>Chaque nouvelle pesée arrive dans l'app en moins d'une minute. Tu peux déconnecter TrackFit à tout moment et saisir ton poids à la main.</p>
       </div>
       {connected ? (
         <>
@@ -441,7 +441,7 @@ export function StepTrackfit({ draft, set }: StepProps) {
         <label className="pb-glass" style={{ padding: 16, display: "flex", gap: 12, alignItems: "flex-start", cursor: "pointer" }}>
           <input type="checkbox" style={{ width: 22, height: 22, marginTop: 2, accentColor: "var(--primary)" }}
             onChange={(e) => set({ trackfit_connected: e.target.checked, trackfit_consent_at: e.target.checked ? new Date().toISOString() : null })} />
-          <span style={{ fontSize: 14, lineHeight: "21px" }}>J'accepte que Prépa Basket reçoive mes données corporelles depuis TrackFit pour suivre ma progression. Elles ne sont jamais partagées.</span>
+          <span style={{ fontSize: 15, lineHeight: "21px" }}>J'accepte que Prépa Basket reçoive mes données corporelles depuis TrackFit pour suivre ma progression. Elles ne sont jamais partagées.</span>
         </label>
       )}
     </div>

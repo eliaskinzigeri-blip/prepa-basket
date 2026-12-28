@@ -93,7 +93,7 @@ export function Dessin() {
         {!libre ? (
           <div role="radiogroup" aria-label="Type de flèche" style={{ display: "flex", flexDirection: "column", gap: 6, justifyContent: "center" }}>
             {OUTILS.map((o) => (
-              <button key={o} type="button" role="radio" aria-checked={outil === o} className={`pb-btn${outil === o ? " primary" : ""}`} style={{ padding: "8px 10px", fontSize: 12, borderLeft: `4px solid ${ARROW_STYLE[o].color}` }} onClick={() => setOutil(o)}>{ARROW_NAME[o].replace(" (drive)", "")}</button>
+              <button key={o} type="button" role="radio" aria-checked={outil === o} className={`pb-btn${outil === o ? " primary" : ""}`} style={{ padding: "8px 10px", fontSize: 13, borderLeft: `4px solid ${ARROW_STYLE[o].color}` }} onClick={() => setOutil(o)}>{ARROW_NAME[o].replace(" (drive)", "")}</button>
             ))}
           </div>
         ) : null}

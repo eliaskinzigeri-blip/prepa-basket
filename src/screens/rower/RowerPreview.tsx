@@ -80,7 +80,7 @@ export default function RowerPreview() {
       <ol className="pb-glass" style={{ padding: "4px 0", margin: 0, listStyle: "none" }}>
         {plan.intervals.map((iv) => <li key={iv.label} className="pb-li"><div className="t">{iv.label}<small className="pb-num">{detail(iv, ref)}</small></div></li>)}
       </ol>
-      {plan.intervals.some((i) => i.zone) && refM == null ? <p className="pb-muted" style={{ margin: "8px 2px 0", fontSize: 13 }}>Allures indicatives : <Link to="/rameur/test">fais le test de 20 min</Link> pour les caler sur toi. En attendant, fie-toi au souffle : tu dois pouvoir parler.</p> : null}
+      {plan.intervals.some((i) => i.zone) && refM == null ? <p className="pb-muted" style={{ margin: "8px 2px 0", fontSize: 14 }}>Allures indicatives : <Link to="/rameur/test">fais le test de 20 min</Link> pour les caler sur toi. En attendant, fie-toi au souffle : tu dois pouvoir parler.</p> : null}
 
       <div className="lbl section">Avant de ramer</div>
       <div className="pb-glass" style={{ padding: "4px 0" }}>
@@ -94,7 +94,7 @@ export default function RowerPreview() {
 
       <details className="pb-glass" style={{ marginTop: 12, padding: "12px 14px" }}>
         <summary style={{ fontWeight: 600 }}>Technique de rame</summary>
-        <ul className="pb-muted" style={{ margin: "10px 0 0", paddingLeft: 18, fontSize: 14, display: "grid", gap: 6 }}>
+        <ul className="pb-muted" style={{ margin: "10px 0 0", paddingLeft: 18, fontSize: 15, display: "grid", gap: 6 }}>
           <li><b>Attaque :</b> jambes fléchies, tibias verticaux, bras tendus, dos droit.</li>
           <li><b>Poussée :</b> jambes, puis buste, puis bras.</li>
           <li><b>Finish :</b> buste légèrement en arrière, poignée sous la poitrine.</li>
@@ -103,7 +103,7 @@ export default function RowerPreview() {
       </details>
       <details className="pb-glass" style={{ marginTop: 10, padding: "12px 14px" }}>
         <summary style={{ fontWeight: 600 }}>Quand t'arrêter</summary>
-        <ul className="pb-muted" style={{ margin: "10px 0 0", paddingLeft: 18, fontSize: 14, display: "grid", gap: 6 }}>
+        <ul className="pb-muted" style={{ margin: "10px 0 0", paddingLeft: 18, fontSize: 15, display: "grid", gap: 6 }}>
           <li>Douleur dans la poitrine, essoufflement anormal, palpitations, vertiges ou nausées : arrête tout de suite et préviens un adulte.</li>
           <li>Douleur vive dans une articulation : arrête l'exercice.</li>
           <li>Mal au bas du dos : vérifie ta technique, le dos s'arrondit sûrement.</li>
@@ -114,7 +114,7 @@ export default function RowerPreview() {
 
       {ask ? (
         <Sheet title="Rameur non connecté" onClose={() => setAsk(false)}>
-          <p className="pb-muted" style={{ marginTop: 0, fontSize: 14 }}>Rame quelques coups pour réveiller la console, puis connecte-le.</p>
+          <p className="pb-muted" style={{ marginTop: 0, fontSize: 15 }}>Rame quelques coups pour réveiller la console, puis connecte-le.</p>
           {error ? <div style={{ marginBottom: 10 }}><Notice tone="error">{error}</Notice></div> : null}
           <div className="col" style={{ gap: 10 }}>
             <button className="pb-btn primary lg block" onClick={connect}>Connecter</button>

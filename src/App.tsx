@@ -1,5 +1,5 @@
-import { lazy, Suspense, useEffect } from "react";
-import { Navigate, Route, Routes, useLocation } from "react-router-dom";
+import { lazy, Suspense, useEffect, useLayoutEffect, useRef } from "react";
+import { Navigate, Route, Routes, useLocation, useNavigationType } from "react-router-dom";
 import { useApp } from "./state/app";
 import { Splash } from "./screens/Splash";
 import { Auth } from "./screens/Auth";
@@ -63,10 +63,32 @@ const SleepScreen = lazy(() => import("./screens/Sleep"));
 // Onglets et écrans courants préchargés dès que l'app est au repos : changer d'onglet est instantané.
 const PRELOAD = [loadCalendar, loadProgress, loadProfile, loadTestsHub, loadEventDetail, loadWorkout, loadGoals, loadExerciseDetail, loadLibrary, loadBody, loadSettings];
 
+const ONGLETS = ["/", "/calendrier", "/nutrition", "/progres", "/profil"];
+
+/** Sens du changement d'écran (avance, recule, onglet), posé le temps de l'animation pour que rien d'autre ne s'anime ensuite. */
+function useSens(ref: React.RefObject<HTMLDivElement>) {
+  const { pathname } = useLocation();
+  const type = useNavigationType();
+  const avant = useRef(pathname);
+  useLayoutEffect(() => {
+    const de = avant.current, el = ref.current;
+    if (de === pathname || !el) return;
+    avant.current = pathname;
+    if (type !== "POP") window.scrollTo(0, 0);
+    // Vers un onglet principal depuis une page de détail : c'est un retour, même s'il ne passe pas par l'historique
+    const versOnglet = ONGLETS.includes(pathname), deOnglet = ONGLETS.includes(de);
+    el.dataset.sens = versOnglet && deOnglet ? "onglet" : type === "POP" || versOnglet ? "recule" : "avance";
+    const id = window.setTimeout(() => { delete el.dataset.sens; }, 340);
+    return () => clearTimeout(id);
+  }, [pathname, type, ref]);
+}
+
 export function App() {
   const { session, authReady, profile, loading, error, reload } = useApp();
   const loc = useLocation();
   const signedIn = Boolean(session && profile);
+  const cadre = useRef<HTMLDivElement>(null);
+  useSens(cadre);
   useEffect(() => {
     if (!signedIn) return;
     const idle = (window as Window & { requestIdleCallback?: (cb: () => void) => number }).requestIdleCallback ?? ((cb: () => void) => window.setTimeout(cb, 1500));
@@ -94,7 +116,7 @@ export function App() {
   }
 
   return (
-    <div className="app">
+    <div className="app" ref={cadre}>
       <ActiveWorkoutBar />
       <ErrorBoundary resetKey={loc.pathname}>
       <Suspense fallback={<div className="screen"><Spinner /></div>}>

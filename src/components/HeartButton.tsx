@@ -26,8 +26,8 @@ export function HeartButton({ block = false, hint }: { block?: boolean; hint?: s
           <Icon name="heart" size="sm" />{heart.state === "searching" ? "Connexion…" : heart.knownName() ? `Connecter ${heart.knownName()}` : "Connecter ma ceinture cardio"}
         </button>
       )}
-      {error ? <p className="pb-subtle" role="alert" style={{ margin: 0, fontSize: 13, color: "var(--danger)" }}>{error}</p>
-        : !connected && hint ? <p className="pb-subtle" style={{ margin: 0, fontSize: 13 }}>{hint}</p> : null}
+      {error ? <p className="pb-subtle" role="alert" style={{ margin: 0, fontSize: 14, color: "var(--danger)" }}>{error}</p>
+        : !connected && hint ? <p className="pb-subtle" style={{ margin: 0, fontSize: 14 }}>{hint}</p> : null}
     </div>
   );
 }

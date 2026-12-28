@@ -57,8 +57,8 @@ export function LiveCourt({ jeu, onDebut, onFin, onTrait, onAppui, bloque }: Pro
   return (
     <svg ref={svg} viewBox="0 0 100 94" role="img" aria-label="Terrain de basket : dessine les déplacements des attaquants"
       onPointerDown={pose} onPointerMove={bouge} onPointerUp={leve} onPointerCancel={leve} onContextMenu={(e) => e.preventDefault()}
-      style={{ width: "100%", display: "block", touchAction: "none", userSelect: "none", WebkitUserSelect: "none", WebkitTouchCallout: "none", borderRadius: 18, background: "rgba(255,255,255,.05)" }}>
-      <g fill="none" stroke="rgba(255,255,255,.3)" strokeWidth=".6">
+      style={{ width: "100%", display: "block", touchAction: "none", userSelect: "none", WebkitUserSelect: "none", WebkitTouchCallout: "none", borderRadius: 16, background: "var(--bg-800)" }}>
+      <g fill="none" stroke="#7a6bb8" strokeWidth=".6">
         <rect x=".3" y=".3" width="99.4" height="93.4" />
         <rect x="34" y="0" width="32" height="39" />
         <path d="M38 39 A12 12 0 0 0 62 39" /><path d="M38 39 A12 12 0 0 1 62 39" strokeDasharray="2 2" />
@@ -66,7 +66,7 @@ export function LiveCourt({ jeu, onDebut, onFin, onTrait, onAppui, bloque }: Pro
         <path d="M42 10 A8 8 0 0 0 58 10" />
         <path d="M44 6 H56" strokeWidth="1" />
       </g>
-      <circle cx={PANIER[0]} cy={PANIER[1]} r="1.9" fill="none" stroke="#ff9b3d" strokeWidth=".9" />
+      <circle cx={PANIER[0]} cy={PANIER[1]} r="1.9" fill="none" stroke="#ff7d33" strokeWidth=".9" />
       {fini ? <circle cx={PANIER[0]} cy={PANIER[1]} r="4.6" fill={jeu.fin!.dedans ? "rgba(61,220,151,.3)" : "rgba(255,107,129,.25)"} stroke={jeu.fin!.dedans ? "#3ddc97" : "#ff6b81"} strokeWidth=".9" /> : null}
 
       {/* Ce qui reste à courir de chaque trait */}
@@ -75,7 +75,7 @@ export function LiveCourt({ jeu, onDebut, onFin, onTrait, onAppui, bloque }: Pro
 
       {jeu.def.map((d) => (
         <g key={d.id} transform={`translate(${d.pos[0].toFixed(2)} ${d.pos[1].toFixed(2)})`}>
-          <circle r="3.1" fill="#5b2545" stroke="#ff7a7a" strokeWidth=".8" />
+          <circle r="3.1" fill="#5c1f3f" stroke="#ff7a7a" strokeWidth=".8" />
           <text textAnchor="middle" dy="1.05" fontSize="2.9" fontWeight="700" fill="#ffb3b3">{d.id.slice(1)}</text>
         </g>
       ))}
@@ -84,12 +84,12 @@ export function LiveCourt({ jeu, onDebut, onFin, onTrait, onAppui, bloque }: Pro
         return (
           <g key={a.id} transform={`translate(${a.pos[0].toFixed(2)} ${a.pos[1].toFixed(2)})`}>
             {vise ? <circle r="6.6" fill="rgba(255,255,255,.18)" /> : null}
-            <circle r="3.6" fill={balle ? "#7a63ff" : "#3b4a86"} stroke="#fff" strokeWidth={balle || vise ? 1.1 : 0.8} />
-            <text textAnchor="middle" dy="1.2" fontSize="3.4" fontWeight="700" fill="#fff">{a.id}</text>
+            <circle r="3.6" fill={balle ? "#fff" : "#7657ff"} stroke="#fff" strokeWidth={balle || vise ? 1.1 : 0.8} />
+            <text textAnchor="middle" dy="1.2" fontSize="3.4" fontWeight="800" fill={balle ? "#160e33" : "#fff"} style={{ fontFamily: "var(--font-display)" }}>{a.id}</text>
           </g>
         );
       })}
-      <circle cx={ballon[0]} cy={ballon[1]} r={1.7 + haut} fill="#ff9b3d" stroke="#7a3b00" strokeWidth=".4" />
+      <circle cx={ballon[0]} cy={ballon[1]} r={1.7 + haut} fill="#ff7d33" stroke="#7a3b00" strokeWidth=".4" />
       {jeu.annonces.map((n) => (
         <text key={n.texte} x={Math.max(12, Math.min(88, n.pos[0]))} y={Math.max(5, n.pos[1] - 6)} textAnchor="middle" fontSize="4.4" fontWeight="800" fill="#ffd54a" stroke="#0b1026" strokeWidth="1.1" paintOrder="stroke" opacity={Math.min(1, n.reste * 3)}>{n.texte}</text>
       ))}

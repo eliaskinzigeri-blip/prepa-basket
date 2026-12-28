@@ -28,14 +28,14 @@ export default function Profile() {
         <div className="pb-avatar" style={{ width: 64, height: 64, borderRadius: 20, fontSize: 24 }}>{(p.first_name ?? "?")[0]?.toUpperCase()}</div>
         <div style={{ flex: 1, minWidth: 0 }}>
           <b style={{ fontSize: 18 }}>{p.first_name}</b>
-          <div className="pb-muted" style={{ fontSize: 13, marginTop: 2 }}>{POSITIONS.find((x) => x.id === p.position)?.label} · {LEVELS.find((x) => x.id === p.level)?.label} · {EXPERIENCES.find((x) => x.id === p.experience)?.label.toLowerCase()}</div>
+          <div className="pb-muted" style={{ fontSize: 14, marginTop: 2 }}>{POSITIONS.find((x) => x.id === p.position)?.label} · {LEVELS.find((x) => x.id === p.level)?.label} · {EXPERIENCES.find((x) => x.id === p.experience)?.label.toLowerCase()}</div>
           <div className="row" style={{ gap: 6, marginTop: 8, flexWrap: "wrap" }}>
             {p.priorities_high.map((s) => <span key={s} className="pill-sm" style={{ background: "var(--primary-soft)", color: "var(--primary-bright)" }}>{skill(s)?.short}</span>)}
           </div>
         </div>
         <Icon name="edit" size="sm" className="pb-muted" />
       </Link>
-      {pending ? <p className="pb-muted" style={{ fontSize: 13 }}>{pending} séance{pending > 1 ? "s" : ""} en attente de synchro (hors ligne).</p> : null}
+      {pending ? <p className="pb-muted" style={{ fontSize: 14 }}>{pending} séance{pending > 1 ? "s" : ""} en attente de synchro (hors ligne).</p> : null}
 
       <div className="lbl section">Connexions</div>
       <div className="pb-glass" style={{ padding: "4px 0" }}>
@@ -73,7 +73,7 @@ export default function Profile() {
         <div className="pb-li"><Icon name="camera" className="pb-muted" /><div className="t">Analyse sur le téléphone<small>Aucune vidéo n'est envoyée sur un serveur</small></div></div>
         <Row to="/profil/compte" icon="lock" title="Compte & confidentialité" sub="Déconnexion, suppression du compte" />
       </div>
-      <p className="pb-subtle" style={{ textAlign: "center", fontSize: 12, margin: "16px 0 0" }}>Version du {new Date(__BUILD__).toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" })}</p>
+      <p className="pb-subtle" style={{ textAlign: "center", fontSize: 13, margin: "16px 0 0" }}>Version du {new Date(__BUILD__).toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" })}</p>
       <BottomNav />
     </main>
   );
@@ -112,7 +112,7 @@ function PushRow() {
   return (
     <div style={{ padding: "8px 14px 10px", display: "grid", gap: 8 }}>
       <div className="row between" style={{ gap: 10 }}>
-        <div className="t" style={{ fontSize: 15 }}>Notifications sur ce téléphone<small className="pb-muted" style={{ display: "block", fontSize: 13 }}>{on ? "Activées, même l'app fermée" : "Désactivées"}</small></div>
+        <div className="t" style={{ fontSize: 15 }}>Notifications sur ce téléphone<small className="pb-muted" style={{ display: "block", fontSize: 14 }}>{on ? "Activées, même l'app fermée" : "Désactivées"}</small></div>
         <div className="row" style={{ gap: 6 }}>
           {on ? <button className="pb-btn sm" disabled={busy} onClick={() => run(testPush)}>Tester</button> : null}
           <button className={`pb-btn sm${on ? "" : " primary"}`} disabled={busy || (!on && !pushSupported())} onClick={toggle}>{busy ? "…" : on ? "Couper" : "Activer"}</button>

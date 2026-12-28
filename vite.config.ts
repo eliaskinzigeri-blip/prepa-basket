@@ -37,8 +37,8 @@ export default defineConfig({
         name: "Prépa Basket",
         short_name: "Prépa Basket",
         lang: "fr",
-        theme_color: "#16296b",
-        background_color: "#050a1f",
+        theme_color: "#1f1547",
+        background_color: "#1f1547",
         display: "standalone",
         // « any » : le jeu de dribble se joue en paysage (téléphone à l'horizontale)
         orientation: "any",

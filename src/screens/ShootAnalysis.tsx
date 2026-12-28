@@ -46,7 +46,7 @@ export default function ShootAnalysis() {
 
   return (
     <main className="pb-page screen no-nav" style={{ paddingBottom: 140 }}>
-      <div className="hdr"><BackButton /><div style={{ flex: 1, paddingLeft: 6 }}><b style={{ fontSize: 17 }}>Analyse du shoot</b><div className="pb-subtle" style={{ fontSize: 13 }}>{dayLabel(iso(new Date(s.started_at)))} · {total.attempts} tirs{players.length > 1 ? ` · ${players.length} joueurs` : ""}</div></div></div>
+      <div className="hdr"><BackButton /><div style={{ flex: 1, paddingLeft: 6 }}><b style={{ fontSize: 17 }}>Analyse du shoot</b><div className="pb-subtle" style={{ fontSize: 14 }}>{dayLabel(iso(new Date(s.started_at)))} · {total.attempts} tirs{players.length > 1 ? ` · ${players.length} joueurs` : ""}</div></div></div>
       {players.length ? (
         <>
           <div className="lbl section" style={{ marginTop: 14 }}>Joueurs</div>
@@ -119,10 +119,10 @@ export default function ShootAnalysis() {
       {(r.advice ?? []).length ? (
         <div className="pb-glass" style={{ marginTop: 12, padding: 14, borderColor: "rgba(140,123,255,.45)", background: "var(--primary-soft)" }}>
           <div className="row" style={{ marginBottom: 6 }}><Icon name="bolt" size="sm" style={{ color: "var(--primary-bright)" }} /><b style={{ fontSize: 15 }}>Conseil</b></div>
-          {(r.advice as string[]).map((a) => <p key={a} style={{ margin: "0 0 4px", fontSize: 14, lineHeight: "21px" }}>{a}</p>)}
+          {(r.advice as string[]).map((a) => <p key={a} style={{ margin: "0 0 4px", fontSize: 15, lineHeight: "21px" }}>{a}</p>)}
         </div>
       ) : null}
-      {r.corrected ? <p className="pb-subtle" style={{ fontSize: 12 }}>Comptage corrigé à la main : {r.made}/{r.attempts}.</p> : null}
+      {r.corrected ? <p className="pb-subtle" style={{ fontSize: 13 }}>Comptage corrigé à la main : {r.made}/{r.attempts}.</p> : null}
       {r.hasVideo ? <AppleCheck sessionId={s.id} shots={(r.shots ?? []) as Shot[]} /> : null}
       {r.hasVideo ? (
         <BottomAction><button className="pb-btn lg block" onClick={() => setReplay(0)}><Icon name="play" size="sm" />Revoir les tirs avec trajectoire</button></BottomAction>
@@ -213,9 +213,9 @@ function AppleCheck({ sessionId, shots }: { sessionId: string; shots: Shot[] }) 
   return (
     <div className="pb-glass" style={{ marginTop: 12, padding: 14, display: "grid", gap: 8 }}>
       <b style={{ fontSize: 15 }}>Deuxième avis : détection Apple (essai)</b>
-      <span className="pb-muted" style={{ fontSize: 13 }}>Apple repère les trajectoires du ballon dans ta vidéo. On compare avec les tirs comptés par l'app, pour voir laquelle est la plus fiable.</span>
+      <span className="pb-muted" style={{ fontSize: 14 }}>Apple repère les trajectoires du ballon dans ta vidéo. On compare avec les tirs comptés par l'app, pour voir laquelle est la plus fiable.</span>
       {res ? (
-        <div style={{ display: "grid", gap: 4, fontSize: 14 }}>
+        <div style={{ display: "grid", gap: 4, fontSize: 15 }}>
           <span>Arcs de tir vus par Apple : <b className="pb-num">{res.arcs}</b> (l'app a compté {shots.length} tirs)</span>
           <span>Tirs de l'app retrouvés par Apple : <b className="pb-num">{res.matched}/{shots.length}</b></span>
           {res.extra ? <span>Arcs vus par Apple sans tir compté par l'app : <b className="pb-num">{res.extra}</b> (tir oublié par l'app, ou passe et dribble haut)</span> : null}

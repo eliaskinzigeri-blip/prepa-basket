@@ -72,7 +72,7 @@ export default function Progress() {
       </div>
 
       <div className="lbl" style={{ marginBottom: 10 }}>Tes priorités fortes</div>
-      <div className="grid2">
+      <div className="grid2 fill-last">
         {priorities.map(({ skill: s, ind: i }) => {
           const list = allSeries(i.kind).filter((x) => x.at >= from).sort((a, b) => a.at.localeCompare(b.at));
           const v = i.kind === "volume" ? list.reduce((n, x) => n + x.value, 0) : list.at(-1)?.value ?? null;
@@ -82,7 +82,7 @@ export default function Progress() {
               <span className="k">{s.label}</span>
               <span className="v">{v != null ? num(v, i.digits) : "—"}<small>{i.unit}</small></span>
               {v != null && first != null && list.length > 1 ? <span style={{ justifySelf: "start" }}><Delta diff={v - first} better={i.better} digits={i.digits} unit={i.unit === "%" ? "pts" : ""} /></span>
-                : <span className="pb-subtle" style={{ fontSize: 12 }}>{list.length ? i.kind === "volume" ? "sur la période" : "1 mesure" : "à mesurer"}</span>}
+                : <span className="pb-subtle" style={{ fontSize: 13 }}>{list.length ? i.kind === "volume" ? "sur la période" : "1 mesure" : "à mesurer"}</span>}
             </button>
           );
         })}
@@ -92,7 +92,7 @@ export default function Progress() {
         <div className="row between"><h3 className="s" style={{ fontSize: 16 }}>{ind.label}</h3><span className="pill-sm">Hebdo</span></div>
         <LineChart points={points} unit={ind.unit} digits={ind.digits} ariaLabel={`Évolution : ${ind.label}`} />
         <div className="pb-chips" style={{ marginTop: 10 }}>
-          {choices.map((k) => <button key={k} type="button" className={`pb-chip${k === chart ? " active" : ""}`} style={{ height: 34, fontSize: 13 }} onClick={() => setChart(k)} aria-pressed={k === chart}>{INDICATORS[k].label}</button>)}
+          {choices.map((k) => <button key={k} type="button" className={`pb-chip${k === chart ? " active" : ""}`} style={{ height: 34, fontSize: 14 }} onClick={() => setChart(k)} aria-pressed={k === chart}>{INDICATORS[k].label}</button>)}
         </div>
       </div>
 

@@ -20,7 +20,7 @@ function HeartRecap({ h }: { h: HeartSummary }) {
       <div className="grid3"><Stat k="Moyenne" v={`${h.avg} bpm`} center /><Stat k="Max" v={`${h.max} bpm`} center /><Stat k="FC max estimée" v={`${h.hrMax}`} center /></div>
       <div className="pb-glass" style={{ padding: "12px 14px", marginTop: 10, display: "grid", gap: 8 }}>
         {h.zones.map((sec, i) => sec ? (
-          <div key={i} style={{ display: "grid", gridTemplateColumns: "118px 1fr 52px", gap: 8, alignItems: "center", fontSize: 13 }}>
+          <div key={i} style={{ display: "grid", gridTemplateColumns: "118px 1fr 52px", gap: 8, alignItems: "center", fontSize: 14 }}>
             <span>{ZONE_LABELS[i]}</span>
             <span className="nu-bar" aria-hidden="true"><span style={{ width: `${(sec / total) * 100}%`, background: colors[i] }} /></span>
             <span className="pb-num pb-muted" style={{ textAlign: "right" }}>{Math.round(sec / 60)} min</span>
@@ -50,7 +50,7 @@ function RowerZones({ test, demo, age }: { test: { paceSec: number; distanceM: n
           </div>
         ))}
       </div>
-      <p className="pb-subtle" style={{ fontSize: 13, margin: "8px 2px 0" }}>Ce test ne remplace pas le test navette, qui reste la mesure de ton cardio. Les chiffres viennent de la machine : compare-les entre tes séances, pas avec un autre rameur.</p>
+      <p className="pb-subtle" style={{ fontSize: 14, margin: "8px 2px 0" }}>Ce test ne remplace pas le test navette, qui reste la mesure de ton cardio. Les chiffres viennent de la machine : compare-les entre tes séances, pas avec un autre rameur.</p>
     </>
   );
 }
@@ -128,8 +128,8 @@ export default function Recap() {
           <button key={n} role="radio" aria-checked={feeling === n} className={`pb-btn${feeling === n ? " primary" : ""}`} style={{ padding: 0, height: 56, fontSize: 18 }} onClick={() => pick(n)}>{n}</button>
         ))}
       </div>
-      <div className="row between" style={{ marginTop: 6, fontSize: 12 }}><span className="pb-subtle">Très dur</span><span className="pb-subtle">Facile</span></div>
-      {s.kind === "workout" && !rower ? <p className="pb-subtle" style={{ margin: "8px 0 0", fontSize: 12 }}>Si c'était facile, tes séances deviendront plus dures plus vite ; si c'était très dur, elles monteront plus doucement.</p> : null}
+      <div className="row between" style={{ marginTop: 6, fontSize: 13 }}><span className="pb-subtle">Très dur</span><span className="pb-subtle">Facile</span></div>
+      {s.kind === "workout" && !rower ? <p className="pb-subtle" style={{ margin: "8px 0 0", fontSize: 13 }}>Si c'était facile, tes séances deviendront plus dures plus vite ; si c'était très dur, elles monteront plus doucement.</p> : null}
       <BottomAction><button className="pb-btn primary lg block" onClick={() => nav("/", { replace: true })}>Terminer</button></BottomAction>
     </main>
   );

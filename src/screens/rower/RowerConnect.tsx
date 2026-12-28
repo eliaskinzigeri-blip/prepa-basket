@@ -49,15 +49,15 @@ export default function RowerConnect() {
         <button className="pb-li" onClick={connected ? undefined : search} disabled={busy}>
           <div className="pb-tile" style={{ width: 44, height: 44, color: connected ? "var(--success)" : "var(--primary-bright)" }}><Icon name="rower" size="sm" /></div>
           <div className="t">{r?.name ?? known?.name ?? "Domyos Woodrower"}<small>{connected ? (r?.isDemo ? "Rameur simulé : aucune donnée réelle" : r?.control === "control" ? "Résistance pilotée par l'app" : "Lecture seule : tu règles la molette") : known ? "Dernier utilisé" : "Domyos compatible FTMS"}</small></div>
-          <b style={{ fontSize: 14, color: connected ? "var(--success)" : undefined }}>{connected ? "Connecté" : busy ? "Recherche…" : "Connecter"}</b>
+          <b style={{ fontSize: 15, color: connected ? "var(--success)" : undefined }}>{connected ? "Connecté" : busy ? "Recherche…" : "Connecter"}</b>
         </button>
         <button className="pb-li" onClick={hub.hrState === "connected" ? undefined : addHr}>
           <div className="pb-tile" style={{ width: 44, height: 44, color: hub.hrState === "connected" ? "var(--success)" : "var(--cat-match)" }}><Icon name="heart" size="sm" /></div>
           <div className="t">Ceinture cardio<small>{hub.hrState === "connected" ? hub.hrName : "Facultatif · Bluetooth standard"}</small></div>
-          <b style={{ fontSize: 14, color: hub.hrState === "connected" ? "var(--success)" : undefined }}>{hub.hrState === "connected" ? "Connectée" : hub.hrState === "searching" ? "Recherche…" : "Ajouter"}</b>
+          <b style={{ fontSize: 15, color: hub.hrState === "connected" ? "var(--success)" : undefined }}>{hub.hrState === "connected" ? "Connectée" : hub.hrState === "searching" ? "Recherche…" : "Ajouter"}</b>
         </button>
       </div>
-      <p className="pb-subtle" style={{ fontSize: 13, margin: "8px 2px 0" }}>L'Apple Watch n'est pas lisible depuis un site : il faut une ceinture Bluetooth.</p>
+      <p className="pb-subtle" style={{ fontSize: 14, margin: "8px 2px 0" }}>L'Apple Watch n'est pas lisible depuis un site : il faut une ceinture Bluetooth.</p>
 
       <div className="col" style={{ gap: 10, marginTop: 14 }}>
         {connected && r?.control === "coach" ? <Notice>Ce rameur ne se laisse pas piloter : l'app t'indiquera le niveau à régler à la molette.</Notice> : null}
@@ -126,8 +126,8 @@ export function RowerDiagnostic() {
       <p className="lead">Rame quelques coups pendant le relevé, puis copie le résultat.</p>
       <div className="pb-glass" style={{ padding: 14, marginTop: 14, display: "grid", gap: 4 }}>
         <b>{r ? `${r.name} : ${LINK_TEXT[r.state]}` : "Aucun rameur connecté"}</b>
-        <span className="pb-muted" style={{ fontSize: 13 }}>Pilotage : {r ? CONTROL_TEXT[r.control] : "—"}</span>
-        {s ? <span className="pb-muted pb-num" style={{ fontSize: 13 }}>{s.spm} coups/min · {s.paceSec} s/500 m · {s.watts} W · {s.distanceM} m · FC {s.hr} · niveau {s.level ?? "?"}</span> : null}
+        <span className="pb-muted" style={{ fontSize: 14 }}>Pilotage : {r ? CONTROL_TEXT[r.control] : "—"}</span>
+        {s ? <span className="pb-muted pb-num" style={{ fontSize: 14 }}>{s.spm} coups/min · {s.paceSec} s/500 m · {s.watts} W · {s.distanceM} m · FC {s.hr} · niveau {s.level ?? "?"}</span> : null}
       </div>
       {error ? <div style={{ marginTop: 12 }}><Notice tone="error">{error}</Notice></div> : null}
       <div className="col" style={{ gap: 10, marginTop: 12 }}>
@@ -140,7 +140,7 @@ export function RowerDiagnostic() {
         <span className="lbl">Journal ({hub.log.length} lignes)</span>
         <button className="pb-btn" disabled={!hub.log.length} onClick={copy}>{copied ? "Copié" : "Copier"}</button>
       </div>
-      <pre className="pb-glass" tabIndex={0} aria-label="Journal Bluetooth" style={{ padding: 12, margin: 0, maxHeight: 280, overflow: "auto", fontSize: 12, whiteSpace: "pre-wrap" }}>{hub.log.join("\n") || "Le journal se remplit à la connexion."}</pre>
+      <pre className="pb-glass" tabIndex={0} aria-label="Journal Bluetooth" style={{ padding: 12, margin: 0, maxHeight: 280, overflow: "auto", fontSize: 13, whiteSpace: "pre-wrap" }}>{hub.log.join("\n") || "Le journal se remplit à la connexion."}</pre>
     </main>
   );
 }

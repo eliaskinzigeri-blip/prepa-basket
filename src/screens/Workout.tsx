@@ -185,7 +185,7 @@ function WorkoutScreen() {
   if (!warm) {
     return (
       <main className="pb-page screen no-nav">
-        <div className="hdr"><IconButton icon="x" label="Quitter" onClick={leave} /><div style={{ flex: 1, textAlign: "center" }}><div className="pb-subtle" style={{ fontSize: 13 }}>{TEMPLATES[template]?.title} · {PLACE_LABEL[location] ?? location}</div><b style={{ fontSize: 15 }}>Échauffement</b></div><span style={{ width: 52 }} /></div>
+        <div className="hdr"><IconButton icon="x" label="Quitter" onClick={leave} /><div style={{ flex: 1, textAlign: "center" }}><div className="pb-subtle" style={{ fontSize: 14 }}>{TEMPLATES[template]?.title} · {PLACE_LABEL[location] ?? location}</div><b style={{ fontSize: 15 }}>Échauffement</b></div><span style={{ width: 52 }} /></div>
         <h1 className="t" style={{ margin: "24px 0 6px" }}>Échauffe-toi d'abord</h1>
         <p className="lead" style={{ marginBottom: 18 }}>10 minutes pour préparer chevilles, genoux et hanches. Obligatoire avant chaque séance.</p>
         <div className="pb-glass" style={{ padding: "4px 0" }}>
@@ -207,25 +207,25 @@ function WorkoutScreen() {
     <main className="pb-page screen no-nav" style={{ paddingBottom: 130 }}>
       <div className="hdr">
         <IconButton icon="home" label="Aller à l'accueil, la séance continue" onClick={() => nav("/")} />
-        <div style={{ flex: 1, textAlign: "center" }}><div className="pb-subtle" style={{ fontSize: 13 }}>{TEMPLATES[template]?.title} · {PLACE_LABEL[location] ?? location} · palier {levelIndex(prog)}/12</div><b style={{ fontSize: 15 }}>Exercice {idx + 1} / {list.length}</b></div>
+        <div style={{ flex: 1, textAlign: "center" }}><div className="pb-subtle" style={{ fontSize: 14 }}>{TEMPLATES[template]?.title} · {PLACE_LABEL[location] ?? location} · palier {levelIndex(prog)}/12</div><b style={{ fontSize: 15 }}>Exercice {idx + 1} / {list.length}</b></div>
         <IconButton icon={paused ? "play" : "pause"} label={paused ? "Reprendre" : "Pause"} onClick={togglePause} />
       </div>
       <div className="pb-steps" style={{ margin: "14px 0" }} aria-label={`${doneSets} séries faites sur ${totalSets}`}>
         {list.map((e, i) => <i key={e.id} className={i < idx ? "on" : i === idx ? "cur" : ""} />)}
       </div>
-      <div className="pb-glass hero" style={{ height: 220, position: "relative", overflow: "hidden", background: "radial-gradient(70% 70% at 50% 60%, rgba(122,99,255,.35), transparent 70%),var(--glass-100)" }}>
+      <div className="pb-glass hero" style={{ height: 220, position: "relative", overflow: "hidden" }}>
         <ExerciseAnim pattern={ex.pattern} photo={ex.photo} name={ex.name} anim={ex.anim} video={ex.video} />
         <Link to={`/exercice/${ex.id}?lieu=${location}`} className="pill-sm" style={{ position: "absolute", left: 14, top: 14, color: "inherit", textDecoration: "none", height: 32 }}><Icon name="info" size="sm" style={{ width: 14, height: 14 }} />Consignes</Link>
         <button className="pill-sm" style={{ position: "absolute", right: 14, top: 14, height: 32 }} onClick={() => setSwap(true)}><Icon name="swap" size="sm" style={{ width: 14, height: 14 }} />Remplacer</button>
       </div>
       <div style={{ margin: "16px 2px 4px", display: "flex", flexWrap: "wrap", alignItems: "center", columnGap: 10, rowGap: 6 }}><h1 className="t" style={{ fontSize: 24, margin: 0 }}>{ex.name}</h1><span className="pill-sm">{ex.muscles}</span></div>
-      <p className="pb-muted" style={{ margin: "0 2px 14px", fontSize: 14 }}>{ex.sets} séries × {isTime ? `${ex.seconds} s` : `${ex.reps} reps`}{ex.side ? " par côté" : ""} · repos {ex.rest} s</p>
+      <p className="pb-muted" style={{ margin: "0 2px 14px", fontSize: 15 }}>{ex.sets} séries × {isTime ? `${ex.seconds} s` : `${ex.reps} reps`}{ex.side ? " par côté" : ""} · repos {ex.rest} s</p>
       {ex.side ? <Notice>{sideHint(ex)}</Notice> : null}
       {ex.lest ? <Notice>Niveau max dépassé : fais cet exercice avec un lest de {num(ex.lest, 1)} kg (gilet lesté, ou sac à dos avec des bouteilles d'eau ou des livres, bien serré).</Notice> : null}
       <div className="pb-glass" style={{ padding: 14 }}>
         <div className="row between" style={{ marginBottom: 12 }}>
           <span className="lbl">Série {setNo} / {ex.sets}</span>
-          <span className="pb-subtle" style={{ fontSize: 12 }}>{prevSet ? `Série ${prevSet.set_index} : ${prevSet.load_kg ? `${num(prevSet.load_kg, 1)} kg × ` : ""}${prevSet.reps}${isTime ? " s" : ""} ✓` : lastLoads.current.has(ex.id) ? `Dernière fois : ${num(lastLoads.current.get(ex.id)!, 1)} kg` : ""}</span>
+          <span className="pb-subtle" style={{ fontSize: 13 }}>{prevSet ? `Série ${prevSet.set_index} : ${prevSet.load_kg ? `${num(prevSet.load_kg, 1)} kg × ` : ""}${prevSet.reps}${isTime ? " s" : ""} ✓` : lastLoads.current.has(ex.id) ? `Dernière fois : ${num(lastLoads.current.get(ex.id)!, 1)} kg` : ""}</span>
         </div>
         <div className="row between" style={{ flexWrap: "wrap", gap: 12 }}>
           {!bodyweight(ex) || lested(ex) ? <Stepper label={bodyweight(ex) ? "Lest" : "Charge"} value={load} unit="kg" step={ex.equipment.includes("barre") || ex.equipment.includes("machines") ? 2.5 : 1} digits={load % 1 ? 1 : 0} max={400} onChange={setLoad} /> : null}
@@ -234,12 +234,12 @@ function WorkoutScreen() {
         {canLest(ex) && !ex.lest ? (lested(ex)
           ? <button className="pb-btn block" style={{ marginTop: 12 }} onClick={() => { setLestOn((s) => { const n = new Set(s); n.delete(ex.id); return n; }); lastLoads.current.delete(ex.id); setLoad(0); }}>Retirer le lest</button>
           : <button className="pb-btn block" style={{ marginTop: 12 }} onClick={() => { setLestOn((s) => new Set(s).add(ex.id)); setLoad(firstLest); }}><Icon name="plus" size="sm" />Trop facile ? Ajoute un lest</button>) : null}
-        {lestOn.has(ex.id) && !ex.lest ? <p className="pb-muted" style={{ margin: "10px 0 0", fontSize: 13 }}>Commence avec {num(firstLest, 1)} kg (gilet lesté ou sac à dos bien serré), puis monte petit à petit. Ton lest sera repris à la prochaine séance.</p> : null}
+        {lestOn.has(ex.id) && !ex.lest ? <p className="pb-muted" style={{ margin: "10px 0 0", fontSize: 14 }}>Commence avec {num(firstLest, 1)} kg (gilet lesté ou sac à dos bien serré), puis monte petit à petit. Ton lest sera repris à la prochaine séance.</p> : null}
       </div>
       {rest != null ? (
         <div className="pb-glass" style={{ marginTop: 12, padding: "12px 14px", display: "flex", alignItems: "center", gap: 14 }} role="timer" aria-live="off">
           <svg width="56" height="56" viewBox="0 0 56 56" aria-hidden="true">
-            <circle cx="28" cy="28" r="24" stroke="rgba(255,255,255,.14)" strokeWidth="6" fill="none" />
+            <circle cx="28" cy="28" r="24" stroke="var(--bg-600)" strokeWidth="6" fill="none" />
             <circle cx="28" cy="28" r="24" stroke="var(--heat)" strokeWidth="6" fill="none" strokeDasharray="150.8" strokeDashoffset={150.8 * (1 - rest / Math.max(1, restTotal))} strokeLinecap="round" transform="rotate(-90 28 28)" />
           </svg>
           <div style={{ flex: 1 }}><div className="lbl">Repos auto{paused ? " · en pause" : ""}</div><b className="pb-num" style={{ fontSize: 26 }}>{chrono(rest)}</b></div>
@@ -254,7 +254,7 @@ function WorkoutScreen() {
       </BottomAction>
       {swap ? (
         <Sheet title="Remplacer l'exercice" onClose={() => setSwap(false)}>
-          <p className="pb-muted" style={{ margin: "0 0 12px", fontSize: 14 }}>Même muscle, avec le matériel disponible ici.</p>
+          <p className="pb-muted" style={{ margin: "0 0 12px", fontSize: 15 }}>Même muscle, avec le matériel disponible ici.</p>
           {alternatives(ex, location, profile!, template).length ? (
             <div className="pb-glass" style={{ padding: "4px 0" }}>
               {alternatives(ex, location, profile!, template).map((a) => (

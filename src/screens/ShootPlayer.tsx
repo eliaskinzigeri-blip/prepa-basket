@@ -46,11 +46,11 @@ export default function ShootPlayer() {
 
   return (
     <main className="pb-page screen no-nav" style={{ paddingBottom: 40 }}>
-      <div className="hdr"><BackButton /><div style={{ flex: 1, paddingLeft: 6 }}><b style={{ fontSize: 17 }}>{shown} au shoot</b><div className="pb-subtle" style={{ fontSize: 13 }}>{series.length} série{series.length > 1 ? "s" : ""}</div></div></div>
+      <div className="hdr"><BackButton /><div style={{ flex: 1, paddingLeft: 6 }}><b style={{ fontSize: 17 }}>{shown} au shoot</b><div className="pb-subtle" style={{ fontSize: 14 }}>{series.length} série{series.length > 1 ? "s" : ""}</div></div></div>
       <div className="row" style={{ gap: 14, margin: "16px 2px" }}>
         {person?.photo ? <img src={person.photo} alt={`Visage de ${shown}`} width={72} height={72} style={{ borderRadius: "50%", objectFit: "cover" }} />
           : <span className="pb-tile" style={{ width: 72, height: 72, borderRadius: "50%" }} aria-hidden="true"><Icon name="user" /></span>}
-        <div><b className="pb-num" style={{ fontSize: 30 }}>{attempts ? Math.round((made / attempts) * 100) : 0} %</b><div className="pb-muted" style={{ fontSize: 14 }}>{made} réussis sur {attempts} tirs, toutes séries</div></div>
+        <div><b className="pb-num" style={{ fontSize: 30 }}>{attempts ? Math.round((made / attempts) * 100) : 0} %</b><div className="pb-muted" style={{ fontSize: 15 }}>{made} réussis sur {attempts} tirs, toutes séries</div></div>
       </div>
       <div className="grid3">
         <Stat k="Séries" v={series.length} />
@@ -77,7 +77,7 @@ export default function ShootPlayer() {
           <Icon name="trash" size="sm" />Effacer son visage de ce téléphone
         </button>
       ) : null}
-      {key !== ME ? <p className="pb-subtle" style={{ fontSize: 12, marginTop: 8 }}>Sa photo et son visage restent sur ce téléphone. Seuls son prénom et ses tirs sont enregistrés avec tes sessions.</p> : null}
+      {key !== ME ? <p className="pb-subtle" style={{ fontSize: 13, marginTop: 8 }}>Sa photo et son visage restent sur ce téléphone. Seuls son prénom et ses tirs sont enregistrés avec tes sessions.</p> : null}
     </main>
   );
 }

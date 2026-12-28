@@ -69,7 +69,7 @@ export function Auth({ mode }: { mode: "login" | "signup" }) {
               Continuer avec Google
             </button>
           </div>
-          <div className="row" style={{ margin: "22px 0", color: "var(--ink-subtle)", fontSize: 13 }}>
+          <div className="row" style={{ margin: "22px 0", color: "var(--ink-subtle)", fontSize: 14 }}>
             <span style={{ flex: 1, height: 1, background: "var(--stroke-100)" }} />ou avec ton email<span style={{ flex: 1, height: 1, background: "var(--stroke-100)" }} />
           </div>
           <form className="col" onSubmit={submit} noValidate>

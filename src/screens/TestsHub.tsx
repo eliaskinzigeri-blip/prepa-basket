@@ -94,7 +94,7 @@ export default function TestsHub() {
           </div>
         </>
       ) : null}
-      <p className="pb-subtle" style={{ fontSize: 13, marginTop: 12 }}>Une session de tests est prévue toutes les {every} semaines dans ton calendrier (réglable dans Profil › Fréquence des tests). Après chaque test, le délai de tes objectifs se recalcule.</p>
+      <p className="pb-subtle" style={{ fontSize: 14, marginTop: 12 }}>Une session de tests est prévue toutes les {every} semaines dans ton calendrier (réglable dans Profil › Fréquence des tests). Après chaque test, le délai de tes objectifs se recalcule.</p>
       <BottomAction><button className="pb-btn primary lg block" onClick={done}>{eventId ? "Terminer la session de tests" : "Retour à l'accueil"}</button></BottomAction>
     </main>
   );

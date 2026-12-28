@@ -79,7 +79,7 @@ function Bar({ label, value, target, unit, color }: { label: string; value: numb
   const pct = Math.min(100, (value / Math.max(1, target)) * 100);
   return (
     <div style={{ display: "grid", gap: 6 }}>
-      <div className="row between" style={{ fontSize: 14 }}><span>{label}</span><span className="pb-num"><b>{fmt(value)}</b> <span className="pb-muted">/ {fmt(target)} {unit}</span></span></div>
+      <div className="row between" style={{ fontSize: 15 }}><span>{label}</span><span className="pb-num"><b>{fmt(value)}</b> <span className="pb-muted">/ {fmt(target)} {unit}</span></span></div>
       <div className="nu-bar" role="meter" aria-label={label} aria-valuemin={0} aria-valuemax={target} aria-valuenow={Math.round(value)}><span style={{ width: `${pct}%`, background: color }} /></div>
     </div>
   );
@@ -117,7 +117,7 @@ function FavoriteMeals({ onAdded }: { onAdded: () => void }) {
           </div>
         ))}
       </div>
-      {msg ? <p className="pb-muted" role="status" style={{ fontSize: 13, margin: "8px 4px 0" }}>{msg}</p> : null}
+      {msg ? <p className="pb-muted" role="status" style={{ fontSize: 14, margin: "8px 4px 0" }}>{msg}</p> : null}
     </section>
   );
 }
@@ -145,7 +145,7 @@ export default function Nutrition() {
 
       <section className="pb-glass" style={{ marginTop: 12, padding: 16, display: "grid", gap: 14 }} aria-label="Objectifs du jour">
         <div>
-          <span className="pb-muted" style={{ fontSize: 13 }}>Énergie aujourd'hui</span>
+          <span className="pb-muted" style={{ fontSize: 14 }}>Énergie aujourd'hui</span>
           <div className="pb-num" style={{ fontSize: 34, fontWeight: 700, lineHeight: "40px" }}>{fmt(eaten.calories)}<span className="pb-muted" style={{ fontSize: 16, fontWeight: 500 }}> / {fmt(targets.calories)} kcal</span></div>
           <div className="nu-bar" style={{ marginTop: 8 }} aria-hidden="true"><span style={{ width: `${Math.min(100, (eaten.calories / targets.calories) * 100)}%`, background: "var(--primary-bright)" }} /></div>
         </div>
@@ -153,14 +153,14 @@ export default function Nutrition() {
         <Bar label="Glucides" value={eaten.carbs_g} target={targets.carbs_g} unit="g" color="var(--cat-basket)" />
         <Bar label="Lipides" value={eaten.fat_g} target={targets.fat_g} unit="g" color="var(--cat-match)" />
         <details>
-          <summary className="pb-muted" style={{ fontSize: 13, cursor: "pointer" }}>D'où viennent les {fmt(targets.calories)} kcal</summary>
-          <div style={{ display: "grid", gap: 4, marginTop: 8, fontSize: 13 }}>
+          <summary className="pb-muted" style={{ fontSize: 14, cursor: "pointer" }}>D'où viennent les {fmt(targets.calories)} kcal</summary>
+          <div style={{ display: "grid", gap: 4, marginTop: 8, fontSize: 14 }}>
             <div className="row between"><span>Journée sans sport (collège, trajets, croissance)</span><b className="pb-num">{fmt(baseKcal(bmr))}</b></div>
             {activities.map((a, i) => <div key={i} className="row between"><span>{a.label} · {a.minutes} min</span><b className="pb-num">+{fmt(a.kcal)}</b></div>)}
             {!activities.length ? <span className="pb-subtle">Pas de sport prévu aujourd'hui dans ton calendrier.</span> : null}
           </div>
         </details>
-        <p className="pb-subtle" style={{ fontSize: 12, margin: 0 }}>
+        <p className="pb-subtle" style={{ fontSize: 13, margin: 0 }}>
           {fmt(weight)} kg · protéines {String(PROTEIN_G_PER_KG[day]).replace(".", ",")} g/kg ({day === "repos" ? "jour sans sport" : "jour de sport"}), glucides {String(targets.carbsPerKg).replace(".", ",")} g/kg. Des repères, pas des ordres : si tu as faim, mange.
         </p>
       </section>
@@ -203,19 +203,19 @@ function CantineCard({ menu, date, lunchDone }: { menu: ReturnType<typeof useSch
       </div>
       {!menu.atCantine ? (
         <>
-          <p className="pb-muted" style={{ margin: 0, fontSize: 14 }}>Pas de cantine le {new Date(date + "T12:00:00").toLocaleDateString("fr-FR", { weekday: "long" })} : tu manges ailleurs. Scanne ton repas de midi pour le compter.</p>
+          <p className="pb-muted" style={{ margin: 0, fontSize: 15 }}>Pas de cantine le {new Date(date + "T12:00:00").toLocaleDateString("fr-FR", { weekday: "long" })} : tu manges ailleurs. Scanne ton repas de midi pour le compter.</p>
           {lunchDone ? <Notice tone="ok">Déjeuner noté.</Notice> : <button className="pb-btn primary" onClick={() => nav("/nutrition/scan", { state: { mealType: "dejeuner" } })}><Icon name="camera" size="sm" />Scanner mon déjeuner</button>}
         </>
       ) : menu.loading ? <Spinner label="Lecture du menu sur PRONOTE…" /> : menu.needLink ? (
         <>
-          <p className="pb-muted" style={{ margin: 0, fontSize: 14 }}>Connecte ton compte PRONOTE pour voir le menu du jour.</p>
+          <p className="pb-muted" style={{ margin: 0, fontSize: 15 }}>Connecte ton compte PRONOTE pour voir le menu du jour.</p>
           <Link to="/nutrition/pronote" className="pb-btn">Connecter PRONOTE</Link>
         </>
       ) : menu.day ? (
         <>
           <dl style={{ margin: 0, display: "grid", gap: 6 }}>
             {CATS.filter(([k]) => (menu.day![k] as string[] | undefined)?.length).map(([k, l]) => (
-              <div key={k} style={{ display: "grid", gridTemplateColumns: "118px 1fr", gap: 8, fontSize: 14 }}>
+              <div key={k} style={{ display: "grid", gridTemplateColumns: "118px 1fr", gap: 8, fontSize: 15 }}>
                 <dt className="pb-muted">{l}</dt><dd style={{ margin: 0 }}>{(menu.day![k] as string[]).join(", ")}</dd>
               </div>
             ))}
@@ -226,7 +226,7 @@ function CantineCard({ menu, date, lunchDone }: { menu: ReturnType<typeof useSch
             </button>
           )}
         </>
-      ) : <p className="pb-muted" style={{ margin: 0, fontSize: 14 }}>{menu.error ?? "Pas de cantine aujourd'hui."}</p>}
+      ) : <p className="pb-muted" style={{ margin: 0, fontSize: 15 }}>{menu.error ?? "Pas de cantine aujourd'hui."}</p>}
     </section>
   );
 }
@@ -370,7 +370,7 @@ export function MealScan() {
               ))}
             </ul>
           ) : (
-            <p className="pb-subtle" style={{ fontSize: 13, margin: 0 }}>
+            <p className="pb-subtle" style={{ fontSize: 14, margin: 0 }}>
               Pour une meilleure estimation : prends l'assiette entière, bien éclairée, avec ta fourchette ou ton couteau posé à côté. Une 2ᵉ photo de biais aide à voir l'épaisseur.
             </p>
           )}
@@ -378,7 +378,7 @@ export function MealScan() {
             <button className="pb-btn lg" onClick={() => cameraRef.current?.click()} disabled={busy || full}><Icon name="camera" size="sm" />{shots.length ? "Autre photo" : "Prendre une photo"}</button>
             <button className="pb-btn lg" onClick={() => galleryRef.current?.click()} disabled={busy || full}><Icon name="image" size="sm" />Importer</button>
           </div>
-          {full ? <span className="pb-subtle" style={{ fontSize: 12 }}>{MAX_PHOTOS} photos au maximum.</span> : null}
+          {full ? <span className="pb-subtle" style={{ fontSize: 13 }}>{MAX_PHOTOS} photos au maximum.</span> : null}
           {eatenAt ? (
             <Notice tone="info">
               Repas daté du {dateLabel(eatenAt)}, d'après la photo.{" "}
@@ -390,7 +390,7 @@ export function MealScan() {
           </div>
           <label className="lbl" htmlFor="desc">Recette ou précisions (facultatif avec une photo)</label>
           <textarea id="desc" className="input" rows={4} maxLength={1500} style={{ height: "auto", padding: 12 }} value={description} onChange={(e) => setDescription(e.target.value)} placeholder="150 g de farine, 2 œufs, 200 ml de lait… j'ai tout mangé" />
-          <span className="pb-subtle" style={{ fontSize: 12 }}>Les quantités que tu donnes (ou une capture de la recette) comptent plus que la photo : c'est le plus précis. Tu as suivi une idée de repas de l'app ? Son bouton « Je mange ça » enregistre directement ses calories.</span>
+          <span className="pb-subtle" style={{ fontSize: 13 }}>Les quantités que tu donnes (ou une capture de la recette) comptent plus que la photo : c'est le plus précis. Tu as suivi une idée de repas de l'app ? Son bouton « Je mange ça » enregistre directement ses calories.</span>
           <button className="pb-btn" onClick={() => analyze(shots.map((s) => s.url), description.trim(), { meal: mealType, at: eatenAt, place })} disabled={busy || (!shots.length && description.trim().length < 3)}>{result ? "Réanalyser" : "Analyser"}</button>
         </div>
       ) : null}
@@ -413,13 +413,13 @@ export function MealScan() {
         <section className="pb-glass" style={{ marginTop: 14, padding: 16, display: "grid", gap: 12, opacity: busy ? 0.5 : 1 }} aria-live="polite" aria-busy={busy}>
           <div>
             <h2 className="s" style={{ fontSize: 18, margin: 0 }}>{preset.name ?? result.dish}</h2>
-            <span className="pb-muted" style={{ fontSize: 13 }}>
+            <span className="pb-muted" style={{ fontSize: 14 }}>
               {result.portion_estimate ?? ""}{result.portion_estimate && result.confidence ? " · " : ""}{result.confidence ? `Estimation ${(CONFIDENCE[result.confidence] ?? result.confidence).toLowerCase()}` : ""}
             </span>
           </div>
           <div className="grid2" style={{ gridTemplateColumns: "repeat(4,1fr)", gap: 6 }}>
             {[["kcal", total.calories], ["prot.", total.protein_g], ["gluc.", total.carbs_g], ["lip.", total.fat_g]].map(([k, v]) => (
-              <div key={k as string} style={{ textAlign: "center" }}><b className="pb-num" style={{ fontSize: 18 }}>{fmt(v as number)}</b><br /><span className="pb-muted" style={{ fontSize: 12 }}>{k === "kcal" ? "kcal" : `g ${k}`}</span></div>
+              <div key={k as string} style={{ textAlign: "center" }}><b className="pb-num" style={{ fontSize: 18 }}>{fmt(v as number)}</b><br /><span className="pb-muted" style={{ fontSize: 13 }}>{k === "kcal" ? "kcal" : `g ${k}`}</span></div>
             ))}
           </div>
           <div>
@@ -430,7 +430,7 @@ export function MealScan() {
             <span className="lbl">Aliments : corrige les grammes si tu les connais</span>
             {foods.map((f, i) => (
               <div key={`${i}-${f.name}`} className="pb-li scan-food" style={{ padding: "8px 0" }}>
-                <div className="t" style={{ fontSize: 14, minWidth: 0 }}>{f.name}{f.hidden ? <span className="pb-muted"> (probable)</span> : null}<small>{fmt(f.calories * portion)} kcal · {fmt(f.protein_g * portion)} g prot.</small></div>
+                <div className="t" style={{ fontSize: 15, minWidth: 0 }}>{f.name}{f.hidden ? <span className="pb-muted"> (probable)</span> : null}<small>{fmt(f.calories * portion)} kcal · {fmt(f.protein_g * portion)} g prot.</small></div>
                 {f.quantity ? (
                   <label className="scan-qty">
                     <input
@@ -447,9 +447,9 @@ export function MealScan() {
             ))}
           </div>
           <button className="pb-btn" onClick={starMeal} disabled={busy || !foods.length}><Icon name="heart" size="sm" />Garder dans mes repas habituels</button>
-          {note ? <p className="pb-muted" role="status" style={{ fontSize: 13, margin: 0 }}>{note}</p> : null}
-          {result.notes ? <p className="pb-subtle" style={{ fontSize: 13, margin: 0 }}>{result.notes}</p> : null}
-          <p className="pb-subtle" style={{ fontSize: 12, margin: 0 }}>Estimation de l'IA : sur une photo, elle peut se tromper d'environ 20 à 30 % sur les quantités. Si tu as pesé un aliment, corrige son poids.</p>
+          {note ? <p className="pb-muted" role="status" style={{ fontSize: 14, margin: 0 }}>{note}</p> : null}
+          {result.notes ? <p className="pb-subtle" style={{ fontSize: 14, margin: 0 }}>{result.notes}</p> : null}
+          <p className="pb-subtle" style={{ fontSize: 13, margin: 0 }}>Estimation de l'IA : sur une photo, elle peut se tromper d'environ 20 à 30 % sur les quantités. Si tu as pesé un aliment, corrige son poids.</p>
         </section>
       ) : null}
 
@@ -533,7 +533,7 @@ export function MealIdeas() {
       <div className="pb-chips chips-wrap" style={{ marginTop: 8 }}>
         {([["any", "Peu importe"], ["savory", "Salé"], ["sweet", "Sucré"]] as [Taste, string][]).map(([k, l]) => <Chip key={k} active={taste === k} onClick={() => setTaste(k)}>{l}</Chip>)}
       </div>
-      <p className="pb-subtle" style={{ fontSize: 13, margin: "8px 2px 0" }}>Visé pour ce repas : environ {fmt(target.calories)} kcal et {fmt(target.protein_g)} g de protéines.</p>
+      <p className="pb-subtle" style={{ fontSize: 14, margin: "8px 2px 0" }}>Visé pour ce repas : environ {fmt(target.calories)} kcal et {fmt(target.protein_g)} g de protéines.</p>
 
       <div className="lbl section">Ce que tu as à la maison (facultatif)</div>
       <form className="row" style={{ gap: 8 }} onSubmit={addIngredient}>
@@ -559,10 +559,10 @@ export function MealIdeas() {
         {ideas.map((s, i) => (
           <article key={i} className="pb-glass" style={{ padding: 16, display: "grid", gap: 8 }}>
             <h2 className="s" style={{ fontSize: 17, margin: 0 }}>{s.emoji ? `${s.emoji} ` : ""}{s.dish}</h2>
-            <span className="pb-num pb-muted" style={{ fontSize: 13 }}>{fmt(s.calories)} kcal · {fmt(s.protein_g)} g prot. · {fmt(s.carbs_g)} g gluc.{s.prep_min ? ` · ${s.prep_min} min` : ""}</span>
-            {s.why ? <p style={{ margin: 0, fontSize: 14 }}>{s.why}</p> : null}
+            <span className="pb-num pb-muted" style={{ fontSize: 14 }}>{fmt(s.calories)} kcal · {fmt(s.protein_g)} g prot. · {fmt(s.carbs_g)} g gluc.{s.prep_min ? ` · ${s.prep_min} min` : ""}</span>
+            {s.why ? <p style={{ margin: 0, fontSize: 15 }}>{s.why}</p> : null}
             {open === i ? (
-              <div style={{ display: "grid", gap: 8, fontSize: 14 }}>
+              <div style={{ display: "grid", gap: 8, fontSize: 15 }}>
                 <ul style={{ margin: 0, paddingLeft: 18 }}>{s.ingredients.map((g) => <li key={g}>{g}</li>)}</ul>
                 {s.missing?.length ? <p className="pb-muted" style={{ margin: 0 }}>À acheter : {s.missing.join(", ")}</p> : null}
                 {s.recipe ? <ol style={{ margin: 0, paddingLeft: 18 }}>{s.recipe.split(" · ").map((st) => <li key={st}>{st}</li>)}</ol> : null}
@@ -602,7 +602,7 @@ function CantineDays() {
       <div className="pb-chips chips-wrap" aria-label="Jours de cantine">
         {[0, 1, 2, 3, 4].map((d) => <Chip key={d} active={days.includes(d)} onClick={() => toggle(d)}>{DAYS_SHORT[d]}</Chip>)}
       </div>
-      <p className="pb-subtle" style={{ fontSize: 13, margin: "6px 2px 16px" }}>Les autres jours, la carte du midi te propose de scanner ton repas.</p>
+      <p className="pb-subtle" style={{ fontSize: 14, margin: "6px 2px 16px" }}>Les autres jours, la carte du midi te propose de scanner ton repas.</p>
     </>
   );
 }
@@ -662,7 +662,7 @@ export function PronoteLink() {
           ) : null}
           {error ? <Notice tone="error">{error}</Notice> : null}
           <button className="pb-btn primary lg" disabled={busy || !username || !password}>{busy ? "Connexion…" : "Connecter"}</button>
-          <p className="pb-subtle" style={{ fontSize: 13, margin: 0 }}>Ton mot de passe sert une seule fois et n'est jamais enregistré : l'app garde seulement un jeton de connexion, que tu peux supprimer en te déconnectant.</p>
+          <p className="pb-subtle" style={{ fontSize: 14, margin: 0 }}>Ton mot de passe sert une seule fois et n'est jamais enregistré : l'app garde seulement un jeton de connexion, que tu peux supprimer en te déconnectant.</p>
         </form>
       )}
     </main>

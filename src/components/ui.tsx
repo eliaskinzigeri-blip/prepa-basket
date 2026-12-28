@@ -1,5 +1,5 @@
-import { memo, useEffect, useRef, type ReactNode } from "react";
-import { NavLink, useNavigate } from "react-router-dom";
+import { memo, useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { NavLink, useLocation, useNavigate } from "react-router-dom";
 import { Icon, type IconName } from "./Icon";
 import { num } from "../lib/format";
 
@@ -73,9 +73,9 @@ export function Delta({ diff, better = "higher", digits = 0, unit = "" }: { diff
 
 export function Stat({ k, v, unit, delta, center, style }: { k: string; v: ReactNode; unit?: string; delta?: ReactNode; center?: boolean; style?: React.CSSProperties }) {
   return (
-    <div className="pb-glass pb-stat" style={{ padding: 12, textAlign: center ? "center" : undefined, ...style }}>
+    <div className="pb-glass pb-stat" style={{ padding: 14, ...(center ? { textAlign: "center", justifyItems: "center" } : {}), ...style }}>
       <span className="k">{k}</span>
-      <span className="v" style={{ fontSize: 22 }}>{v}{unit ? <small>{unit}</small> : null}</span>
+      <span className="v">{v}{unit ? <small>{unit}</small> : null}</span>
       {delta}
     </div>
   );
@@ -93,18 +93,21 @@ const TABS: { to: string; icon: IconName; label: string }[] = [
   { to: "/profil", icon: "user", label: "Profil" },
 ];
 
+/** Onglet affiché juste avant : la ligne orange part de lui (chaque écran remonte son propre menu). */
+let dernierOnglet = -1;
+
 export const BottomNav = memo(function BottomNav() {
+  const { pathname } = useLocation();
+  const ici = Math.max(0, TABS.findIndex((t) => (t.to === "/" ? pathname === "/" : pathname.startsWith(t.to))));
+  const [avant] = useState(() => (dernierOnglet < 0 ? ici : dernierOnglet));
+  useEffect(() => { dernierOnglet = ici; }, [ici]);
   return (
     <div className="navwrap">
-      <nav className="pb-nav" aria-label="Navigation principale">
+      <nav className="pb-nav" aria-label="Navigation principale" style={{ "--ici": ici, "--avant": avant, "--pas": `${Math.min(480, window.innerWidth) / TABS.length}px` } as React.CSSProperties}>
         {TABS.map((t) => (
-          <NavLink key={t.to} to={t.to} end={t.to === "/"} className={({ isActive }) => (isActive ? "on" : "")} aria-label={t.label}>
-            {({ isActive }) => (
-              <>
-                <Icon name={t.icon} size={isActive ? "sm" : undefined} />
-                {isActive ? <span>{t.label}</span> : null}
-              </>
-            )}
+          <NavLink key={t.to} to={t.to} end={t.to === "/"} className={({ isActive }) => (isActive ? "on" : "")}>
+            <Icon name={t.icon} />
+            <span>{t.label}</span>
           </NavLink>
         ))}
       </nav>
@@ -141,27 +144,30 @@ export function Spinner({ label = "Chargement…" }: { label?: string }) {
 
 export const CAT_COLOR: Record<string, string> = {
   workout: "var(--cat-workout)", basket: "var(--cat-basket)", club: "var(--cat-club)", match: "var(--cat-match)",
-  rest: "var(--cat-rest)", test: "var(--primary-bright)", class: "rgba(255,255,255,.25)",
+  rest: "var(--cat-rest)", test: "var(--primary-bright)", class: "var(--bg-600)",
 };
 
 export function Sheet({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
   const ref = useRef<HTMLDivElement>(null);
   const close = useRef(onClose);
   close.current = onClose;
+  // Fermeture : la feuille redescend avant de disparaître
+  const [ferme, setFerme] = useState(false);
+  const fermer = useCallback(() => { setFerme(true); window.setTimeout(() => close.current(), 190); }, []);
   // Focus dans la feuille à l'ouverture, retour au déclencheur à la fermeture, Échap pour fermer.
   useEffect(() => {
     const opener = document.activeElement as HTMLElement | null;
     ref.current?.focus();
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && close.current();
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && fermer();
     document.addEventListener("keydown", onKey);
     return () => { document.removeEventListener("keydown", onKey); opener?.focus?.(); };
-  }, []);
+  }, [fermer]);
   return (
-    <div className="sheet-backdrop" onClick={onClose}>
-      <div ref={ref} tabIndex={-1} className="sheet pb-glass" role="dialog" aria-modal="true" aria-label={title} onClick={(e) => e.stopPropagation()}>
+    <div className={`sheet-backdrop${ferme ? " ferme" : ""}`} onClick={fermer}>
+      <div ref={ref} tabIndex={-1} className="sheet" role="dialog" aria-modal="true" aria-label={title} onClick={(e) => e.stopPropagation()}>
         <div className="row" style={{ justifyContent: "space-between", marginBottom: 12 }}>
           <h3 className="s">{title}</h3>
-          <IconButton icon="x" label="Fermer" small onClick={onClose} />
+          <IconButton icon="x" label="Fermer" small onClick={fermer} />
         </div>
         {children}
       </div>

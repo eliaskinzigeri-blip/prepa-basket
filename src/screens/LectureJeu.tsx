@@ -72,40 +72,37 @@ function Intro({ bank, progress, level, me, matchDate, onStart, onReactive }: { 
   const weak = weakThemes(bank, progress);
   const dueNow = progress.filter((p) => Date.parse(p.last_at) + [0, 1, 3, 7, 14][Math.min(p.box, 4)] * 86400000 <= Date.now()).length;
   return (
-    <main className="pb-page screen no-nav" style={{ paddingBottom: 140 }}>
-      <div className="hdr"><BackButton /><h1 className="t" style={{ fontSize: 22 }}>Lecture de jeu</h1></div>
-      <p className="lead" style={{ marginTop: 12 }}>Un joueur qui lit vite le jeu joue plus juste. Deux entraînements : le <b>jeu libre</b>, où tu diriges toute l'attaque au doigt contre une défense qui réagit ; et des <b>questions de leçons</b> sur terrain.</p>
-      {matchDate ? (
-        <div className="pb-glass acc-match" style={{ marginTop: 12, padding: "12px 16px" }}>
-          <span className="lbl">Avant ton match</span>
-          <p className="pb-muted" style={{ margin: "6px 0 10px", fontSize: 14 }}>Cinq situations pour te mettre dans le jeu, sans te fatiguer.</p>
-          <button className="pb-btn lg block" onClick={() => onStart(5)}>Séance express de 5</button>
-        </div>
-      ) : null}
-      <div className="pb-glass acc-primary" style={{ marginTop: 12, padding: 16 }}>
-        <span className="lbl">Ton niveau</span>
-        <h2 className="s" style={{ margin: "6px 0 4px" }}>{LEVEL_LABEL[level]}</h2>
-        <p className="pb-muted" style={{ margin: 0, fontSize: 14 }}>Tu passes au niveau suivant quand tu réussis 75 % des situations du niveau d'avant.</p>
-        {me.position ? <p style={{ margin: "10px 0 0", fontSize: 14 }}>Séances réglées pour un <b>{(POSITION_LABEL[me.position] ?? me.position).toLowerCase()}</b>{focus.length ? <> qui travaille son <b>{focus.join(" et son ")}</b></> : null} : les situations de ton poste et de tes objectifs reviennent plus souvent.</p> : null}
+    <main className="pb-page screen no-nav" style={{ paddingBottom: 40 }}>
+      <div className="hdr"><BackButton /></div>
+      <h1 className="t" style={{ margin: "12px 0 16px" }}>Lecture de jeu</h1>
+
+      <section className="peint" style={{ "--c": "var(--cat-club)" } as React.CSSProperties}>
+        <svg className="lignes" viewBox="0 0 100 94" aria-hidden="true"><path d="M34 0V39H66V0M38 39A12 12 0 0 0 62 39M38 39A12 12 0 0 1 62 39M6 0V19.4A45 45 0 0 0 94 19.4V0M42 10A8 8 0 0 0 58 10M44 6H56" /></svg>
+        <div className="titre">Jeu libre</div>
+        <div className="infos" style={{ maxWidth: 270 }}>Tu dessines, toute l'attaque suit. La défense réagit en direct.</div>
+        <button className="pb-btn primary lg block" onClick={onReactive}><Icon name="play" size="sm" />Jouer</button>
+      </section>
+
+      <div className="pb-glass" style={{ marginTop: 12 }}>
+        {matchDate ? <button className="pb-li" onClick={() => onStart(5)}><Icon name="bolt" style={{ color: "var(--cat-match)" }} /><div className="t">Avant ton match<small>5 situations pour te mettre dedans</small></div><Icon name="right" size="sm" className="pb-muted" /></button> : null}
+        <button className="pb-li" onClick={() => onStart(10)}><Icon name="target" /><div className="t">Questions de match<small>10 situations sur le terrain</small></div><Icon name="right" size="sm" className="pb-muted" /></button>
+        <Link className="pb-li" to="/dessin"><Icon name="edit" /><div className="t">Tableau du coach<small>Dessine un système, la défense suit</small></div><Icon name="right" size="sm" className="pb-muted" /></Link>
       </div>
-      <div className="grid2 fill-last" style={{ marginTop: 12 }}>
-        <Stat k="Situations jouées" v={String(seen)} />
+
+      <h2 className="s" style={{ margin: "28px 0 10px" }}>Questions de match</h2>
+      <div className="grid2">
+        <Stat k="Niveau" v={<span style={{ fontSize: 24 }}>{LEVEL_LABEL[level]}</span>} />
         <Stat k="Réussite" v={seen ? String(Math.round((right / seen) * 100)) : "—"} unit={seen ? "%" : undefined} />
-        <Stat k="Maîtrisées" v={String(mastered)} unit={`/ ${bank.length}`} />
+        <Stat k="Maîtrisées" v={String(mastered)} unit={`sur ${bank.length}`} />
         <Stat k="À revoir" v={String(dueNow)} />
       </div>
       {weak.length ? (
-        <div className="pb-glass acc-basket" style={{ marginTop: 12, padding: "12px 16px" }}>
-          <span className="lbl">À travailler</span>
-          <ul style={{ margin: "8px 0 0", paddingLeft: 18, fontSize: 14, display: "grid", gap: 4 }}>{weak.map((w) => <li key={w.theme}>{w.theme} · {w.pct} % de réussite</li>)}</ul>
+        <div className="pb-glass" style={{ marginTop: 10, padding: 16 }}>
+          <b>À travailler</b>
+          {weak.map((w) => <div key={w.theme} className="row between" style={{ marginTop: 8, fontSize: 15 }}><span>{w.theme}</span><span className="pb-muted">{w.pct} % réussis</span></div>)}
         </div>
       ) : null}
-      <p className="pb-subtle" style={{ fontSize: 12, marginTop: 14 }}>Les situations que tu rates reviennent 1, 3, 7 puis 14 jours plus tard : c'est la répétition espacée, la méthode qui fixe le mieux ce qu'on apprend. Ton temps de décision est mesuré à chaque réponse.</p>
-      <div className="bottom-action" style={{ display: "grid", gap: 10 }}>
-        <button className="pb-btn primary lg block" onClick={onReactive}><Icon name="play" size="sm" />Jeu libre : dirige l'attaque</button>
-        <button className="pb-btn lg block" onClick={() => onStart(10)}>Questions de leçons · 10 situations</button>
-        <Link to="/dessin" className="pb-btn lg block">Tableau animé : dessine, la défense réagit</Link>
-      </div>
+      <p className="pb-subtle" style={{ fontSize: 15, lineHeight: "20px", margin: "14px 0 0" }}>À 75 % de réussite, tu passes au niveau suivant. Ce que tu rates revient quelques jours plus tard.{me.position ? ` Les questions sont choisies pour un ${(POSITION_LABEL[me.position] ?? me.position).toLowerCase()}${focus.length ? ` qui travaille : ${focus.join(", ")}` : ""}.` : ""}</p>
     </main>
   );
 }
@@ -142,9 +139,9 @@ function Play({ session, userId, progress, onAnswer, onQuit }: { session: Situat
 
   return (
     <main className="pb-page screen no-nav" style={{ paddingBottom: 150 }}>
-      <div className="hdr"><button className="pb-icon-btn sm" aria-label="Quitter la séance" onClick={onQuit}><Icon name="x" /></button><h1 className="t" style={{ fontSize: 18 }}>Situation {i + 1} sur {session.length}</h1></div>
+      <div className="hdr"><button className="pb-icon-btn sm" aria-label="Quitter la séance" onClick={onQuit}><Icon name="x" /></button><h1 className="t" style={{ fontSize: 26 }}>Situation {i + 1} sur {session.length}</h1></div>
       <div className="pb-glass acc-primary" style={{ marginTop: 14, padding: "14px 14px 16px", display: "grid", gap: 12, gridTemplateColumns: "minmax(0, 1fr)" }}>
-        <span className="pb-subtle" style={{ fontSize: 12 }}>{s.theme} · {LEVEL_LABEL[s.level]}</span>
+        <span className="pb-subtle" style={{ fontSize: 13 }}>{s.theme} · {LEVEL_LABEL[s.level]}</span>
         <p style={{ margin: 0, fontSize: 16, lineHeight: "23px", fontWeight: 600 }}>{ex.consigne}</p>
         {ex.type === "choix" ? (
           <>
@@ -155,7 +152,7 @@ function Play({ session, userId, progress, onAnswer, onQuit }: { session: Situat
                 return (
                   <button key={k} className="pb-btn block" disabled={Boolean(verdict)} onClick={() => answer(k === ex.bonne, k)}
                     style={{ justifyContent: "flex-start", textAlign: "left", height: "auto", minHeight: 48, padding: "12px 14px", opacity: 1, whiteSpace: "normal", lineHeight: "21px", minWidth: 0,
-                      borderColor: good ? "#2ecc71" : bad ? "#ff5c5c" : undefined, background: good ? "rgba(46,204,113,.15)" : bad ? "rgba(255,92,92,.15)" : undefined }}>{o}</button>
+                      borderColor: good ? "var(--success)" : bad ? "var(--danger)" : undefined, background: good ? "#1f5a4d" : bad ? "#5c2450" : undefined }}>{o}</button>
                 );
               })}
             </div>
@@ -164,7 +161,7 @@ function Play({ session, userId, progress, onAnswer, onQuit }: { session: Situat
         {ex.type === "joueur" ? (
           <>
             <Court scene={ex.scene} pick={{ value: verdict ? String(verdict.picked) : null, locked: Boolean(verdict), onPick: (id) => answer(id === ex.reponse, id) }} marks={marks} />
-            {!verdict ? <p className="pb-subtle" style={{ margin: 0, fontSize: 13 }}>Touche le joueur de ton choix.</p> : null}
+            {!verdict ? <p className="pb-subtle" style={{ margin: 0, fontSize: 14 }}>Touche le joueur de ton choix.</p> : null}
           </>
         ) : null}
         {ex.type === "trace" ? (
@@ -173,7 +170,7 @@ function Play({ session, userId, progress, onAnswer, onQuit }: { session: Situat
               drawing={{ path, onChange: (p) => { setPath(p); setBadStart(false); }, locked: Boolean(verdict), onBadStart: () => setBadStart(true) }} />
             {!verdict ? (
               <>
-                <p className="pb-subtle" style={{ margin: 0, fontSize: 13 }}>{badStart ? "Pose ton doigt sur ton joueur (le violet) puis glisse." : "Pose ton doigt sur ton joueur (le violet) et dessine son déplacement."}</p>
+                <p className="pb-subtle" style={{ margin: 0, fontSize: 14 }}>{badStart ? "Pose ton doigt sur ton joueur (le violet) puis glisse." : "Pose ton doigt sur ton joueur (le violet) et dessine son déplacement."}</p>
                 <div style={{ display: "flex", gap: 10 }}>
                   <button className="pb-btn lg" style={{ flex: 1 }} onClick={() => setPath([])} disabled={!path.length}>Effacer</button>
                   <button className="pb-btn primary lg" style={{ flex: 1 }} disabled={path.length < 3}
@@ -186,8 +183,8 @@ function Play({ session, userId, progress, onAnswer, onQuit }: { session: Situat
         {verdict ? (
           <>
             <Notice tone={verdict.ok ? "ok" : "error"}><strong>{verdict.ok ? "Bien lu. " : "Pas tout à fait. "}</strong>{ex.explication}</Notice>
-            {s.poste ? <div className="pb-glass inset" style={{ padding: "10px 12px", borderRadius: 14 }}><span className="lbl">Pour ton poste</span><p style={{ margin: "6px 0 0", fontSize: 14, lineHeight: "20px" }}>{s.poste}</p></div> : null}
-            <p className="pb-subtle" style={{ margin: 0, fontSize: 13 }}>Décision en {sec(verdict.ms)} s{progress.find((p) => p.ex_key === s.key)?.best_ms ? ` · ton record : ${sec(progress.find((p) => p.ex_key === s.key)!.best_ms)} s` : ""}{!verdict.ok ? " · cette situation reviendra bientôt" : ""}.</p>
+            {s.poste ? <div className="pb-glass inset" style={{ padding: "10px 12px", borderRadius: 14 }}><span className="lbl">Pour ton poste</span><p style={{ margin: "6px 0 0", fontSize: 15, lineHeight: "20px" }}>{s.poste}</p></div> : null}
+            <p className="pb-subtle" style={{ margin: 0, fontSize: 14 }}>Décision en {sec(verdict.ms)} s{progress.find((p) => p.ex_key === s.key)?.best_ms ? ` · ton record : ${sec(progress.find((p) => p.ex_key === s.key)!.best_ms)} s` : ""}{!verdict.ok ? " · cette situation reviendra bientôt" : ""}.</p>
           </>
         ) : null}
       </div>
@@ -208,7 +205,7 @@ function Done({ session, answers, prevMedian, onAgain, onClose }: { session: Sit
   const faster = prevMedian != null && r.medianMs != null ? r.medianMs < prevMedian : null;
   return (
     <main className="pb-page screen no-nav" style={{ paddingBottom: 150 }}>
-      <div className="hdr"><button className="pb-icon-btn sm" aria-label="Fermer" onClick={onClose}><Icon name="x" /></button><h1 className="t" style={{ fontSize: 20 }}>Bilan de la séance</h1></div>
+      <div className="hdr"><button className="pb-icon-btn sm" aria-label="Fermer" onClick={onClose}><Icon name="x" /></button><h1 className="t" style={{ fontSize: 26 }}>Bilan de la séance</h1></div>
       <div className="pb-glass acc-success" style={{ marginTop: 14, padding: 18, textAlign: "center" }}>
         <div className="pb-num" style={{ fontSize: 40, fontWeight: 800 }}>{r.ok} / {r.total}</div>
         <p className="pb-muted" style={{ margin: "6px 0 0" }}>{r.pct >= 90 ? "Excellente lecture." : r.pct >= 70 ? "Bonne lecture : les erreurs reviennent bientôt." : "Les erreurs d'aujourd'hui sont celles qui te font progresser."}</p>
@@ -217,7 +214,7 @@ function Done({ session, answers, prevMedian, onAgain, onClose }: { session: Sit
         <Stat k="Décision médiane" v={sec(r.medianMs)} unit="s" />
         <Stat k="Séance précédente" v={sec(prevMedian)} unit={prevMedian != null ? "s" : undefined} />
       </div>
-      {faster != null ? <p className="pb-subtle" style={{ fontSize: 13, margin: "8px 4px 0" }}>{faster ? "Tu décides plus vite que la dernière fois." : "Un peu plus lent que la dernière fois : la précision d'abord, la vitesse suit."}</p> : null}
+      {faster != null ? <p className="pb-subtle" style={{ fontSize: 14, margin: "8px 4px 0" }}>{faster ? "Tu décides plus vite que la dernière fois." : "Un peu plus lent que la dernière fois : la précision d'abord, la vitesse suit."}</p> : null}
       {missed.length ? (
         <>
           <div className="lbl section">À retenir</div>

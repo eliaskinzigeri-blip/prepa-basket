@@ -78,7 +78,7 @@ export function ReactiveGame({ position, startLevel, onExit, onAgain }: { positi
     const apres = readLevel(lvl.level).level, monte = ORDER.indexOf(apres) - ORDER.indexOf(lvl.level);
     return (
       <main className="pb-page screen no-nav" style={{ paddingBottom: 150 }}>
-        <div className="hdr"><button className="pb-icon-btn sm" aria-label="Fermer" onClick={onExit}><Icon name="x" /></button><h1 className="t" style={{ fontSize: 20 }}>Bilan</h1></div>
+        <div className="hdr"><button className="pb-icon-btn sm" aria-label="Fermer" onClick={onExit}><Icon name="x" /></button><h1 className="t" style={{ fontSize: 26 }}>Bilan</h1></div>
         <div className="pb-glass acc-success" style={{ marginTop: 14, padding: 18, textAlign: "center" }}>
           <div className="pb-num" style={{ fontSize: 40, fontWeight: 800 }}>{moyenne}<small style={{ fontSize: 18 }}> / 100</small></div>
           <p className="pb-muted" style={{ margin: "6px 0 0" }}>qualité moyenne de tes tirs</p>
@@ -87,7 +87,7 @@ export function ReactiveGame({ position, startLevel, onExit, onAgain }: { positi
           <Stat k="Bons tirs" v={String(notes.filter((n) => n >= 65).length)} unit={`/ ${notes.length}`} />
           <Stat k="Niveau" v={LABEL[apres]} />
         </div>
-        {monte ? <p className="pb-muted" style={{ fontSize: 14, marginTop: 12 }}>{monte > 0 ? "Niveau supérieur : la défense réagit plus vite." : "On redescend d'un niveau : la défense te laissera un peu plus de temps."}</p> : null}
+        {monte ? <p className="pb-muted" style={{ fontSize: 15, marginTop: 12 }}>{monte > 0 ? "Niveau supérieur : la défense réagit plus vite." : "On redescend d'un niveau : la défense te laissera un peu plus de temps."}</p> : null}
         <div className="bottom-action" style={{ display: "grid", gap: 10 }}>
           <button className="pb-btn primary lg block" onClick={onAgain}>Une autre séance</button>
           <button className="pb-btn lg block" onClick={onExit}>Retour</button>
@@ -102,11 +102,11 @@ export function ReactiveGame({ position, startLevel, onExit, onAgain }: { positi
     <main className="pb-page screen no-nav" style={{ paddingBottom: 24 }}>
       <div className="hdr">
         <button className="pb-icon-btn sm" aria-label="Quitter" onClick={onExit}><Icon name="x" /></button>
-        <h1 className="t" style={{ fontSize: 18, flex: 1 }}>{j.titre}</h1>
-        <span className="pb-muted pb-num" style={{ fontSize: 14 }}>{Math.min(LEN, notes.length + (fini || rejoue ? 0 : 1))}/{LEN}</span>
+        <h1 className="t" style={{ fontSize: 26, flex: 1 }}>{j.titre}</h1>
+        <span className="pb-muted pb-num" style={{ fontSize: 15 }}>{Math.min(LEN, notes.length + (fini || rejoue ? 0 : 1))}/{LEN}</span>
       </div>
-      <div role="progressbar" aria-label="Chrono de possession" aria-valuemin={0} aria-valuemax={REGLAGES[j.niveau].chrono} aria-valuenow={Math.ceil(j.reste)} style={{ height: 6, borderRadius: 3, margin: "14px 0 8px", background: "rgba(255,255,255,.1)", overflow: "hidden" }}>
-        <div style={{ height: "100%", width: `${part * 100}%`, background: part < 0.25 ? "#ff5c5c" : "var(--primary-bright)" }} />
+      <div role="progressbar" aria-label="Chrono de possession" aria-valuemin={0} aria-valuemax={REGLAGES[j.niveau].chrono} aria-valuenow={Math.ceil(j.reste)} style={{ height: 6, borderRadius: 3, margin: "14px 0 8px", background: "var(--bg-700)", overflow: "hidden" }}>
+        <div style={{ height: "100%", width: `${part * 100}%`, background: part < 0.25 ? "var(--danger)" : "#fff" }} />
       </div>
       <div style={{ margin: "0 -8px" }}>
         <LiveCourt jeu={j} bloque={!!j.fin}
@@ -118,7 +118,7 @@ export function ReactiveGame({ position, startLevel, onExit, onAgain }: { positi
         {v ? (
           <div className={`pb-glass ${v.ton === "ok" ? "acc-success" : v.ton === "error" ? "acc-match" : "acc-primary"}`} style={{ padding: 16 }}>
             <h2 className="s" style={{ margin: 0, fontSize: 18, color: v.ton === "ok" ? "var(--success)" : undefined }}>{v.titre}</h2>
-            <p className="pb-muted" style={{ margin: "6px 0 14px", fontSize: 14, lineHeight: "20px" }}>{v.texte}</p>
+            <p className="pb-muted" style={{ margin: "6px 0 14px", fontSize: 15, lineHeight: "20px" }}>{v.texte}</p>
             <div className="grid2">
               <button className="pb-btn lg" onClick={recommencer}>Rejouer</button>
               <button className="pb-btn primary lg" onClick={suivante}>{notes.length >= LEN ? "Mon bilan" : "Suivante"}</button>
@@ -127,7 +127,7 @@ export function ReactiveGame({ position, startLevel, onExit, onAgain }: { positi
         ) : (
           <>
             <p style={{ margin: 0, fontSize: 15, lineHeight: "21px", fontWeight: 600 }}>{j.consigne}</p>
-            <p className="pb-muted" style={{ margin: "6px 0 0", fontSize: 13, lineHeight: "19px" }}>Tu diriges toute l'attaque. Trace un trait depuis n'importe lequel : il le suit. Le violet a le ballon : trait vers un coéquipier, passe ; vers le cercle, tir.</p>
+            <p className="pb-muted" style={{ margin: "6px 0 0", fontSize: 14, lineHeight: "19px" }}>Tu diriges toute l'attaque. Trace un trait depuis n'importe lequel : il le suit. Le blanc a le ballon : trait vers un coéquipier, passe ; vers le cercle, tir.</p>
           </>
         )}
       </div>

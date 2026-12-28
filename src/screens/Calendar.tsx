@@ -102,7 +102,7 @@ export default function Calendar() {
             )) : <p className="pb-muted" style={{ margin: 0 }}>Rien de prévu ce jour-là.</p>}
           </div>
           {selected && MOVABLE.has(selected.type) && selected.status === "planned" ? (
-            <p className="pb-subtle" style={{ fontSize: 13, marginTop: 10 }}>Astuce : maintiens une séance dans la grille et fais-la glisser vers un créneau en vert.</p>
+            <p className="pb-subtle" style={{ fontSize: 14, marginTop: 10 }}>Astuce : maintiens une séance dans la grille et fais-la glisser vers un créneau en vert.</p>
           ) : null}
         </>
       ) : view === "month" ? (
@@ -119,7 +119,7 @@ export default function Calendar() {
 }
 
 function Legend() {
-  const items: [string, string][] = [["Cours", "rgba(255,255,255,.25)"], ["Workout", CAT_COLOR.workout], ["Basket", CAT_COLOR.basket], ["Club", CAT_COLOR.club], ["Match", CAT_COLOR.match], ["Repos", CAT_COLOR.rest]];
+  const items: [string, string][] = [["Cours", "var(--bg-600)"], ["Workout", CAT_COLOR.workout], ["Basket", CAT_COLOR.basket], ["Club", CAT_COLOR.club], ["Match", CAT_COLOR.match], ["Repos", CAT_COLOR.rest]];
   return (
     <div className="wrap" style={{ marginTop: 10, gap: 12, font: "500 12px var(--font-sans)", color: "var(--ink-muted)" }}>
       {items.map(([l, c]) => <span key={l} className="row" style={{ gap: 5 }}><span className="sw" style={{ background: c }} />{l}</span>)}
@@ -198,11 +198,11 @@ function WeekGrid({ days, selectedDay, selectedId, onSelect, onMove }: {
         const len = dragged ? (dragged.end_min ?? 0) - (dragged.start_min ?? 0) : 0;
         const fitsHere = drag && freeByDay?.[i].some((f) => drag.date === d && drag.start >= f.start && drag.start + len <= f.end);
         return (
-          <div key={d} className={`cal-col${drag && drag.date === d && fitsHere ? " drop-ok" : ""}`} style={{ background: d === selectedDay ? "rgba(255,255,255,.03)" : undefined }}>
+          <div key={d} className={`cal-col${drag && drag.date === d && fitsHere ? " drop-ok" : ""}`} style={{ background: d === selectedDay ? "#261a52" : undefined }}>
             {freeByDay?.[i].map((f, k) => (
-              <div key={k} aria-hidden="true" style={{ position: "absolute", left: 0, right: 0, top: y(f.start), height: y(f.end) - y(f.start), background: "rgba(61,220,151,.10)", borderRadius: 8 }} />
+              <div key={k} aria-hidden="true" style={{ position: "absolute", left: 0, right: 0, top: y(f.start), height: y(f.end) - y(f.start), background: "#23484a", borderRadius: 8 }} />
             ))}
-            {rest ? <div className="pb-ev c-rest" style={{ position: "absolute", inset: 0, opacity: 0.45, padding: 0 }} aria-label="Repos" /> : null}
+            {rest ? <div className="pb-ev c-rest" style={{ position: "absolute", inset: 0, padding: 0, background: "repeating-linear-gradient(135deg,#2a1e5c 0 5px,transparent 5px 11px)" }} aria-label="Repos" /> : null}
             {classesByDay[i].map((s, k) => (
               <div key={k} className={`pb-ev ${s.kind === "club" ? "c-club" : "class"}`} style={{ position: "absolute", left: 1, right: 1, top: y(s.start_min), height: Math.max(8, y(s.end_min) - y(s.start_min)), padding: 0 }}
                 title={`${s.kind === "club" ? "Entraînement club" : s.kind === "blocked" ? s.label ?? "Bloqué" : "Cours"} ${range(s.start_min, s.end_min)}`} />
@@ -241,7 +241,7 @@ function DayRow({ e, highlighted, onOpen, onGo }: { e: CalEvent; highlighted: bo
           <Icon name={tile} />{e.start_min != null ? <span>{range(e.start_min, null)}</span> : null}
         </button>
         <button style={{ flex: 1, minWidth: 0, background: "none", border: 0, textAlign: "left", padding: 0 }} onClick={onOpen} aria-label={`${e.title}, ${sub}`}>
-          <h4>{e.title}{isDone(e) ? <span style={{ color: "var(--success)" }}> ✓</span> : isPartial(e) ? <span style={{ color: "var(--heat)", fontWeight: 500, fontSize: 13 }}> · partiellement faite</span> : null}</h4><p>{sub}</p>
+          <h4>{e.title}{isDone(e) ? <span style={{ color: "var(--success)" }}> ✓</span> : isPartial(e) ? <span style={{ color: "var(--heat)", fontWeight: 500, fontSize: 14 }}> · partiellement faite</span> : null}</h4><p>{sub}</p>
         </button>
         {MOVABLE.has(e.type) && e.status === "planned" ? <button className="pb-btn primary" style={{ padding: "0 16px" }} onClick={onGo}>Go</button> : null}
       </div>
@@ -285,7 +285,7 @@ function MonthView({ month, onPick, onMonth }: { month: string; onPick: (d: stri
 function MatchList({ onOpen }: { onOpen: (id: string) => void }) {
   const { events, profile } = useApp();
   const list = events.filter((e) => e.type === "match").sort((a, b) => a.date.localeCompare(b.date));
-  if (!list.length) return <div className="pb-glass empty"><Icon name="trophy" size="lg" className="pb-muted" /><b>Aucun match</b><p className="pb-muted" style={{ margin: 0, fontSize: 14 }}>{profile?.ffbb_team ? "Ils apparaîtront à la prochaine synchro FFBB." : "Connecte ton club FFBB dans le Profil, ou ajoute un match avec +."}</p></div>;
+  if (!list.length) return <div className="pb-glass empty"><Icon name="trophy" size="lg" className="pb-muted" /><b>Aucun match</b><p className="pb-muted" style={{ margin: 0, fontSize: 15 }}>{profile?.ffbb_team ? "Ils apparaîtront à la prochaine synchro FFBB." : "Connecte ton club FFBB dans le Profil, ou ajoute un match avec +."}</p></div>;
   return (
     <div className="pb-glass" style={{ padding: "4px 0" }}>
       {list.map((e) => (
@@ -339,7 +339,7 @@ function BlockSheet({ date, onClose, onDone }: { date: string; onClose: () => vo
   return (
     <Sheet title="Bloquer un créneau" onClose={onClose}>
       <form className="col" onSubmit={submit}>
-        <p className="pb-muted" style={{ margin: 0, fontSize: 14 }}>Contrôle, cours décalé, rendez-vous : la séance prévue est replacée toute seule.</p>
+        <p className="pb-muted" style={{ margin: 0, fontSize: 15 }}>Contrôle, cours décalé, rendez-vous : la séance prévue est replacée toute seule.</p>
         <div className="field"><label className="lbl" htmlFor="bl-l">Motif</label><input id="bl-l" className="input" value={label} onChange={(e) => setLabel(e.target.value)} /></div>
         <div className="field"><label className="lbl" htmlFor="bl-d">Date</label><input id="bl-d" className="input" type="date" min={today()} value={d} onChange={(e) => setD(e.target.value)} /></div>
         <div className="grid2">

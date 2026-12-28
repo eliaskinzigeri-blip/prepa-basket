@@ -30,6 +30,9 @@ const updateSW = isNative() ? (() => Promise.resolve()) as unknown as ReturnType
 });
 document.addEventListener("visibilitychange", () => { if (document.hidden && pending && !busy()) updateSW(true); });
 
+// Safari sur iPhone n'affiche l'état « enfoncé » (:active) des boutons que si la page écoute le toucher
+document.addEventListener("touchstart", () => undefined, { passive: true });
+
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
     {/* startTransition : en changeant d'onglet, l'écran actuel reste affiché le temps que le suivant se charge (pas d'écran vide) */}

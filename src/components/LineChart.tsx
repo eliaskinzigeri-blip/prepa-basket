@@ -7,7 +7,7 @@ interface Point { label: string; value: number | null }
 export const LineChart = memo(function LineChart({ points, unit, digits = 0, ariaLabel }: { points: Point[]; unit: string; digits?: number; ariaLabel: string }) {
   const W = 320, H = 150, L = 34, R = 14, T = 20, B = 22;
   const vals = points.map((p) => p.value).filter((v): v is number => v != null);
-  if (vals.length === 0) return <p className="pb-muted" style={{ margin: "16px 0", fontSize: 14 }}>Pas encore de mesure sur cette période.</p>;
+  if (vals.length === 0) return <p className="pb-muted" style={{ margin: "16px 0", fontSize: 15 }}>Pas encore de mesure sur cette période.</p>;
   let lo = Math.min(...vals), hi = Math.max(...vals);
   if (hi - lo < 1e-6) { lo -= 1; hi += 1; }
   const pad = (hi - lo) * 0.15;
@@ -23,18 +23,18 @@ export const LineChart = memo(function LineChart({ points, unit, digits = 0, ari
   const tip = `${num(lastVal, digits)}${unit === "%" ? " %" : ` ${unit}`}`;
   return (
     <svg viewBox={`0 0 ${W} ${H}`} className="chart" style={{ width: "100%", display: "block", marginTop: 10 }} role="img" aria-label={`${ariaLabel} : dernière valeur ${tip}`}>
-      <g stroke="rgba(255,255,255,.08)">{grid.map((g) => <path key={g} d={`M${L} ${y(g).toFixed(1)}H${W}`} />)}</g>
-      <g fontSize="10" fill="#8592b8">
+      <g stroke="#3a2c77">{grid.map((g) => <path key={g} d={`M${L} ${y(g).toFixed(1)}H${W}`} />)}</g>
+      <g fontSize="11" fill="#a398cf">
         {grid.map((g) => <text key={g} x="0" y={y(g) + 3}>{num(g, digits)}</text>)}
         {points.map((p, i) => (i % every === 0 || i === points.length - 1 ? <text key={i} x={x(i)} y={H - 4} textAnchor="middle">{p.label}</text> : null))}
       </g>
-      {pts.length > 1 ? <path d={`${line}V${H - B}H${pts[0][0].toFixed(1)}Z`} fill="rgba(140,123,255,.15)" /> : null}
-      <path d={line} fill="none" stroke="var(--primary-bright)" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+      {pts.length > 1 ? <path d={`${line}V${H - B}H${pts[0][0].toFixed(1)}Z`} fill="#382a75" /> : null}
+      <path d={line} fill="none" stroke="var(--primary-bright)" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
       <g fill="var(--primary-bright)">{pts.slice(0, -1).map(([a, b], i) => <circle key={i} cx={a} cy={b} r="3.5" />)}</g>
       <circle cx={last[0]} cy={last[1]} r="6" fill="#fff" stroke="var(--primary-bright)" strokeWidth="3" />
       <g transform={`translate(${Math.min(W - 66, Math.max(L, last[0] - 31))} ${Math.max(0, last[1] - 34)})`}>
         <rect width="62" height="22" rx="11" fill="#fff" />
-        <text x="31" y="15" textAnchor="middle" fontFamily="Inter Display" fontWeight="600" fontSize="12" fill="#081233">{tip}</text>
+        <text x="31" y="15" textAnchor="middle" style={{ fontFamily: "var(--font-display)" }} fontWeight="750" fontSize="14" fill="#160e33">{tip}</text>
       </g>
     </svg>
   );

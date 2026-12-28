@@ -32,7 +32,7 @@ export default function ShootHistory() {
 
   return (
     <main className="pb-page screen no-nav" style={{ paddingBottom: 40 }}>
-      <div className="hdr"><BackButton /><div style={{ flex: 1, paddingLeft: 6 }}><b style={{ fontSize: 17 }}>Mes sessions de shoot</b><div className="pb-subtle" style={{ fontSize: 13 }}>{list.length} session{list.length > 1 ? "s" : ""}</div></div></div>
+      <div className="hdr"><BackButton /><div style={{ flex: 1, paddingLeft: 6 }}><b style={{ fontSize: 17 }}>Mes sessions de shoot</b><div className="pb-subtle" style={{ fontSize: 14 }}>{list.length} session{list.length > 1 ? "s" : ""}</div></div></div>
       {error ? <div style={{ marginTop: 14 }}><Notice tone="error">Impossible de charger tes sessions. Vérifie ta connexion et réessaie.</Notice></div> : null}
 
       <div className="lbl section">Joueurs</div>
@@ -66,7 +66,7 @@ export default function ShootHistory() {
           })}
         </div>
       ) : <Notice>Pas encore de session de shoot. Lance-en une depuis l'accueil.</Notice>}
-      <p className="pb-subtle" style={{ fontSize: 12, marginTop: 10 }}>Les replays vidéo restent sur le téléphone qui a filmé.</p>
+      <p className="pb-subtle" style={{ fontSize: 13, marginTop: 10 }}>Les replays vidéo restent sur le téléphone qui a filmé.</p>
     </main>
   );
 }

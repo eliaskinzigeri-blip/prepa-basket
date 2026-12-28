@@ -20,7 +20,7 @@ export default function ExerciseDetail() {
   return (
     <main className="pb-page screen no-nav">
       <div className="hdr"><BackButton /></div>
-      <div className="pb-glass hero" style={{ height: 220, position: "relative", overflow: "hidden", marginTop: 8, background: "radial-gradient(70% 70% at 50% 60%, rgba(122,99,255,.35), transparent 70%),var(--glass-100)" }}>
+      <div className="pb-glass hero" style={{ height: 220, position: "relative", overflow: "hidden", marginTop: 8 }}>
         <ExerciseAnim pattern={ex.pattern} photo={ex.photo} name={ex.name} anim={ex.anim} video={ex.video} />
       </div>
       <h1 className="t" style={{ margin: "18px 0 6px" }}>{ex.name}</h1>
@@ -41,7 +41,7 @@ export default function ExerciseDetail() {
           ))}
         </div>
       ) : <p className="pb-muted">Aucune alternative avec le matériel de ce lieu.</p>}
-      <p className="pb-subtle" style={{ fontSize: 12, marginTop: 20 }}>
+      <p className="pb-subtle" style={{ fontSize: 13, marginTop: 20 }}>
         {/^\d+$/.test(ex.id) ? "Consignes issues du jeu de données exercises-dataset (licence MIT)." : "Consignes traduites de free-exercise-db (domaine public)."}
         {ex.photo ? " Photos : free-exercise-db (domaine public)." : ""}
       </p>

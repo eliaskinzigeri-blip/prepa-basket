@@ -115,10 +115,10 @@ export default function Scale() {
         </span>
         <b style={{ fontSize: 15 }}>{STATE_TEXT[state]}</b>
         {saved ? (
-          <span className="pb-muted" style={{ fontSize: 14 }}>
+          <span className="pb-muted" style={{ fontSize: 15 }}>
             {[saved.fat_pct != null ? `Masse grasse ${num(saved.fat_pct, 1)} %` : null, saved.muscle_kg != null ? `Masse musculaire ${num(saved.muscle_kg, 1)} kg` : null, saved.bmr != null ? `Métabolisme ${num(saved.bmr)} kcal/j` : null].filter(Boolean).join(" · ") || "Poids seul : la balance n'a pas envoyé la composition corporelle."}
           </span>
-        ) : running ? <span className="pb-muted" style={{ fontSize: 13 }}>{known?.name ?? "Balance"} · pieds nus pour la masse grasse</span> : null}
+        ) : running ? <span className="pb-muted" style={{ fontSize: 14 }}>{known?.name ?? "Balance"} · pieds nus pour la masse grasse</span> : null}
       </section>
 
       <div className="col" style={{ gap: 10, marginTop: 14 }}>
@@ -132,7 +132,7 @@ export default function Scale() {
         <Chip active={male} onClick={() => setSex(true)}>Garçon</Chip>
         <Chip active={!male} onClick={() => setSex(false)}>Fille</Chip>
       </div>
-      <p className="pb-subtle" style={{ fontSize: 13, margin: "6px 2px 0" }}>
+      <p className="pb-subtle" style={{ fontSize: 14, margin: "6px 2px 0" }}>
         {user.age} ans · {user.heightCm} cm, d'après ton profil. Ces réglages sont envoyés à la balance à chaque pesée.
       </p>
 
@@ -146,7 +146,7 @@ export default function Scale() {
         <button className="pb-btn" style={{ margin: "8px 0" }} onClick={() => navigator.clipboard?.writeText(log.join("\n")).then(() => setCopied(true))}>
           <Icon name={copied ? "check" : "edit"} size="sm" />{copied ? "Journal copié" : "Copier le journal"}
         </button>
-        <pre className="pb-glass" style={{ padding: 12, fontSize: 11, whiteSpace: "pre-wrap", wordBreak: "break-all", maxHeight: 260, overflow: "auto", margin: 0 }} translate="no">{log.join("\n") || "Rien pour l'instant."}</pre>
+        <pre className="pb-glass" style={{ padding: 12, fontSize: 13, whiteSpace: "pre-wrap", wordBreak: "break-all", maxHeight: 260, overflow: "auto", margin: 0 }} translate="no">{log.join("\n") || "Rien pour l'instant."}</pre>
       </details>
 
       <BottomAction>

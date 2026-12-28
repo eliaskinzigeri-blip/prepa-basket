@@ -25,17 +25,17 @@ export function VfcCard() {
 
   if (measured) {
     return (
-      <Link to="/sommeil" className="pb-glass pb-li" style={{ marginTop: 14, borderRadius: 20 }}>
-        <div className="pb-tile" style={{ width: 44, height: 44, color: "var(--cat-match)" }}><Icon name="heart" size="sm" /></div>
-        <div className="t">VFC ce matin : {h ? `${h.today} ms` : "mesurée"}<small>{h ? `Zone normale ${h.low} à ${h.high} ms` : `Encore ${hrvCalibration(points, t)} matin(s) pour connaître ta zone normale`}</small></div>
+      <Link to="/sommeil" className="pb-glass pb-li" style={{ marginTop: 10 }}>
+        <Icon name="heart" style={{ color: "var(--danger)" }} />
+        <div className="t">VFC ce matin : {h ? `${h.today} ms` : "mesurée"}<small>{h ? `Zone normale ${h.low} à ${h.high} ms` : `Encore ${hrvCalibration(points, t)} mesures pour connaître ta zone normale`}</small></div>
         {r.level ? <ReadyDot level={r.level} /> : <Icon name="right" size="sm" className="pb-muted" />}
       </Link>
     );
   }
   if (nowMin() >= 12 * 60) return null;
   return (
-    <Link to="/test/fc-repos?court=1" className="pb-glass pb-li" style={{ marginTop: 14, borderRadius: 20 }}>
-      <div className="pb-tile" style={{ width: 44, height: 44, color: "var(--cat-match)" }}><Icon name="heart" size="sm" /></div>
+    <Link to="/test/fc-repos?court=1" className="pb-glass pb-li" style={{ marginTop: 10 }}>
+      <Icon name="heart" style={{ color: "var(--danger)" }} />
       <div className="t">Avant de te lever : mesure ta VFC<small>3 min allongé avec ta ceinture{sessionToday ? " : ta séance du jour s'y adapte" : ""}</small></div>
       <Icon name="right" size="sm" className="pb-muted" />
     </Link>
@@ -70,12 +70,12 @@ export default function VfcScreen() {
             <div className="row between"><span>Ce matin</span><b className="pb-num" style={{ fontSize: 20 }}>{h.today} ms</b></div>
             <div className="row between"><span>Moyenne des 7 derniers jours</span><b className="pb-num">{h.week} ms</b></div>
             <div className="row between"><span>Ta zone normale</span><b className="pb-num">{h.low} à {h.high} ms</b></div>
-            <span className="pb-muted" style={{ fontSize: 14 }}>{h.drop ? "Forte baisse ce matin (fatigue, stress ou début de maladie) : séance allégée." : h.trendLow ? "En baisse depuis plusieurs jours : la fatigue s'installe, séance allégée." : "Dans ta zone normale : séance normale."}</span>
+            <span className="pb-muted" style={{ fontSize: 15 }}>{h.drop ? "Forte baisse ce matin (fatigue, stress ou début de maladie) : séance allégée." : h.trendLow ? "En baisse depuis plusieurs jours : la fatigue s'installe, séance allégée." : "Dans ta zone normale : séance normale."}</span>
           </>
         ) : (
-          <span className="pb-muted" style={{ fontSize: 14 }}>{calib > 0 ? `Encore ${calib} matin${calib > 1 ? "s" : ""} de mesure pour connaître ta zone normale.` : "Pas encore de mesure ce matin."}</span>
+          <span className="pb-muted" style={{ fontSize: 15 }}>{calib > 0 ? `Encore ${calib} matin${calib > 1 ? "s" : ""} de mesure pour connaître ta zone normale.` : "Pas encore de mesure ce matin."}</span>
         )}
-        <span className="pb-subtle" style={{ fontSize: 12 }}>
+        <span className="pb-subtle" style={{ fontSize: 13 }}>
           Ta zone normale, c'est ta moyenne des 30 derniers jours, à plus ou moins un demi-écart-type. Seule la tendance sur 7 jours, ou une forte baisse d'un coup, change ta séance : un matin un peu bas ne veut rien dire.
           Pour que ce soit fiable : mesure-toi chaque matin au réveil, allongé, dans la même position.
         </span>

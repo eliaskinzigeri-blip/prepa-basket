@@ -53,7 +53,7 @@ export function GroupReview({ cards, onChange, names, saving, onSave }: {
   const ids = cards.map((c) => identity(c, names)?.key);
   const merged = ids.some((k, i) => k && ids.indexOf(k) !== i);
   return (
-    <div className="pb-glass hero" style={{ padding: 16, background: "rgba(13,27,77,.96)", maxHeight: "78vh", overflowY: "auto" }}>
+    <div className="pb-glass hero" style={{ padding: 16, background: "var(--bg-900)", maxHeight: "78vh", overflowY: "auto" }}>
       <b style={{ fontSize: 16 }}>{cards.length > 1 ? `${cards.length} joueurs repérés` : cards.length ? "1 joueur repéré" : "Aucun tir compté"}</b>
       <p className="pb-muted" style={{ margin: "4px 0 12px", fontSize: 14 }}>Dis qui est qui et corrige le comptage si besoin. La même personne sur deux photos : donne-lui le même nom, ses tirs seront regroupés.</p>
       <datalist id={listId}>{[...new Set(names.values())].map((n) => <option key={n} value={n} />)}</datalist>

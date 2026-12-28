@@ -107,19 +107,19 @@ function TrackfitSettings() {
       <h1 className="t" style={{ margin: "18px 0 6px" }}>TrackFit</h1>
       <p className="lead" style={{ marginBottom: 18 }}>Poids, masse grasse, masse musculaire et fréquence cardiaque au repos, mis à jour en moins d'une minute.</p>
       <Link to="/pesee" className="pb-btn primary lg block" style={{ marginBottom: 14 }}><Icon name="scale" size="sm" />Me peser directement en Bluetooth</Link>
-      <p className="pb-subtle" style={{ fontSize: 13, margin: "0 2px 14px" }}>Le plus simple : l'app lit la balance elle-même, sans raccourci. Le raccourci ci-dessous ne sert que si tu préfères passer par l'app FitTrack.</p>
+      <p className="pb-subtle" style={{ fontSize: 14, margin: "0 2px 14px" }}>Le plus simple : l'app lit la balance elle-même, sans raccourci. Le raccourci ci-dessous ne sert que si tu préfères passer par l'app FitTrack.</p>
       {p.trackfit_connected ? (
         <div className="col">
           <Notice tone="ok">Connecté · dernière synchro {ago(p.trackfit_synced_at)}.</Notice>
           <TrackfitGuide token={p.trackfit_token} />
           <button className="pb-btn lg danger" onClick={disconnect}>Déconnecter TrackFit</button>
-          <p className="pb-subtle" style={{ fontSize: 13, margin: 0 }}>Une fois déconnecté, tu saisis ton poids à la main dans Progrès › Mesures.</p>
+          <p className="pb-subtle" style={{ fontSize: 14, margin: 0 }}>Une fois déconnecté, tu saisis ton poids à la main dans Progrès › Mesures.</p>
         </div>
       ) : (
         <div className="col">
           <label className="pb-glass" style={{ padding: 16, display: "flex", gap: 12, alignItems: "flex-start", cursor: "pointer" }}>
             <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} style={{ width: 22, height: 22, marginTop: 2, accentColor: "var(--primary)" }} />
-            <span style={{ fontSize: 14, lineHeight: "21px" }}>J'accepte que Prépa Basket reçoive mes données corporelles depuis TrackFit pour suivre ma progression. Elles ne sont jamais partagées.</span>
+            <span style={{ fontSize: 15, lineHeight: "21px" }}>J'accepte que Prépa Basket reçoive mes données corporelles depuis TrackFit pour suivre ma progression. Elles ne sont jamais partagées.</span>
           </label>
           <button className="pb-btn primary lg" disabled={!consent} onClick={connect}>Connecter TrackFit</button>
         </div>
@@ -154,7 +154,7 @@ function AccountSettings() {
         <button className="pb-li" onClick={() => supabase.auth.signOut().then(() => window.location.assign("/"))}><Icon name="logout" className="pb-muted" /><div className="t">Se déconnecter</div></button>
         <button className="pb-li" onClick={() => setConfirm(true)}><Icon name="trash" style={{ color: "var(--danger)" }} /><div className="t" style={{ color: "var(--danger)" }}>Supprimer mon compte<small>Toutes tes données sont effacées</small></div></button>
       </div>
-      <p className="pb-subtle" style={{ fontSize: 12, marginTop: 20 }}>Exercices : textes du jeu de données exercises-dataset (MIT). Suivi caméra : MediaPipe (Apache 2.0). Calendriers FFBB via ffbb-data-client (projet tiers, non officiel).</p>
+      <p className="pb-subtle" style={{ fontSize: 13, marginTop: 20 }}>Exercices : textes du jeu de données exercises-dataset (MIT). Suivi caméra : MediaPipe (Apache 2.0). Calendriers FFBB via ffbb-data-client (projet tiers, non officiel).</p>
       {confirm ? (
         <Sheet title="Supprimer ton compte ?" onClose={() => setConfirm(false)}>
           <p style={{ marginTop: 0 }}>Profil, programme, séances, mesures et vidéos de ce téléphone seront supprimés définitivement.</p>
@@ -191,7 +191,7 @@ function StepTests({ draft, set }: StepProps) {
           </button>
         ))}
       </div>
-      <p className="pb-muted" style={{ margin: 0, fontSize: 14 }}>Les tests suivent tes objectifs. Plus ils sont rapprochés, plus vite l'estimation du délai s'appuie sur ta vraie progression ; en dessous de 3 semaines, les écarts entre deux tests sont souvent plus petits que la précision de la mesure.</p>
+      <p className="pb-muted" style={{ margin: 0, fontSize: 15 }}>Les tests suivent tes objectifs. Plus ils sont rapprochés, plus vite l'estimation du délai s'appuie sur ta vraie progression ; en dessous de 3 semaines, les écarts entre deux tests sont souvent plus petits que la précision de la mesure.</p>
     </div>
   );
 }

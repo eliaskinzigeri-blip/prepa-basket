@@ -47,7 +47,7 @@ export default function Body() {
 
   return (
     <main className="pb-page screen no-nav">
-      <div className="hdr"><BackButton /><h1 className="t" style={{ fontSize: 22 }}>Mesures corporelles</h1></div>
+      <div className="hdr"><BackButton /><h1 className="t" style={{ fontSize: 26 }}>Mesures corporelles</h1></div>
       <div className="pb-glass" style={{ padding: "4px 0", marginTop: 12 }}>
         <div className="pb-li">
           <div className="t">TrackFit<small>{profile?.trackfit_connected ? `Synchro ${ago(profile.trackfit_synced_at)}` : "Non connecté · saisie manuelle"}</small></div>
@@ -78,7 +78,7 @@ export default function Body() {
           </div>
           {msg ? <Notice tone={msg.tone}>{msg.text}</Notice> : null}
         </form>
-      ) : <p className="pb-subtle" style={{ fontSize: 13 }}>Pour saisir tes mesures à la main, déconnecte TrackFit dans <Link className="link" to="/profil/trackfit">Profil › TrackFit</Link>.</p>}
+      ) : <p className="pb-subtle" style={{ fontSize: 14 }}>Pour saisir tes mesures à la main, déconnecte TrackFit dans <Link className="link" to="/profil/trackfit">Profil › TrackFit</Link>.</p>}
       <div className="lbl section">Historique</div>
       <div className="pb-glass" style={{ padding: "4px 0" }}>
         {history.length ? history.map((m) => (

@@ -120,7 +120,7 @@ function Live({ session, snap, onExit }: { session: RowSession; snap: RowSnapsho
       <div className="hdr">
         <IconButton icon="x" label="Terminer la séance" small onClick={onExit} />
         <div style={{ flex: 1, textAlign: "center", minWidth: 0 }}>
-          <div className="pb-subtle" style={{ fontSize: 13 }}>Bloc {snap.index + 1} / {snap.count}</div>
+          <div className="pb-subtle" style={{ fontSize: 14 }}>Bloc {snap.index + 1} / {snap.count}</div>
           <h1 style={{ margin: 0, font: "600 15px/20px var(--font-sans)" }}>{iv.label}</h1>
         </div>
         <LinkPill snap={snap} />
@@ -145,8 +145,8 @@ function Live({ session, snap, onExit }: { session: RowSession; snap: RowSnapsho
       {snap.notice ? <Notice>{snap.notice}</Notice> : null}
 
       <div className="grid2" style={{ marginTop: 2 }}>
-        <div className="pb-glass pb-stat" style={{ padding: 12 }}><span className="k">Cadence</span><span className="v" style={{ fontSize: 26 }}>{snap.spm || "–"}<small>coups/min</small></span><span className="pb-subtle" style={{ fontSize: 12 }}>cible {iv.spm[0]}–{iv.spm[1]}</span></div>
-        <div className="pb-glass pb-stat" style={{ padding: 12 }}><span className="k">Cœur</span><span className="v" style={{ fontSize: 26 }}>{snap.hr || "–"}<small>{snap.hr ? "bpm" : ""}</small></span><span className="pb-subtle" style={{ fontSize: 12 }}>{snap.hr ? " " : "sans ceinture"}</span></div>
+        <div className="pb-glass pb-stat" style={{ padding: 12 }}><span className="k">Cadence</span><span className="v" style={{ fontSize: 26 }}>{snap.spm || "–"}<small>coups/min</small></span><span className="pb-subtle" style={{ fontSize: 13 }}>cible {iv.spm[0]}–{iv.spm[1]}</span></div>
+        <div className="pb-glass pb-stat" style={{ padding: 12 }}><span className="k">Cœur</span><span className="v" style={{ fontSize: 26 }}>{snap.hr || "–"}<small>{snap.hr ? "bpm" : ""}</small></span><span className="pb-subtle" style={{ fontSize: 13 }}>{snap.hr ? " " : "sans ceinture"}</span></div>
       </div>
 
       <div className="pb-glass rw-res">
@@ -186,7 +186,7 @@ function Transition({ junior, onReady }: { junior: boolean; onReady: () => void 
           <path d="M170 98h124" stroke="rgba(255,255,255,.4)" strokeWidth="3" strokeDasharray="6 7" />
           <path d="M280 80c-50-44-116-58-160-34M128 40l-8 6 10 3" stroke="var(--primary-bright)" strokeWidth="2" />
         </svg>
-        <figcaption className="pb-muted" style={{ fontSize: 13, marginTop: 8 }}>La partie arrière se rabat : le rameur devient un banc fermé.</figcaption>
+        <figcaption className="pb-muted" style={{ fontSize: 14, marginTop: 8 }}>La partie arrière se rabat : le rameur devient un banc fermé.</figcaption>
       </figure>
       <ol className="pb-glass" style={{ padding: "4px 0", margin: "12px 0", listStyle: "none" }}>
         {FOLD.map((s, i) => <li key={s} className="pb-li"><b className="pb-num" style={{ width: 22, color: "var(--primary-bright)" }}>{i + 1}</b><div className="t" style={{ fontWeight: 400 }}>{s}</div></li>)}

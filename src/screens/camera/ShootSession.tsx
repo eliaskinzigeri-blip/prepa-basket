@@ -198,7 +198,7 @@ export default function ShootSession() {
       const nose = c.lms[LM.nose];
       if (!name || !nose) continue;
       const w = ctx.measureText(name).width + 14;
-      ctx.fillStyle = "rgba(13,27,77,.75)"; ctx.fillRect(m.x(nose.x) - w / 2, m.y(nose.y) - 52, w, 22);
+      ctx.fillStyle = "var(--camera-scrim)"; ctx.fillRect(m.x(nose.x) - w / 2, m.y(nose.y) - 52, w, 22);
       ctx.fillStyle = "#fff"; ctx.fillText(name, m.x(nose.x), m.y(nose.y) - 36);
     }
     if (!L.faceReady || L.faceBusy || ts - L.lastFace < 350) return;
@@ -393,7 +393,7 @@ export default function ShootSession() {
 
       <div className="cam-bottom">
         {phase === "setup" ? (
-          <div className="pb-glass hero" style={{ padding: 16, background: "rgba(13,27,77,.92)" }}>
+          <div className="pb-glass hero" style={{ padding: 16, background: "var(--camera-scrim)" }}>
             <h1 className="t" style={{ fontSize: 22 }}>{def.name}</h1>
             <p className="lead" style={{ margin: "4px 0 12px" }}>{def.desc}</p>
             <div className="pb-chips" style={{ marginBottom: 10 }} role="group" aria-label="Seul ou à plusieurs">
@@ -418,7 +418,7 @@ export default function ShootSession() {
           </div>
         ) : null}
         {phase === "calib" ? (
-          <div className="pb-glass" style={{ padding: 16, background: "rgba(13,27,77,.88)" }}>
+          <div className="pb-glass" style={{ padding: 16, background: "var(--camera-scrim)" }}>
             <b style={{ fontSize: 16 }}>Calibrage du panier</b>
             <p className="pb-muted" style={{ margin: "4px 0 10px", fontSize: 14 }}>{rim ? "Ajuste la taille du cercle violet sur l'arceau." : "Touche le cercle du panier à l'écran."}</p>
             <div className="col" style={{ gap: 10 }}>
@@ -452,7 +452,7 @@ export default function ShootSession() {
           <GroupReview cards={cards} names={names} saving={saving} onSave={save} onChange={(i, c) => setCards((l) => l.map((x, k) => (k === i ? { ...x, ...c } : x)))} />
         ) : null}
         {phase === "done" && !group ? (
-          <div className="pb-glass hero" style={{ padding: 16, background: "rgba(13,27,77,.94)" }}>
+          <div className="pb-glass hero" style={{ padding: 16, background: "var(--camera-scrim)" }}>
             <b style={{ fontSize: 16 }}>Vérifie le comptage</b>
             <p className="pb-muted" style={{ margin: "4px 0 12px", fontSize: 14 }}>La caméra a compté {shots.filter((s) => s.made).length} réussis sur {shots.length}. Corrige si besoin.</p>
             <div className="row between" style={{ flexWrap: "wrap", gap: 10 }}>

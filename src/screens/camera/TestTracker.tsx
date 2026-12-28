@@ -305,7 +305,7 @@ export default function TestTracker() {
 
       <div className="cam-bottom">
         {phase === "setup" ? (
-          <div className="pb-glass hero" style={{ padding: 16, background: "rgba(13,27,77,.94)" }}>
+          <div className="pb-glass hero" style={{ padding: 16, background: "var(--camera-scrim)" }}>
             <h1 className="t" style={{ fontSize: 22 }}>Mise en place</h1>
             <ol style={{ margin: "8px 0 12px", paddingLeft: 20, display: "grid", gap: 6, fontSize: 14, lineHeight: "20px" }}>{def.setup.map((s) => <li key={s}>{s}</li>)}</ol>
             {!profile?.height_cm && isPose ? <Notice tone="error">Renseigne ta taille dans ton profil : elle sert à calculer la mesure.</Notice> : null}
@@ -320,7 +320,7 @@ export default function TestTracker() {
           </div>
         ) : null}
         {phase === "calib" ? (
-          <div className="pb-glass" style={{ padding: 16, background: "rgba(13,27,77,.88)" }}>
+          <div className="pb-glass" style={{ padding: 16, background: "var(--camera-scrim)" }}>
             <b style={{ fontSize: 16 }}>Calibrage</b>
             <div className="col" style={{ gap: 10, marginTop: 10 }}>
               <Check ok={checks.light} label="Lumière suffisante" hint="évite le contre-jour" />
@@ -334,7 +334,7 @@ export default function TestTracker() {
         ) : null}
         {phase === "trial" ? <div className="pb-hud" style={{ justifyContent: "center" }}><span className="spinner" />Mesure en cours…</div> : null}
         {phase === "result" || phase === "done" ? (
-          <div className="pb-glass hero" style={{ background: "rgba(13,27,77,.94)" }}>
+          <div className="pb-glass hero" style={{ background: "var(--camera-scrim)" }}>
             <div style={{ padding: 16, textAlign: "center" }}>
               <div className="lbl">{phase === "done" ? "Meilleur essai" : "Résultat"}</div>
               <div className="pb-num" style={{ fontSize: 56, fontWeight: 600, letterSpacing: "-.02em", lineHeight: "64px" }}>

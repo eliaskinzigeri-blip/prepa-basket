@@ -60,7 +60,7 @@ export function ReadinessBanner({ e }: { e: CalEvent }) {
   return (
     <div className="pb-glass" style={{ marginTop: 14, padding: 14, display: "grid", gap: 10, borderLeft: `4px solid ${READY_COLOR[r.level]}` }} role="status">
       <div className="row between"><b>Forme du jour</b><ReadyDot level={r.level} /></div>
-      <p style={{ margin: 0, fontSize: 14 }}>
+      <p style={{ margin: 0, fontSize: 15 }}>
         {effect === "light"
           ? `Séance allégée${why}. Une série de moins sur chaque exercice et pas de lest : tu gardes le geste sans creuser la fatigue.`
           : `Pas récupéré${why}. Une grosse séance de jambes aujourd'hui fatiguerait plus qu'elle ne ferait progresser.`}
@@ -71,7 +71,7 @@ export function ReadinessBanner({ e }: { e: CalEvent }) {
         <button className="pb-btn primary" disabled={busy} onClick={swap}>Faire une récupération de 20 min à la place et décaler la séance</button>
       ) : null}
       {!moved ? <button className="pb-btn" onClick={() => r.setKeep(true)}>Je me sens bien, je garde la séance normale</button> : null}
-      <Link to="/sommeil" className="pb-subtle" style={{ fontSize: 13 }}>Voir ma VFC</Link>
+      <Link to="/sommeil" className="pb-subtle" style={{ fontSize: 14 }}>Voir ma VFC</Link>
     </div>
   );
 }

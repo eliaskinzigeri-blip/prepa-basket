@@ -31,7 +31,7 @@ export default function Library() {
 
   return (
     <main className="pb-page screen no-nav">
-      <div className="hdr"><BackButton /><h1 className="t" style={{ fontSize: 22 }}>Exercices</h1></div>
+      <div className="hdr"><BackButton /><h1 className="t" style={{ fontSize: 26 }}>Exercices</h1></div>
       <p className="lead" style={{ margin: "4px 0 14px" }}>{EXERCISES.length} exercices utiles au basket, avec photos et consignes.</p>
       <label className="field" style={{ marginBottom: 12 }}>
         <span className="sr-only">Rechercher un exercice</span>
@@ -47,7 +47,7 @@ export default function Library() {
       <div className="pb-chips" style={{ marginTop: 8 }}>
         <Chip active={mine} onClick={() => setMine(!mine)}>{mine ? "✓ " : ""}Avec mon matériel</Chip>
       </div>
-      <p className="pb-subtle" aria-live="polite" style={{ fontSize: 13, margin: "14px 0 6px" }}>{list.length} exercice{list.length > 1 ? "s" : ""}</p>
+      <p className="pb-subtle" aria-live="polite" style={{ fontSize: 14, margin: "14px 0 6px" }}>{list.length} exercice{list.length > 1 ? "s" : ""}</p>
       <div className="pb-glass" style={{ padding: "4px 0" }}>
         {list.map((e) => (
           <Link key={e.id} to={`/exercice/${e.id}`} className="pb-li lib-row">
