@@ -20,3 +20,9 @@ it("4 sur 5 fait monter d'une étape, puis la leçon est acquise", () => {
   for (let i = 0; i < 10; i++) s = apres(s, true);
   expect(s).toMatchObject({ etape: 3, acquise: true });
 });
+it("mode défense : que des leçons de défense", () => {
+  const a = composer("defense", {}, rng());
+  expect(a).toHaveLength(10);
+  expect(a.every((x) => x.type === "moi" && x.lecon.camp === "defense")).toBe(true);
+  expect(composer("moi", {}, rng()).every((x) => x.type === "moi" && !x.lecon.camp)).toBe(true);
+});

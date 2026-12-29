@@ -18,11 +18,13 @@ interface Props {
   miroir?: boolean;
   /** Joueur entouré : le défenseur à lire, ou le coéquipier libre. */
   halo?: string | null;
+  /** Défense, première étape : les endroits où tu peux aller. */
+  places?: Pt[];
   /** Passe ou tir à montrer sur l'image arrêtée. */
   ligne?: [Pt, Pt] | null;
 }
 
-export function LiveCourt({ jeu, onDebut, onFin, onTrait, onAppui, bloque, moi, miroir, halo, ligne }: Props) {
+export function LiveCourt({ jeu, onDebut, onFin, onTrait, onAppui, bloque, moi, miroir, halo, ligne, places }: Props) {
   const svg = useRef<SVGSVGElement>(null);
   const trait = useRef<{ doigt: number; id: string; pts: Pt[] } | null>(null);
   const [, dessine] = useState(0);
@@ -81,8 +83,9 @@ export function LiveCourt({ jeu, onDebut, onFin, onTrait, onAppui, bloque, moi, 
 
       {/* Ce qui reste à courir de chaque trait */}
       {jeu.att.map((a) => (a.chemin.length ? <path key={a.id} d={arrowPath([a.pos, ...a.chemin].map(X))} fill="none" stroke={a.id === jeu.porteur ? "#ffb054" : "#7ad7ff"} strokeOpacity=".55" strokeWidth=".9" strokeDasharray={a.id === jeu.porteur ? "1.6 1.2" : undefined} strokeLinecap="round" strokeLinejoin="round" /> : null))}
-      {t && t.pts.length > 1 ? <path d={arrowPath([jeu.att.find((a) => a.id === t.id)!.pos, ...t.pts].map(X))} fill="none" stroke="#fff" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" /> : null}
+      {t && t.pts.length > 1 ? <path d={arrowPath([[...jeu.att, ...jeu.def].find((a) => a.id === t.id)!.pos, ...t.pts].map(X))} fill="none" stroke="#fff" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" /> : null}
 
+      {places?.map((p, i) => <circle key={i} cx={X(p)[0]} cy={X(p)[1]} r="5" fill="none" stroke="#fff" strokeOpacity=".75" strokeWidth=".7" strokeDasharray="1.7 1.5" />)}
       {ligne ? <path d={arrowPath(ligne.map(X))} fill="none" stroke="#ffd84a" strokeWidth="1.2" strokeDasharray="2.4 1.8" strokeLinecap="round" /> : null}
       {cercle ? <circle className="halo" cx={X(cercle.pos)[0]} cy={X(cercle.pos)[1]} r="6.4" fill="none" stroke="#ffd84a" strokeWidth="1.3" /> : null}
       {jeu.att.map((a) => { // écran : une barre entre lui et le défenseur
@@ -93,8 +96,9 @@ export function LiveCourt({ jeu, onDebut, onFin, onTrait, onAppui, bloque, moi, 
       })}
       {jeu.def.map((d) => (
         <g key={d.id} transform={`translate(${X(d.pos)[0].toFixed(2)} ${d.pos[1].toFixed(2)})`}>
-          <circle r="3.1" fill="#5c1f3f" stroke="#ff7a7a" strokeWidth=".8" />
-          <text textAnchor="middle" dy="1.05" fontSize="2.9" fontWeight="700" fill="#ffb3b3">{d.id.slice(1)}</text>
+          {t?.id === d.id ? <circle r="6.6" fill="rgba(255,255,255,.18)" /> : null}
+          <circle r={d.id === moi ? 4.2 : 3.1} fill={d.id === moi ? "#ff7085" : "#5c1f3f"} stroke={d.id === moi ? "#fff" : "#ff7a7a"} strokeWidth={d.id === moi ? 1 : 0.8} />
+          <text textAnchor="middle" dy="1.05" fontSize={d.id === moi ? 3.1 : 2.9} fontWeight={d.id === moi ? 800 : 700} fill={d.id === moi ? "#160e33" : "#ffb3b3"} style={d.id === moi ? { fontFamily: "var(--font-display)" } : undefined}>{d.id === moi ? "Toi" : d.id.slice(1)}</text>
         </g>
       ))}
       {jeu.att.map((a) => {

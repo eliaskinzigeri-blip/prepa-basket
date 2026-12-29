@@ -50,7 +50,9 @@ export interface Jeu {
   /** Leçon : la défense suit un comportement précis (l'indice à lire) ; reçoit ses positions habituelles et les corrige. */
   script?: (j: Jeu, base: Pt[]) => Pt[];
   /** Leçon : une seule décision, puis les coéquipiers terminent l'action seuls (tir du receveur, passe au coupeur, panier au bout du drive). */
-  auto?: { decide: boolean; coupeur: string | null; pause: number; depuis: number };
+  auto?: { decide: boolean; coupeur: string | null; pause: number; depuis: number;
+    /** Leçon de défense : ton placement, et l'instant de ta décision ; l'attaque joue alors toute seule. */
+    place?: string; quand?: number };
 }
 
 const sub = (a: Pt, b: Pt): Pt => [a[0] - b[0], a[1] - b[1]];
@@ -433,12 +435,24 @@ export const momentRate = (j: Jeu): Moment | null => (j.fin && j.moment && j.mom
 function terminer(j: Jeu, dt: number) {
   const a = j.auto!, h = j.att.find((x) => x.id === j.porteur);
   if (!h) { a.pause = 0; return; }
+  if (a.place) { attaquer(j, h); return; }
   const c = a.coupeur && a.coupeur !== h.id ? j.att.find((x) => x.id === a.coupeur) : null;
   if (c) { a.depuis += dt; if (dist(c.pos, PANIER) < 27 || !c.chemin.length || a.depuis > 2.4) { a.depuis = 0; passer(j, c.id); } return; }
   a.depuis += dt;
   if (h.chemin.length && a.depuis < 2.4) return; // il dribble encore (arrêté par la défense, il finit par tirer)
   a.pause += dt;
   if (a.pause > (dist(h.pos, PANIER) < 18 ? 0.05 : 0.22)) lancerTir(j);
+}
+
+/** L'attaque punit : elle prend le bon tir ou la bonne passe dès qu'ils existent, et devient moins exigeante avec le temps. */
+function attaquer(j: Jeu, h: Attaquant) {
+  const t = j.t - j.auto!.quand! - 0.65;
+  if (t < 0) return;
+  // Lancé vers le panier avec de la place : il va au bout
+  if (h.chemin.length && t < 1.6 && espace(h.pos, j.def.map((d) => d.pos)) > 9) return;
+  const o = meilleureOccasion(j), seuil = Math.max(0.3, 1.05 - 0.45 * t);
+  if (t > 2.2 || (o && o.ev >= seuil && o.id === h.id)) lancerTir(j);
+  else if (o && o.ev >= seuil) passer(j, o.id);
 }
 
 /** Écran : un attaquant arrêté sur la route d'un défenseur. Celui-ci lutte pour passer, ou les deux défenseurs switchent. */

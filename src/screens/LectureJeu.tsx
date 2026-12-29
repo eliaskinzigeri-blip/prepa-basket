@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { Court } from "../components/Court";
 import { Icon } from "../components/Icon";
-import { BackButton, Notice, Spinner, Stat } from "../components/ui";
+import { BackButton, Chip, Notice, Spinner, Stat } from "../components/ui";
 import { useApp } from "../state/app";
 import { supabase } from "../lib/supabase";
 import { judgeTrace, resolve, type Pt } from "../lib/practice";
@@ -13,7 +13,7 @@ import {
   type Answer, type Progress, type Situation,
 } from "../lib/reading";
 import { num } from "../lib/format";
-import { LECONS } from "../lib/lectures";
+import { ATTAQUE, DEFENSE, type Lecon } from "../lib/lectures";
 import { lire, type Mode } from "../lib/parcours";
 import { ReactiveGame } from "./ReactiveGame";
 
@@ -69,6 +69,9 @@ const PRIORITY_LABEL: Record<string, string> = { shoot_ext: "tir extérieur", mi
 
 function Intro({ bank, progress, level, me, matchDate, onStart, onTerrain }: { bank: Situation[]; progress: Progress[]; level: ReturnType<typeof currentLevel>; me: { position: string | null; priorities: string[] }; matchDate?: string; onStart: (n: number) => void; onTerrain: (m: Mode) => void }) {
   const [parcours] = useState(lire);
+  const [camp, setCamp] = useState<"attaque" | "defense">(() => { try { return localStorage.getItem("pb-camp") === "defense" ? "defense" : "attaque"; } catch { return "attaque"; } });
+  const choisirCamp = (c: "attaque" | "defense") => { setCamp(c); try { localStorage.setItem("pb-camp", c); } catch { /* sans gravité */ } };
+  const lecons: Lecon[] = camp === "attaque" ? ATTAQUE : DEFENSE, familles = [...new Set(lecons.map((l) => l.famille))];
   const focus = me.priorities.filter((p) => PRIORITY_LABEL[p]).slice(0, 2).map((p) => PRIORITY_LABEL[p]);
   const seen = progress.reduce((n, p) => n + p.seen, 0), right = progress.reduce((n, p) => n + p.correct, 0);
   const mastered = progress.filter((p) => p.box >= 3).length;
@@ -79,26 +82,35 @@ function Intro({ bank, progress, level, me, matchDate, onStart, onTerrain }: { b
       <div className="hdr"><BackButton /></div>
       <h1 className="t" style={{ margin: "12px 0 16px" }}>Lecture de jeu</h1>
 
-      <section className="peint" style={{ "--c": "var(--cat-club)" } as React.CSSProperties}>
+      <div className="pb-chips" style={{ marginBottom: 12 }}>
+        <Chip active={camp === "attaque"} onClick={() => choisirCamp("attaque")}>Attaque</Chip>
+        <Chip active={camp === "defense"} onClick={() => choisirCamp("defense")}>Défense</Chip>
+      </div>
+      <section className="peint" style={{ "--c": camp === "attaque" ? "var(--cat-club)" : "#ff7085" } as React.CSSProperties}>
         <svg className="lignes" viewBox="0 0 100 94" aria-hidden="true"><path d="M34 0V39H66V0M38 39A12 12 0 0 0 62 39M38 39A12 12 0 0 1 62 39M6 0V19.4A45 45 0 0 0 94 19.4V0M42 10A8 8 0 0 0 58 10M44 6H56" /></svg>
-        <div className="titre">Entraînement mixte</div>
-        <div className="infos" style={{ maxWidth: 280 }}>Une fois tu joues ton rôle, une fois tu diriges toute l'équipe. 10 actions.</div>
-        <button className="pb-btn primary lg block" onClick={() => onTerrain("mixte")}><Icon name="play" size="sm" />Jouer</button>
+        <div className="titre">{camp === "attaque" ? "Entraînement mixte" : "Tu défends"}</div>
+        <div className="infos" style={{ maxWidth: 280 }}>{camp === "attaque" ? "Une fois tu joues ton rôle, une fois tu diriges toute l'équipe. 10 actions." : "L'attaque bouge, tu choisis où aller. Si tu te trompes, elle marque. 10 actions."}</div>
+        <button className="pb-btn primary lg block" onClick={() => onTerrain(camp === "attaque" ? "mixte" : "defense")}><Icon name="play" size="sm" />Jouer</button>
       </section>
-      <div className="pb-glass" style={{ marginTop: 12 }}>
+      {camp === "attaque" ? <div className="pb-glass" style={{ marginTop: 12 }}>
         <button className="pb-li" onClick={() => onTerrain("moi")}><Icon name="user" style={{ color: "var(--cat-workout)" }} /><div className="t">Toi seul<small>Bien te placer et décider selon les autres</small></div><Icon name="right" size="sm" className="pb-muted" /></button>
         <button className="pb-li" onClick={() => onTerrain("equipe")}><Icon name="target" style={{ color: "var(--cat-basket)" }} /><div className="t">Toute l'équipe<small>Voir le joueur libre, poser des écrans</small></div><Icon name="right" size="sm" className="pb-muted" /></button>
-      </div>
+      </div> : null}
 
-      <h2 className="s" style={{ margin: "28px 0 10px" }}>Les {LECONS.length} leçons</h2>
-      <div className="pb-glass">
-        {LECONS.map((l) => { const x = parcours[l.id]; return (
-          <button key={l.id} className="pb-li" onClick={() => onTerrain({ lecon: l.id })}>
-            <div className="t">{l.titre}<small>{l.resume}</small></div>
-            {x?.acquise ? <Icon name="check" style={{ color: "var(--success)" }} /> : x?.vu ? <span className="pill-sm">Étape {x.etape}/3</span> : <Icon name="right" size="sm" className="pb-muted" />}
-          </button>
-        ); })}
-      </div>
+      <div className="row between" style={{ margin: "28px 0 4px" }}><h2 className="s">Les {lecons.length} leçons</h2><span className="pb-muted" style={{ fontSize: 15 }}>{lecons.filter((l) => parcours[l.id]?.acquise).length} acquises</span></div>
+      {familles.map((f) => (
+        <section key={f}>
+          <h3 className="lbl" style={{ margin: "16px 0 8px" }}>{f}</h3>
+          <div className="pb-glass">
+            {lecons.filter((l) => l.famille === f).map((l) => { const x = parcours[l.id]; return (
+              <button key={l.id} className="pb-li" onClick={() => onTerrain({ lecon: l.id })}>
+                <div className="t">{l.titre}<small>{l.resume}</small></div>
+                {x?.acquise ? <Icon name="check" style={{ color: "var(--success)" }} /> : x?.vu ? <span className="pill-sm">Étape {x.etape}/3</span> : <Icon name="right" size="sm" className="pb-muted" />}
+              </button>
+            ); })}
+          </div>
+        </section>
+      ))}
 
       <h2 className="s" style={{ margin: "28px 0 10px" }}>Questions de match</h2>
       <div className="pb-glass" style={{ marginBottom: 10 }}>

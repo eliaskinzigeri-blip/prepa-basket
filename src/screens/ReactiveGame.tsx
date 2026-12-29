@@ -109,7 +109,7 @@ function ToiSeul({ a, suivi, rang, onExit, onResultat, onSuivante }: { a: Extrac
         k = j.t > l.moment + 0.35 ? 0 : etape === 3 ? 0.25 : 0.1;
       }
     }
-    if (k) avancerLecon(l, j, dt * k, rng);
+    if (k) avancerLecon(l, v, j, dt * k, rng);
     if (j.fin && !j.vol) { fin.current += dt; if (fin.current > 0.5) { if (phase === "demo") setPhase("resultat"); else terminer(); return false; } }
     return true;
   });
@@ -122,7 +122,7 @@ function ToiSeul({ a, suivi, rang, onExit, onResultat, onSuivante }: { a: Extrac
   const geste = (pts: Pt[]) => {
     const { j } = jeu.current;
     if (phase !== "joue" || j.auto!.decide || choix.current) return;
-    if (j.t < l.moment - 0.12) { setAstuce("Attends de voir ce que fait la défense."); return; }
+    if (j.t < l.moment - 0.12) { setAstuce(l.camp ? "Attends de voir ce que fait l'attaque." : "Attends de voir ce que fait la défense."); return; }
     const d = reconnaitre(l, j, pts);
     if (!d) return;
     setAstuce(null);
@@ -131,13 +131,13 @@ function ToiSeul({ a, suivi, rang, onExit, onResultat, onSuivante }: { a: Extrac
   };
   const relancer = (p: Phase) => { jeu.current = neuf(); attente.current = 0; fin.current = 0; setPhase(p); };
 
-  const { j } = jeu.current, balle = (j.vol ? j.vol.vers : j.porteur) === l.toi, lire = !j.auto!.decide && j.t >= l.moment;
+  const { j } = jeu.current, defend = l.camp === "defense", balle = !defend && (j.vol ? j.vol.vers : j.porteur) === l.toi, lire = !j.auto!.decide && j.t >= l.moment;
   const halo = phase === "demo" ? (lire ? v.regarde : null) : phase === "joue" && etape === 1 && !j.auto!.decide ? v.regarde : null;
 
   if (phase === "regle") return (
     <main className="pb-page screen no-nav" style={{ paddingBottom: 24 }}>
       <Entete titre={l.titre} rang={rang} onExit={onExit} />
-      <p className="lead">Nouvelle leçon. Une seule question à te poser :</p>
+      <p className="lead">{l.camp ? "Nouvelle leçon. Tu es le défenseur, en rose. Une seule question à te poser :" : "Nouvelle leçon. Une seule question à te poser :"}</p>
       <h2 className="t" style={{ margin: "8px 0 18px", fontSize: 30 }}>{t(l.question)}</h2>
       <div className="pb-glass">
         {l.lectures.map((x) => <div key={x.id} className="pb-li"><div className="t">{t(x.donc)}<small style={{ fontSize: 15 }}>{t(x.indice)}</small></div></div>)}
@@ -149,7 +149,7 @@ function ToiSeul({ a, suivi, rang, onExit, onResultat, onSuivante }: { a: Extrac
     <main className="pb-page screen no-nav" style={{ paddingBottom: 24 }}>
       <Entete titre={l.titre} rang={rang} onExit={onExit} />
       <div style={{ margin: "0 -8px" }}>
-        <LiveCourt jeu={j} moi={l.toi} miroir={a.miroir} halo={halo} bloque={phase !== "joue" || j.auto!.decide}
+        <LiveCourt jeu={j} moi={l.toi} miroir={a.miroir} halo={halo} places={defend && etape === 1 && phase === "joue" && lire ? l.places!.map((p) => p.ou(j)) : undefined} bloque={phase !== "joue" || j.auto!.decide}
           onDebut={() => { doigt.current = true; }} onFin={() => { doigt.current = false; }}
           onTrait={(_, pts) => geste(pts)} onAppui={(p) => geste([p])} />
       </div>
@@ -165,11 +165,11 @@ function ToiSeul({ a, suivi, rang, onExit, onResultat, onSuivante }: { a: Extrac
             </div>
           </>
         ) : phase === "demo" ? (
-          <p style={{ margin: 0, fontSize: 20, lineHeight: "26px", fontWeight: 700 }}>{j.auto!.decide ? t(v.donc) : lire ? t(v.indice) : "Regarde le défenseur entouré."}</p>
+          <p style={{ margin: 0, fontSize: 20, lineHeight: "26px", fontWeight: 700 }}>{j.auto!.decide ? t(v.donc) : lire ? t(v.indice) : "Regarde le joueur entouré."}</p>
         ) : (
           <>
             <p style={{ margin: 0, fontSize: 20, lineHeight: "26px", fontWeight: 700 }}>{astuce ?? t(l.question)}</p>
-            <p className="pb-muted" style={{ margin: "8px 0 0", fontSize: 15, lineHeight: "21px" }}>{balle ? "Trait vers un coéquipier : passe. Trait vers le panier : drive. Appuie sur toi : tir." : "Trait vers le panier : tu coupes. Appuie sur toi : tu restes et tu demandes la balle."}</p>
+            <p className="pb-muted" style={{ margin: "8px 0 0", fontSize: 15, lineHeight: "21px" }}>{defend ? "Trace un trait jusqu'à l'endroit où tu veux aller." : balle ? "Trait vers un coéquipier : passe. Trait vers le panier : drive. Appuie sur toi : tir." : "Trait vers le panier : tu coupes. Appuie sur toi : tu restes et tu demandes la balle."}</p>
           </>
         )}
       </div>

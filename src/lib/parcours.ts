@@ -1,13 +1,13 @@
 // Progression des leçons de lecture (sur cet appareil) et composition des séances.
-import { LECONS, type Lecon, type Lecture } from "./lectures";
+import { ATTAQUE, DEFENSE, LECONS, type Lecon, type Lecture } from "./lectures";
 import type { Niveau } from "./sim";
 
-/** Étape 1 : le défenseur à lire est entouré. Étape 2 : plus d'aide. Étape 3 : presque à vitesse réelle, temps limité. */
+/** Étape 1 : le joueur à lire est entouré. Étape 2 : plus d'aide. Étape 3 : presque à vitesse réelle, temps limité. */
 export type Etape = 1 | 2 | 3;
 export interface Suivi { etape: Etape; derniers: boolean[]; vu: number; acquise?: boolean }
 export type Parcours = Record<string, Suivi>;
 export type Action = { type: "moi"; lecon: Lecon; lecture: Lecture; miroir: boolean; graine: number } | { type: "equipe"; graine: number };
-export type Mode = "mixte" | "moi" | "equipe" | { lecon: string };
+export type Mode = "mixte" | "moi" | "equipe" | "defense" | { lecon: string };
 
 const KEY = "pb-lectures", FENETRE = 5;
 export const vide = (): Suivi => ({ etape: 1, derniers: [], vu: 0 });
@@ -34,10 +34,11 @@ export function composer(mode: Mode, p: Parcours, rng: () => number = Math.rando
   if (mode === "equipe") return Array.from({ length: 6 }, equipe);
   const rang = (l: Lecon) => { const s = p[l.id]; return s ? (s.acquise ? 5 : 0) + s.etape - (s.vu ? 0.5 : 0) + s.derniers.filter((x) => !x).length * -0.2 : 1; };
   // Au plus une leçon jamais vue par séance : on consolide avant d'ajouter
-  const tri = [...LECONS].map((l, i) => ({ l, r: rang(l) + i * 0.01 })).sort((a, b) => a.r - b.r).map((x) => x.l);
-  const connues = tri.filter((l) => p[l.id]?.vu), neuves = LECONS.filter((l) => !p[l.id]?.vu);
+  const camp = mode === "defense" ? DEFENSE : ATTAQUE;
+  const tri = [...camp].map((l, i) => ({ l, r: rang(l) + i * 0.01 })).sort((a, b) => a.r - b.r).map((x) => x.l);
+  const connues = tri.filter((l) => p[l.id]?.vu), neuves = camp.filter((l) => !p[l.id]?.vu);
   const choisies = typeof mode === "object" ? LECONS.filter((l) => l.id === mode.lecon) : [...connues.slice(0, neuves.length ? 2 : 3), ...neuves.slice(0, connues.length ? 1 : 2)];
-  const n = mode === "mixte" ? 5 : 8, out: Action[] = [], dernier: Record<string, string> = {};
+  const n = mode === "mixte" ? 5 : mode === "defense" ? 10 : 8, out: Action[] = [], dernier: Record<string, string> = {};
   for (let i = 0; i < n; i++) {
     const l = choisies[i % choisies.length], a = situation(l, rng, dernier[l.id]);
     if (a.type === "moi") dernier[l.id] = a.lecture.id;

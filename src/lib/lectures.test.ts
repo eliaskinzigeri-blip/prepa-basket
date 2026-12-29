@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { LECONS, avancerLecon, choix, creer, decider, memeDecision, reconnaitre, texteMiroir, type Decision, type Lecon, type Lecture } from "./lectures";
+import { ATTAQUE, DEFENSE, avancerLecon, choix, creer, decider, memeDecision, reconnaitre, texteMiroir, type Decision, type Lecon, type Lecture } from "./lectures";
 import { PANIER, type Niveau } from "./sim";
 import { dist, type Pt } from "./scene";
 
@@ -7,17 +7,18 @@ const graine = (s: number) => () => { s = (s * 16807) % 2147483647; return s / 2
 const DT = 1 / 60;
 const jusqua = (l: Lecon, v: Lecture, n: Niveau, s: number, retard = 0) => {
   const r = graine(s * 77 + 5), j = creer(l, v, n, r);
-  while (j.t < l.moment + retard) avancerLecon(l, j, DT, r);
+  while (j.t < l.moment + retard) avancerLecon(l, v, j, DT, r);
   return { j, r };
 };
 function jouer(l: Lecon, v: Lecture, d: Decision, n: Niveau, s: number, retard: number) {
   const { j, r } = jusqua(l, v, n, s, retard);
   decider(l, j, d);
   let k = 0;
-  for (; k < 480 && !(j.fin && !j.vol); k++) avancerLecon(l, j, DT, r);
+  for (; k < 480 && !(j.fin && !j.vol); k++) avancerLecon(l, v, j, DT, r);
   return { j, dure: k * DT };
 }
-const nom = (d: Decision) => d.type + ("a" in d ? d.a : "");
+const nom = (d: Decision) => d.type + ("a" in d ? d.a : "ou" in d ? "_" + d.ou : "");
+const LECONS = [...ATTAQUE, ...DEFENSE];
 
 describe("leçons de lecture de jeu", () => {
   for (const l of LECONS) for (const v of l.lectures) it(`${l.id}/${v.id} : la bonne lecture rapporte nettement plus que toutes les autres`, () => {
@@ -28,9 +29,9 @@ describe("leçons de lecture de jeu", () => {
         let ev = 0;
         for (let s = 1; s <= 10; s++) { const { j } = jouer(l, v, d, n, s, retard); expect(j.fin, `${l.id}/${v.id} ${nom(d)} ne se termine pas`).toBeTruthy(); ev += j.fin!.ev / 10; }
         return { d, ev };
-      }).sort((a, b) => b.ev - a.ev);
-      const bon = notes.find((x) => memeDecision(x.d, v.bon))!, autre = Math.max(...notes.filter((x) => x !== bon).map((x) => x.ev));
-      const juste = bon.ev >= autre + 0.1;
+      }).sort((a, b) => (l.camp ? a.ev - b.ev : b.ev - a.ev)); // en défense, la bonne lecture est celle qui donne le moins
+      const bon = notes.find((x) => memeDecision(x.d, v.bon))!, autres = notes.filter((x) => x !== bon).map((x) => x.ev);
+      const juste = l.camp ? bon.ev <= Math.min(...autres) - 0.12 : bon.ev >= Math.max(...autres) + 0.1;
       ok &&= juste;
       lignes.push(`${juste ? "ok " : "NON"} ${n} +${retard}: ${notes.map((x) => `${x === bon ? "*" : ""}${nom(x.d)} ${x.ev.toFixed(2)}`).join("  ")}`);
     }
@@ -40,8 +41,9 @@ describe("leçons de lecture de jeu", () => {
   it("l'indice se voit : d'un comportement à l'autre, le défenseur à regarder n'est pas au même endroit", () => {
     for (const l of LECONS) for (const a of l.lectures) for (const b of l.lectures) if (a !== b) {
       const pa = jusqua(l, a, "intermediaire", 3).j.def, pb = jusqua(l, b, "intermediaire", 3).j.def;
-      const ecart = Math.max(...pa.map((d, i) => dist(d.pos, pb[i].pos)));
-      expect(ecart, `${l.id} ${a.id}/${b.id}`).toBeGreaterThan(9);
+      const qa = jusqua(l, a, "intermediaire", 3).j.att, qb = jusqua(l, b, "intermediaire", 3).j.att;
+      const ecart = Math.max(...pa.map((d, i) => dist(d.pos, pb[i].pos)), ...(l.camp ? qa.map((d, i) => dist(d.pos, qb[i].pos)) : []), l.camp && jusqua(l, a, "intermediaire", 3).j.porteur !== jusqua(l, b, "intermediaire", 3).j.porteur ? 20 : 0);
+      expect(ecart, `${l.id} ${a.id}/${b.id}`).toBeGreaterThan(l.camp ? 6 : 9);
     }
   });
 });
@@ -68,6 +70,15 @@ describe("reconnaître le geste", () => {
     expect(reconnaitre(p, k, ligne(ici, [44, 18]))!.type).toBe("coupe");
     expect(reconnaitre(p, k, [ici])).toEqual({ type: "rester" });
   });
+});
+
+it("défense : un trait imprécis envoie à l'endroit le plus proche, un trait n'importe où ne compte pas", () => {
+  const l = DEFENSE.find((x) => x.id === "d-aide")!, { j } = jusqua(l, l.lectures[0], "debutant", 2);
+  for (const p of l.places!) { const c = p.ou(j); expect(reconnaitre(l, j, [[70, 24], [c[0] + 5, c[1] - 4]])).toEqual({ type: "place", ou: p.id }); }
+  expect(reconnaitre(l, j, [[70, 24], [50, 90]])).toBeNull();
+});
+it("dans chaque leçon de défense, les endroits sont assez loin l'un de l'autre pour ne pas se tromper de geste", () => {
+  for (const l of DEFENSE) for (const v of l.lectures) { const { j } = jusqua(l, v, "intermediaire", 2), [a, b] = l.places!.map((p) => p.ou(j)); expect(dist(a, b), `${l.id}/${v.id}`).toBeGreaterThan(9); }
 });
 
 it("textes en miroir", () => {
