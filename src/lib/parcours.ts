@@ -9,6 +9,29 @@ export type Parcours = Record<string, Suivi>;
 export type Action = { type: "moi"; lecon: Lecon; lecture: Lecture; miroir: boolean; graine: number } | { type: "equipe"; graine: number };
 export type Mode = "mixte" | "moi" | "equipe" | "defense" | { lecon: string };
 
+/** « Toute l'équipe » : la défense monte palier par palier (réflexes, vitesse), et le ralenti pendant que tu dessines diminue. */
+export const PALIERS: { niveau: Niveau; ralenti: number; serre: number }[] = [
+  { niveau: "debutant", ralenti: 0.3, serre: 0 }, { niveau: "debutant", ralenti: 0.35, serre: 0.2 }, { niveau: "intermediaire", ralenti: 0.4, serre: 0.35 }, { niveau: "intermediaire", ralenti: 0.5, serre: 0.5 },
+  { niveau: "pro", ralenti: 0.6, serre: 0.65 }, { niveau: "pro", ralenti: 0.75, serre: 0.82 }, { niveau: "pro", ralenti: 1, serre: 1 },
+];
+/** Qualité de tir demandée pour qu'une possession compte comme réussie : 65 au premier palier, 80 au dernier. */
+export const exige = (serre: number) => Math.round(65 + 15 * serre);
+export interface SuiviEquipe { palier: number; derniers: boolean[] }
+const KEY_EQUIPE = "pb-equipe";
+const DEPART: Record<Niveau, number> = { debutant: 0, intermediaire: 2, pro: 4 };
+export function lireEquipe(depart: Niveau): SuiviEquipe {
+  try { const v = JSON.parse(localStorage.getItem(KEY_EQUIPE) ?? "null"); if (v && PALIERS[v.palier] && Array.isArray(v.derniers)) return v; } catch { /* rien d'enregistré */ }
+  return { palier: DEPART[depart] ?? 0, derniers: [] };
+}
+export function ecrireEquipe(s: SuiviEquipe) { try { localStorage.setItem(KEY_EQUIPE, JSON.stringify(s)); } catch { /* sans gravité */ } }
+/** Sur les 5 dernières possessions : 4 réussies, palier suivant ; 1 ou moins, palier d'avant. */
+export function apresEquipe(s: SuiviEquipe, ok: boolean): SuiviEquipe {
+  const derniers = [...s.derniers, ok].slice(-FENETRE), bons = derniers.filter(Boolean).length;
+  if (derniers.length === FENETRE && bons >= 4 && s.palier < PALIERS.length - 1) return { palier: s.palier + 1, derniers: [] };
+  if (derniers.length === FENETRE && bons <= 1 && s.palier > 0) return { palier: s.palier - 1, derniers: [] };
+  return { palier: s.palier, derniers };
+}
+
 const KEY = "pb-lectures", FENETRE = 5;
 export const vide = (): Suivi => ({ etape: 1, derniers: [], vu: 0 });
 export function lire(): Parcours { try { const v = JSON.parse(localStorage.getItem(KEY) ?? "{}"); return v && typeof v === "object" ? v : {}; } catch { return {}; } }

@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { apres, composer, type Parcours } from "./parcours";
+import { PALIERS, apres, apresEquipe, composer, type Parcours, type SuiviEquipe } from "./parcours";
 const rng = (s = 9) => () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
 it("séance mixte : toi, l'équipe, toi, l'équipe…", () => {
   const a = composer("mixte", {}, rng());
@@ -25,4 +25,12 @@ it("mode défense : que des leçons de défense", () => {
   expect(a).toHaveLength(10);
   expect(a.every((x) => x.type === "moi" && x.lecon.camp === "defense")).toBe(true);
   expect(composer("moi", {}, rng()).every((x) => x.type === "moi" && !x.lecon.camp)).toBe(true);
+});
+it("toute l'équipe : la défense monte après 4 sur 5, redescend si rien ne passe, et s'arrête aux bornes", () => {
+  const suite = (s: SuiviEquipe, l: boolean[]) => l.reduce(apresEquipe, s);
+  expect(suite({ palier: 2, derniers: [] }, [true, true, false, true, true])).toEqual({ palier: 3, derniers: [] });
+  expect(suite({ palier: 2, derniers: [] }, [false, false, true, false, false])).toEqual({ palier: 1, derniers: [] });
+  expect(suite({ palier: 2, derniers: [] }, [true, false, true, false, true]).palier).toBe(2);
+  expect(suite({ palier: 0, derniers: [] }, Array(60).fill(true)).palier).toBe(PALIERS.length - 1);
+  expect(suite({ palier: 3, derniers: [] }, Array(60).fill(false)).palier).toBe(0);
 });

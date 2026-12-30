@@ -16,9 +16,14 @@ export const REGLAGES: Record<Niveau, Reglage> = {
   intermediaire: { reaction: 0.32, vitesse: 29, interception: 0.75, chrono: 32 },
   pro: { reaction: 0.22, vitesse: 32, interception: 0.9, chrono: 26 },
 };
+/** Réglage de la défense de cette partie : `serre` (0 à 1) la rend plus vive en plus de la rapprocher des tireurs. */
+export const reglage = (j: Pick<Jeu, "niveau" | "serre">): Reglage => { const r = REGLAGES[j.niveau], s = j.serre ?? 0; return s ? { ...r, reaction: r.reaction * (1 - 0.45 * s), vitesse: r.vitesse * (1 + 0.14 * s), interception: Math.min(0.95, r.interception + 0.1 * s) } : r; };
 const V_COURSE = 33, V_DRIBBLE = 28, V_PASSE = 85, ACCEL = 95;
 /** Distance minimale entre deux joueurs (ils ne se traversent pas). */
 export const CORPS = 6.6;
+
+/** Temps pour marquer (s de jeu) : il baisse quand la défense monte. */
+export const chrono = (j: Pick<Jeu, "niveau" | "serre">) => Math.round(REGLAGES[j.niveau].chrono * (1 - 0.4 * (j.serre ?? 0)));
 
 export interface Joueur { id: string; pos: Pt; vel: Pt }
 export interface Attaquant extends Joueur {
@@ -36,7 +41,9 @@ export interface Occasion { id: string; ev: number; espace: number; points: numb
 export interface Moment { occ: Occasion; porteur: string; t: number; duree: number; att: Pt[]; def: Pt[]; ballon: Pt }
 
 export interface Jeu {
-  niveau: Niveau; systeme: Systeme | "inferiorite"; titre: string; consigne: string;
+  niveau: Niveau;
+  /** Défense serrée, de 0 (elle aide loin de son joueur) à 1 (elle garde les tireurs et sort vite). */
+  serre?: number; systeme: Systeme | "inferiorite"; titre: string; consigne: string;
   att: Attaquant[]; def: Defenseur[];
   porteur: string | null; ballon: Pt; vol: Vol | null;
   /** Action dessinée pour un joueur qui n'a pas encore reçu le ballon : jouée à la réception. */
@@ -101,7 +108,7 @@ export function meilleureOccasion(j: Jeu, sauf?: string): Occasion | null {
     if (a.id !== h.id) {
       if (defs.some((d) => dist(d, h.pos) > 7.5 && dist(d, a.pos) > 4 && aSegment(d, h.pos, a.pos) < 4.5)) continue; // passe coupée
       // pendant la passe, le défenseur le plus proche revient sur lui
-      const tps = Math.max(0, dist(h.pos, a.pos) / V_PASSE - 0.1) * REGLAGES[j.niveau].vitesse * 0.7;
+      const tps = Math.max(0, dist(h.pos, a.pos) / V_PASSE - 0.1) * reglage(j).vitesse * 0.7;
       ds = defs.map((d) => (dist(d, a.pos) > 7 ? vers(d, a.pos, Math.min(tps, dist(d, a.pos) - 6)) : d));
       p = a.pos; k = 0.96;
     }
@@ -132,8 +139,9 @@ export const DEPARTS: Depart[] = [
   { titre: "Contre une zone 3-2", consigne: "Les coins et la ligne de fond sont ouverts.", att: DEHORS, systeme: "zone_3_2", niveaux: ["pro"] },
 ];
 
-export function nouveauJeu(niveau: Niveau, rng: () => number = Math.random, toi = "2", index?: number): Jeu {
-  const choix = DEPARTS.filter((d) => d.niveaux.includes(niveau));
+export function nouveauJeu(niveau: Niveau, rng: () => number = Math.random, toi = "2", index?: number, serre = 0): Jeu {
+  // Défense serrée : plus de situations où l'on est déjà libre au départ
+  const choix = DEPARTS.filter((d) => d.niveaux.includes(niveau) && !(serre >= 0.5 && (d.ballon === "retard" || d.systeme === "inferiorite")));
   const d = index != null ? DEPARTS[index] : choix[Math.floor(rng() * choix.length)];
   const miroir = rng() < 0.5, bruit = () => (rng() - 0.5) * 3;
   const m = (p: Pt): Pt => dans([miroir ? 100 - p[0] : p[0], p[1]]);
@@ -144,7 +152,7 @@ export function nouveauJeu(niveau: Niveau, rng: () => number = Math.random, toi 
   const nd = (id: string, pos: Pt, cible: string): Defenseur => ({ id, pos, vel: [0, 0], cible, bloque: 0, ecranJoue: null, indecis: 0 });
   const def = d.def ? d.def.map((p, i) => nd(`D${i + 1}`, m(p), att[Math.min(i, att.length - 1)].id)) : att.map((a) => nd(`D${a.id}`, [...a.pos] as Pt, a.id));
   const h = att.find((a) => a.id === porteur)!;
-  const j: Jeu = { niveau, systeme: d.systeme, titre: d.titre, consigne: d.consigne, att, def, porteur, ballon: [...h.pos] as Pt, vol: null, attente: null, t: 0, reste: REGLAGES[niveau].chrono, annonces: [], fin: null, vu: [], passes: 0, moment: null };
+  const j: Jeu = { niveau, systeme: d.systeme, titre: d.titre, consigne: d.consigne, att, def, porteur, ballon: [...h.pos] as Pt, vol: null, attente: null, t: 0, reste: chrono({ niveau, serre }), annonces: [], fin: null, vu: [], passes: 0, moment: null, ...(serre ? { serre } : {}) };
   if (!d.def) {
     const c = cibles(j, att.map((a) => a.pos), h.pos, porteur);
     j.def.forEach((x, i) => { x.pos = [...c[i]] as Pt; });
@@ -255,9 +263,10 @@ export function cibles(j: Jeu, att: Pt[], ballon: Pt, porteur: string | null): P
   if (j.systeme !== "individuelle" && j.systeme !== "pression") {
     const sc: Scene = { attaque: j.att.map((a, i) => ({ id: a.id, pos: att[i], ...(dist(att[i], ballon) < 1 ? { balle: true } : {}) })), defense: j.def.map((d) => ({ id: d.id, pos: d.pos })) };
     if (!sc.attaque.some((u) => u.balle)) sc.attaque = [{ id: "b", pos: ballon, balle: true }, ...sc.attaque];
-    return placeDefense(sc, j.systeme).defense.map((u) => u.pos as Pt);
+    const z = placeDefense(sc, j.systeme).defense.map((u) => u.pos as Pt);
+    return j.serre ? zoneSerree(z, att, ballon, j.serre) : z;
   }
-  const press = j.systeme === "pression";
+  const press = j.systeme === "pression", serre = j.serre ?? 0;
   const out = j.def.map((d) => {
     const m = pos(d.cible), dp = dist(m, PANIER);
     if (d.cible === porteur || dist(m, ballon) < 2) {
@@ -270,7 +279,7 @@ export function cibles(j: Jeu, att: Pt[], ballon: Pt, porteur: string | null): P
     if (dp < 20) return lerp(vers(m, PANIER, Math.min(6.6, dp * 0.6)), ballon, 0.06); // près du panier : entre lui et le cercle
     if (press) return lerp(vers(m, PANIER, 6), ballon, 0.12);
     const ecart = clamp((dist(m, ballon) - 20) / 60, 0, 1); // plus le ballon est loin, plus on s'écarte de son joueur pour aider
-    return lerp(vers(m, PANIER, 8), [50, 24], 0.08 + ecart * 0.38);
+    return lerp(vers(m, PANIER, 8), [50, 24], 0.08 * (1 - serre) + ecart * 0.38 * (1 - 0.72 * serre));
   });
   // Aide : le porteur a dépassé son défenseur et approche du panier, le plus proche du chemin vient fermer
   const gardien = j.def.findIndex((d) => d.cible === porteur);
@@ -282,6 +291,33 @@ export function cibles(j: Jeu, att: Pt[], ballon: Pt, porteur: string | null): P
       if (k && k[1] < 26 && !j.script) { out[k[0]] = barrage; if (j.def[k[0]].indecis <= 0) { annoncer(j, "AIDE !", j.def[k[0]].pos); j.def[k[0]].indecis = 2.5; } }
     }
   }
+  return out;
+}
+
+/** Une bonne défense se parle : si deux défenseurs sont chacun plus près du joueur de l'autre, ils échangent. */
+function echanger(j: Jeu, att: Pt[]) {
+  const pos = (id: string) => att[j.att.findIndex((a) => a.id === id)], seuil = 22 - 16 * j.serre!;
+  // Loin du panier et sans ballon, un retard coûte moins cher
+  const c = (d: Defenseur, id: string) => dist(d.pos, vers(pos(id), PANIER, 7)) * (id === j.porteur ? 1.5 : 1);
+  for (let a = 0; a < j.def.length; a++) for (let b = a + 1; b < j.def.length; b++) {
+    const x = j.def[a], y = j.def[b];
+    if (c(x, x.cible) + c(y, y.cible) - c(x, y.cible) - c(y, x.cible) <= seuil) continue;
+    [x.cible, y.cible] = [y.cible, x.cible];
+    x.ecranJoue = y.ecranJoue = null; x.bloque = y.bloque = 0;
+    annoncer(j, "SWITCH !", x.pos);
+  }
+}
+
+/** Zone d'une bonne équipe : quelqu'un sort toujours sur le ballon, et les plus proches se rapprochent des tireurs. */
+function zoneSerree(z: Pt[], att: Pt[], ballon: Pt, serre: number): Pt[] {
+  const pris = new Set<number>(), out = z.map((p) => [...p] as Pt);
+  const tireurs = [...att].filter((a) => dist(a, PANIER) < 54).sort((a, b) => dist(a, ballon) - dist(b, ballon));
+  tireurs.forEach((a, k) => {
+    const i = z.map((p, n) => [n, dist(p, a)] as const).filter(([n]) => !pris.has(n)).sort((x, y) => x[1] - y[1])[0]?.[0];
+    if (i == null || dist(z[i], a) > 34) return;
+    pris.add(i);
+    out[i] = lerp(z[i], vers(a, PANIER, Math.min(7.5, dist(a, PANIER) * 0.6)), k === 0 ? serre : serre * 0.62);
+  });
   return out;
 }
 
@@ -302,7 +338,7 @@ export function avancer(j: Jeu, dt: number, rng: () => number = Math.random) {
 }
 
 function pas(j: Jeu, dt: number, rng: () => number) {
-  const regl = REGLAGES[j.niveau];
+  const regl = reglage(j);
   j.t += dt;
   j.annonces = j.annonces.map((a) => ({ ...a, reste: a.reste - dt })).filter((a) => a.reste > 0);
   if (!j.fin) {
@@ -386,11 +422,12 @@ function pas(j: Jeu, dt: number, rng: () => number) {
   while (j.vu.length > 2 && j.vu[1].t <= j.t - regl.reaction) j.vu.shift();
   if (j.fin && !j.vol) { j.def.forEach((d) => courir(d, d.pos, 0, dt)); return; }
   const vu = j.vu[0];
+  if (j.serre && !j.script && (j.systeme === "individuelle" || j.systeme === "pression")) echanger(j, vu.att);
   let but = cibles(j, vu.att, vu.ballon, vu.porteur);
   if (j.script) but = j.script(j, but);
   // Bloqué par un écran : il pousse, puis fait le tour côté panier
   if (!j.script) j.def.forEach((d, i) => {
-    const s = d.bloque > 0.35 && d.ecranJoue ? j.att.find((a) => a.id === d.ecranJoue) : null;
+    const s = d.bloque > 0.35 - 0.22 * (j.serre ?? 0) && d.ecranJoue ? j.att.find((a) => a.id === d.ecranJoue) : null;
     if (s && dist(s.pos, d.pos) < CORPS + 2) but[i] = vers(s.pos, PANIER, CORPS + 2);
   });
   j.def.forEach((d, i) => {

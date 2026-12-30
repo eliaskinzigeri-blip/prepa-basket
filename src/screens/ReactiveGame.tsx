@@ -9,13 +9,12 @@ import { num } from "../lib/format";
 import { supabase } from "../lib/supabase";
 import type { Pt } from "../lib/scene";
 import { avancerLecon, creer, decider, memeDecision, reconnaitre, texteMiroir } from "../lib/lectures";
-import { apres, composer, ecrire, lire, niveauEtape, situation, vide, type Action, type Mode } from "../lib/parcours";
-import { PANIER, REGLAGES, avancer, momentRate, note, nouveauJeu, toucher, tracer, verdict, type Jeu, type Niveau } from "../lib/sim";
+import { PALIERS, apres, apresEquipe, composer, ecrire, ecrireEquipe, exige, lire, lireEquipe, niveauEtape, situation, vide, type Action, type Mode } from "../lib/parcours";
+import { PANIER, avancer, chrono, momentRate, note, nouveauJeu, toucher, tracer, verdict, type Jeu, type Niveau } from "../lib/sim";
 
 /** Vitesse du jeu à l'écran. */
 const TEMPO = 1.5;
 const NUMERO: Record<string, string> = { meneur: "1", arriere: "2", ailier: "3", ailier_fort: "4", pivot: "5" };
-const ORDRE: Niveau[] = ["debutant", "intermediaire", "pro"];
 const hasard = (s: number) => () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
 
 type Phase = "regle" | "joue" | "resultat" | "demo";
@@ -23,6 +22,8 @@ interface Resultat { ok: boolean; note: number; type: Action["type"]; ms: number
 
 export function ReactiveGame({ mode, position, startLevel, onExit, onAgain }: { mode: Mode; position: string | null; startLevel: Niveau; onExit: () => void; onAgain: () => void }) {
   const parcours = useRef(lire());
+  const equipe = useRef(lireEquipe(startLevel));
+  const [palierDebut] = useState(equipe.current.palier);
   const [actions, setActions] = useState<Action[]>(() => composer(mode, parcours.current));
   const [i, setI] = useState(0);
   const [resultats, setResultats] = useState<Resultat[]>([]);
@@ -37,7 +38,7 @@ export function ReactiveGame({ mode, position, startLevel, onExit, onAgain }: { 
     void supabase.from("measurements").insert({ kind: "reactive_pct", value: moyenne, source: "manual" });
   }, [fini, moyenne]);
 
-  if (fini) return <Bilan resultats={resultats} onAgain={onAgain} onExit={onExit} />;
+  if (fini) return <Bilan resultats={resultats} palier={equipe.current.palier} monte={equipe.current.palier - palierDebut} onAgain={onAgain} onExit={onExit} />;
 
   const suite = (r: Resultat) => {
     if (a.type === "moi") {
@@ -46,12 +47,13 @@ export function ReactiveGame({ mode, position, startLevel, onExit, onAgain }: { 
       // Ratée : la même leçon revient un peu plus loin, une seule fois
       if (!r.ok && actions.length < 13) setActions((l) => { const k = Math.min(l.length, i + (mode === "mixte" ? 4 : 3)); return [...l.slice(0, k), situation(a.lecon, Math.random), ...l.slice(k)]; });
     }
+    else { equipe.current = apresEquipe(equipe.current, r.ok); ecrireEquipe(equipe.current); }
     setResultats((l) => [...l, r]);
   };
   const cadre = { rang: `${i + 1}/${actions.length}`, onExit, onResultat: suite, onSuivante: () => { window.scrollTo(0, 0); setI(i + 1); } };
   return a.type === "moi"
     ? <ToiSeul key={i} a={a} suivi={parcours.current[a.lecon.id] ?? vide()} {...cadre} />
-    : <Equipe key={i} graine={a.graine} niveau={startLevel} toi={NUMERO[position ?? "arriere"] ?? "2"} {...cadre} />;
+    : <Equipe key={i} graine={a.graine} palier={equipe.current.palier} toi={NUMERO[position ?? "arriere"] ?? "2"} {...cadre} />;
 }
 
 interface Cadre { rang: string; onExit: () => void; onResultat: (r: Resultat) => void; onSuivante: () => void }
@@ -181,8 +183,9 @@ function ToiSeul({ a, suivi, rang, onExit, onResultat, onSuivante }: { a: Extrac
 
 const copie = (j: Jeu): Jeu => JSON.parse(JSON.stringify(j)) as Jeu;
 
-function Equipe({ graine, niveau, toi, rang, onExit, onResultat, onSuivante }: { graine: number; niveau: Niveau; toi: string } & Cadre) {
-  const [depart] = useState(() => nouveauJeu(ORDRE.includes(niveau) ? niveau : "debutant", hasard(graine), toi));
+function Equipe({ graine, palier, toi, rang, onExit, onResultat, onSuivante }: { graine: number; palier: number; toi: string } & Cadre) {
+  const [p] = useState(PALIERS[palier]); // figé : il peut monter quand le résultat est enregistré
+  const [depart] = useState(() => nouveauJeu(p.niveau, hasard(graine), toi, undefined, p.serre));
   const jeu = useRef(copie(depart));
   const [lance, setLance] = useState(false); // le chrono part à ta première action
   const [resultat, setResultat] = useState(false);
@@ -190,25 +193,25 @@ function Equipe({ graine, niveau, toi, rang, onExit, onResultat, onSuivante }: {
   const compte = useRef(false), doigt = useRef(false), fin = useRef(0);
   useBoucle(lance && !resultat, (dt) => {
     const j = jeu.current;
-    avancer(j, dt * (doigt.current ? 0.3 : TEMPO));
+    avancer(j, dt * (doigt.current ? p.ralenti : TEMPO));
     if (j.fin && !j.vol) { fin.current += dt; if (fin.current > 0.9) { finir(); return false; } }
     return true;
   });
   function finir() {
     const j = jeu.current, n = note(j.fin!);
     setResultat(true);
-    if (!compte.current) { compte.current = true; onResultat({ ok: n >= 65 && !momentRate(j), note: n, type: "equipe", ms: null }); }
+    if (!compte.current) { compte.current = true; onResultat({ ok: n >= exige(p.serre) && !momentRate(j), note: n, type: "equipe", ms: null }); }
   }
   const rejouer = () => { jeu.current = copie(depart); fin.current = 0; setLance(false); setResultat(false); image((n) => n + 1); };
 
   const j = jeu.current, rate = resultat ? momentRate(j) : null, v = resultat && j.fin ? verdict(j.fin, rate) : null;
   const vue: Jeu = rate ? { ...j, fin: null, vol: null, porteur: rate.porteur, ballon: rate.ballon, annonces: [], att: j.att.map((q, k) => ({ ...q, pos: rate.att[k], chemin: [], ecran: null })), def: j.def.map((q, k) => ({ ...q, pos: rate.def[k] })) } : j;
   const libre = rate ? vue.att.find((q) => q.id === rate.occ.id)! : null;
-  const part = j.reste / REGLAGES[j.niveau].chrono;
+  const part = j.reste / chrono(j);
   return (
     <main className="pb-page screen no-nav" style={{ paddingBottom: 24 }}>
       <Entete titre={j.titre} rang={rang} onExit={onExit} />
-      <div role="progressbar" aria-label="Chrono de possession" aria-valuemin={0} aria-valuemax={REGLAGES[j.niveau].chrono} aria-valuenow={Math.ceil(j.reste)} style={{ height: 6, borderRadius: 3, margin: "0 0 8px", background: "var(--bg-700)", overflow: "hidden" }}>
+      <div role="progressbar" aria-label="Chrono de possession" aria-valuemin={0} aria-valuemax={chrono(j)} aria-valuenow={Math.ceil(j.reste)} style={{ height: 6, borderRadius: 3, margin: "0 0 8px", background: "var(--bg-700)", overflow: "hidden" }}>
         <div style={{ height: "100%", width: `${part * 100}%`, background: part < 0.25 ? "var(--danger)" : "#fff" }} />
       </div>
       <div style={{ margin: "0 -8px" }}>
@@ -240,7 +243,7 @@ function Equipe({ graine, niveau, toi, rang, onExit, onResultat, onSuivante }: {
 
 // ------------------------------------------------------------------ Bilan
 
-function Bilan({ resultats, onAgain, onExit }: { resultats: Resultat[]; onAgain: () => void; onExit: () => void }) {
+function Bilan({ resultats, palier, monte, onAgain, onExit }: { resultats: Resultat[]; palier: number; monte: number; onAgain: () => void; onExit: () => void }) {
   const moi = resultats.filter((r) => r.type === "moi"), eq = resultats.filter((r) => r.type === "equipe");
   const ms = moi.filter((r) => r.ok && r.ms != null).map((r) => r.ms!), vite = ms.length ? ms.reduce((x, y) => x + y, 0) / ms.length / 1000 : null;
   return (
@@ -252,6 +255,10 @@ function Bilan({ resultats, onAgain, onExit }: { resultats: Resultat[]; onAgain:
         {eq.length ? <Stat k="Joueur libre trouvé" v={String(eq.filter((r) => r.ok).length)} unit={`sur ${eq.length}`} /> : null}
         {eq.length ? <Stat k="Qualité des tirs" v={String(Math.round(eq.reduce((n, r) => n + r.note, 0) / eq.length))} unit="sur 100" /> : null}
       </div>
+      {eq.length ? <div className="pb-glass" style={{ marginTop: 10, padding: 16 }}>
+        <div className="row between"><b>Défense adverse</b><span className="pb-muted">niveau {palier + 1} sur {PALIERS.length}</span></div>
+        <p className="pb-muted" style={{ margin: "6px 0 0", fontSize: 15, lineHeight: "21px" }}>{monte > 0 ? "Elle vient de monter : elle réagit plus vite, et tu as moins de temps pour dessiner." : monte < 0 ? "Elle redescend d'un niveau, le temps de retrouver tes repères." : palier === PALIERS.length - 1 ? "Niveau maximum : plus aucun ralenti." : "Réussis 4 possessions sur 5 pour la faire monter."}</p>
+      </div> : null}
       <p className="lead" style={{ margin: "16px 0" }}>{!moi.length ? "Cherche le joueur libre avant de chercher ton tir." : moi.some((r) => !r.ok) ? "Les leçons ratées reviendront en premier la prochaine fois." : "Tu as tout lu juste."}</p>
       <button className="pb-btn primary lg block" onClick={onAgain}>Une autre séance</button>
       <button className="pb-btn lg block" style={{ marginTop: 10 }} onClick={onExit}>Retour</button>
