@@ -6,17 +6,19 @@ import { useApp, useProgression } from "../state/app";
 import { Icon } from "../components/Icon";
 import { ExerciseAnim } from "../components/ExerciseAnim";
 import { BottomAction, IconButton, Notice, Sheet, Stepper } from "../components/ui";
-import { alternatives, canLest, exercisesFor, NO_LOAD_GEAR, oneRm, sideHint } from "../lib/exercises";
+import { alternatives, canLest, etapeConvalescence, exercisesFor, FIXED_SESSIONS, NO_LOAD_GEAR, oneRm, sideHint } from "../lib/exercises";
 import { checkRecords, markStarted, saveSession } from "../lib/data";
 import { supabase } from "../lib/supabase";
-import { chrono, num } from "../lib/format";
-import { TEMPLATES } from "../data/catalog";
+import { chrono, num, today } from "../lib/format";
+import { TEMPLATES, injuredOn } from "../data/catalog";
 import { PLACE_LABEL } from "../lib/nav";
 import type { Exercise } from "../lib/types";
 import { markWarmed } from "./camera/common";
 import { clearActiveWorkout, getActiveWorkout, samePath, saveActiveWorkout, useActiveWorkout, useRestLeft, type SetLog } from "../lib/activeWorkout";
 
 const WARMUP = ["2 min de footing léger ou corde", "Montées de genoux et talons-fesses, 2 × 20 s", "Fentes avec rotation, 8 par côté", "Mobilité chevilles et hanches, 1 min", "3 accélérations progressives"];
+/** Bras blessé : ni course, ni saut, ni fente ; rien où l'on puisse tomber. */
+const WARMUP_BLESSE = ["2 min de marche sur place, tranquille", "10 squats lents à mi-hauteur", "Cercles de chevilles assis, 10 par pied", "10 montées de bassin allongé sur le dos", "10 ouvertures et fermetures de la main gauche"];
 
 // key : passer d'une séance à une autre repart bien de l'état de la nouvelle.
 export default function Workout() {
@@ -45,7 +47,9 @@ function WorkoutScreen() {
   const [list, setList] = useState<Exercise[]>(() => saved?.list ?? exercisesFor(template, location, profile!, minutes, event?.id ?? "", { ...prog, deload: event?.payload.deload || light }));
   // Échauffement déjà fait au rameur : on passe directement aux exercices.
   const [warm, setWarm] = useState(Boolean(saved) || qs.get("echauffe") === "rameur");
-  const [checked, setChecked] = useState<boolean[]>(WARMUP.map(() => false));
+  const blesse = Boolean(FIXED_SESSIONS[template]) || template === "jambes" || (profile ? injuredOn(profile, today(), "bras") : false);
+  const echauffement = blesse ? WARMUP_BLESSE : WARMUP;
+  const [checked, setChecked] = useState<boolean[]>(echauffement.map(() => false));
   const [idx, setIdx] = useState(saved?.idx ?? 0);
   const [setNo, setSetNo] = useState(saved?.setNo ?? 1);
   const [load, setLoad] = useState(saved?.load ?? 0);
@@ -187,9 +191,9 @@ function WorkoutScreen() {
       <main className="pb-page screen no-nav">
         <div className="hdr"><IconButton icon="x" label="Quitter" onClick={leave} /><div style={{ flex: 1, textAlign: "center" }}><div className="pb-subtle" style={{ fontSize: 14 }}>{TEMPLATES[template]?.title} · {PLACE_LABEL[location] ?? location}</div><b style={{ fontSize: 15 }}>Échauffement</b></div><span style={{ width: 52 }} /></div>
         <h1 className="t" style={{ margin: "24px 0 6px" }}>Échauffe-toi d'abord</h1>
-        <p className="lead" style={{ marginBottom: 18 }}>10 minutes pour préparer chevilles, genoux et hanches. Obligatoire avant chaque séance.</p>
+        <p className="lead" style={{ marginBottom: 18 }}>{blesse ? "5 minutes sans courir ni sauter, pour ne pas risquer de tomber sur ton poignet." : "10 minutes pour préparer chevilles, genoux et hanches. Obligatoire avant chaque séance."}</p>
         <div className="pb-glass" style={{ padding: "4px 0" }}>
-          {WARMUP.map((w, i) => (
+          {echauffement.map((w, i) => (
             <button key={w} className="pb-li" onClick={() => setChecked((c) => c.map((x, k) => (k === i ? !x : x)))} aria-pressed={checked[i]}>
               <span className="check-row"><span className="dotc" style={checked[i] ? { background: "var(--success)", color: "var(--bg-950)" } : undefined}>{checked[i] ? <Icon name="check" size="sm" /> : null}</span></span>
               <span className="t">{w}</span>
@@ -207,7 +211,7 @@ function WorkoutScreen() {
     <main className="pb-page screen no-nav" style={{ paddingBottom: 130 }}>
       <div className="hdr">
         <IconButton icon="home" label="Aller à l'accueil, la séance continue" onClick={() => nav("/")} />
-        <div style={{ flex: 1, textAlign: "center" }}><div className="pb-subtle" style={{ fontSize: 14 }}>{TEMPLATES[template]?.title} · {PLACE_LABEL[location] ?? location} · palier {levelIndex(prog)}/12</div><b style={{ fontSize: 15 }}>Exercice {idx + 1} / {list.length}</b></div>
+        <div style={{ flex: 1, textAlign: "center" }}><div className="pb-subtle" style={{ fontSize: 14 }}>{TEMPLATES[template]?.title} · {PLACE_LABEL[location] ?? location} · {FIXED_SESSIONS[template] ? `étape ${etapeConvalescence(prog.faites[template] ?? 0).etape + 1}/3` : `palier ${levelIndex(prog)}/12`}</div><b style={{ fontSize: 15 }}>Exercice {idx + 1} / {list.length}</b></div>
         <IconButton icon={paused ? "play" : "pause"} label={paused ? "Reprendre" : "Pause"} onClick={togglePause} />
       </div>
       <div className="pb-steps" style={{ margin: "14px 0" }} aria-label={`${doneSets} séries faites sur ${totalSets}`}>
@@ -220,7 +224,8 @@ function WorkoutScreen() {
       </div>
       <div style={{ margin: "16px 2px 4px", display: "flex", flexWrap: "wrap", alignItems: "center", columnGap: 10, rowGap: 6 }}><h1 className="t" style={{ fontSize: 24, margin: 0 }}>{ex.name}</h1><span className="pill-sm">{ex.muscles}</span></div>
       <p className="pb-muted" style={{ margin: "0 2px 14px", fontSize: 15 }}>{ex.sets} séries × {isTime ? `${ex.seconds} s` : `${ex.reps} reps`}{ex.side ? " par côté" : ""} · repos {ex.rest} s</p>
-      {ex.side ? <Notice>{sideHint(ex)}</Notice> : null}
+      {ex.consigne ? <div style={{ marginBottom: 10 }}><Notice>{ex.consigne[0].toUpperCase() + ex.consigne.slice(1)}.</Notice></div> : null}
+      {ex.side ? <div style={{ marginBottom: 10 }}><Notice>{sideHint(ex)}</Notice></div> : null}
       {ex.lest ? <Notice>Niveau max dépassé : fais cet exercice avec un lest de {num(ex.lest, 1)} kg (gilet lesté, ou sac à dos avec des bouteilles d'eau ou des livres, bien serré).</Notice> : null}
       <div className="pb-glass" style={{ padding: 14 }}>
         <div className="row between" style={{ marginBottom: 12 }}>
@@ -231,7 +236,7 @@ function WorkoutScreen() {
           {!bodyweight(ex) || lested(ex) ? <Stepper label={bodyweight(ex) ? "Lest" : "Charge"} value={load} unit="kg" step={ex.equipment.includes("barre") || ex.equipment.includes("machines") ? 2.5 : 1} digits={load % 1 ? 1 : 0} max={400} onChange={setLoad} /> : null}
           <Stepper label={(isTime ? "Durée" : "Répétitions") + (ex.side ? " par côté" : "")} value={reps} unit={isTime ? "s" : "reps"} step={isTime ? 5 : 1} max={300} onChange={setReps} />
         </div>
-        {canLest(ex) && !ex.lest ? (lested(ex)
+        {canLest(ex) && !ex.lest && !blesse ? (lested(ex)
           ? <button className="pb-btn block" style={{ marginTop: 12 }} onClick={() => { setLestOn((s) => { const n = new Set(s); n.delete(ex.id); return n; }); lastLoads.current.delete(ex.id); setLoad(0); }}>Retirer le lest</button>
           : <button className="pb-btn block" style={{ marginTop: 12 }} onClick={() => { setLestOn((s) => new Set(s).add(ex.id)); setLoad(firstLest); }}><Icon name="plus" size="sm" />Trop facile ? Ajoute un lest</button>) : null}
         {lestOn.has(ex.id) && !ex.lest ? <p className="pb-muted" style={{ margin: "10px 0 0", fontSize: 14 }}>Commence avec {num(firstLest, 1)} kg (gilet lesté ou sac à dos bien serré), puis monte petit à petit. Ton lest sera repris à la prochaine séance.</p> : null}

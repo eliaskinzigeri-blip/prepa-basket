@@ -10,7 +10,7 @@ import { BackButton, BottomAction, CAT_COLOR, Chip, Notice, Sheet } from "../com
 import { supabase } from "../lib/supabase";
 import { addDays, ago, DAYS_SHORT, longDate, range, today, weekday } from "../lib/format";
 import { CATEGORY_LABEL, game, TEMPLATES } from "../data/catalog";
-import { dose, exercisesFor } from "../lib/exercises";
+import { dose, etapeConvalescence, exercisesFor, FIXED_SESSIONS } from "../lib/exercises";
 import { isPartial, PLACE_LABEL, startPath } from "../lib/nav";
 import type { CalEvent } from "../lib/types";
 import { freeIntervals, WARMUP_MIN } from "../lib/program";
@@ -184,7 +184,7 @@ function SessionDetail({ e }: { e: CalEvent }) {
             </Link>
           ) : null}
           <div className="lbl section">{TEMPLATES[e.payload.template ?? ""]?.title ?? "Workout"} · {list.length} exercices</div>
-          <LevelNote prog={prog} />
+          <LevelNote prog={prog} template={e.payload.template} />
           <div className="pb-glass" style={{ padding: "4px 0" }}>
             {list.map((x) => (
               <Link key={x.id} to={`/exercice/${x.id}?lieu=${e.location ?? "maison"}`} className="pb-li">
@@ -229,7 +229,15 @@ function SessionDetail({ e }: { e: CalEvent }) {
   );
 }
 
-function LevelNote({ prog }: { prog: ReturnType<typeof useProgression> }) {
+function LevelNote({ prog, template }: { prog: ReturnType<typeof useProgression>; template?: string }) {
+  if (template && FIXED_SESSIONS[template]) {
+    const { etape, reste } = etapeConvalescence(prog.faites[template] ?? 0);
+    return (
+      <p className="pb-muted" style={{ margin: "0 2px 10px", fontSize: 15 }}>
+        Étape {etape + 1} sur 3.{" "}{reste != null ? `Encore ${reste} séance${reste > 1 ? "s" : ""} validée${reste > 1 ? "s" : ""} et ça monte un peu.` : "C'est la dernière étape."} Arrête si tu as mal au poignet.
+      </p>
+    );
+  }
   return (
     <p className="pb-muted" style={{ margin: "0 2px 10px", fontSize: 14 }}>
       Niveau {STAGE_LABEL[prog.stage].toLowerCase()} · palier {levelIndex(prog)}/12.{" "}

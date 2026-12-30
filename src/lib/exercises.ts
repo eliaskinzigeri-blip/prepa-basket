@@ -30,7 +30,7 @@ function hash(s: string) {
   return h >>> 0;
 }
 
-type Level = Pick<Progression, "stage" | "step" | "age"> & { lestKg?: number; deload?: boolean };
+type Level = Pick<Progression, "stage" | "step" | "age"> & { lestKg?: number; deload?: boolean; faites?: Record<string, number> };
 const BEGINNER: Level = { stage: 1, step: 0, age: null };
 // Lest possible : exercices au poids du corps (ou sur box, banc, barre de traction), hors mobilité, cardio
 // et sauts en contrebas / unipodaux, où un lest charge trop les tendons à la réception.
@@ -52,11 +52,11 @@ export function exercisesFor(template: string, location: string | null | undefin
   // Séances sur mesure (convalescence du poignet droit) : exercices et doses fixes, dans l'ordre
   const fixed = FIXED_SESSIONS[template];
   if (fixed) {
-    return fixed.map((item) => {
-      const [id, sets, reps] = typeof item === "string" ? [item] : item;
+    const etape = etapeConvalescence(prog.faites?.[template] ?? 0).etape;
+    return fixed[etape].flatMap(([id, sets, reps, consigne]): Exercise[] => {
       const e = BY_ID.get(id);
-      return e && { ...e, ...(sets ? { sets } : {}), ...(reps ? { reps } : {}) };
-    }).filter((e): e is Exercise => !!e)
+      return e ? [{ ...e, sets, reps, ...(consigne ? { consigne } : {}) }] : [];
+    })
       .map((e) => (prog.deload ? { ...e, sets: Math.max(2, e.sets - 1) } : e));
   }
   // Bras blessé : liste fixe d'exercices stables (deux pieds au sol ou allongé), sans risque de chute : en tombant,
@@ -93,21 +93,36 @@ export function exercisesFor(template: string, location: string | null | undefin
   return out;
 }
 
+type Fixe = [id: string, sets: number, reps: number, consigne?: string];
+const LENT = "descends en 3 s", LOURD = "descends en 3 s, un peu plus lourd si c'était facile";
 /**
- * Séances fixes pendant la convalescence du poignet droit :
- * - abdos : la routine choisie par le joueur (dead bug, reverse crunch, marche abdominale, pont fessier) ;
+ * Séances fixes pendant la convalescence du poignet droit, en trois étapes (5 à 6 semaines) :
+ * - abdos : la routine choisie par le joueur (dead bug, reverse crunch, battements de jambes, pont fessier) ;
  * - jambes_gauche : jambes au poids du corps, deux pieds au sol ou allongé (aucun risque de chute, rien dans les mains),
  *   puis bras et avant-bras gauches assis, haltère dans la main gauche seulement, et hand grip main gauche.
+ * Le poignet gauche est travaillé dans les deux sens, descente lente : l'entraînement du côté valide limite la perte de force
+ * du même muscle côté plâtré (Andrushko 2018, Magnus 2013, Zincirci 2026). Aucune étude sur les moins de 18 ans : doses prudentes.
  */
-export const FIXED_SESSIONS: Record<string, (string | [id: string, sets: number, reps: number])[]> = {
-  // Marche abdominale remplacée par les battements de jambes (même travail allongé, et une vraie photo existe)
-  abdos: [["0276", 3, 10], ["Reverse_Crunch", 2, 10], ["PB_Flutter_Kicks", 2, 12], ["PB_Glute_Bridge", 3, 12]],
-  // Courte (8 exercices, environ 35 min) et sans aucun exercice d'abdos ni de pont fessier : 4 pour les jambes, 3 pour le bras gauche
+export const FIXED_SESSIONS: Record<string, [Fixe[], Fixe[], Fixe[]]> = {
+  abdos: [
+    [["0276", 3, 10], ["Reverse_Crunch", 2, 10], ["PB_Flutter_Kicks", 2, 12], ["PB_Glute_Bridge", 3, 12]],
+    [["0276", 3, 12], ["Reverse_Crunch", 2, 12], ["PB_Flutter_Kicks", 2, 14], ["3645", 3, 8]],
+    [["0276", 3, 14], ["Reverse_Crunch", 3, 12], ["PB_Flutter_Kicks", 3, 14], ["3645", 3, 10]],
+  ],
   jambes_gauche: [
-    "Bodyweight_Squat", "Platform_Hamstring_Slides", "PB_Calf_Raise_Wall", "PB_Side_Leg_Raise",
-    "PB_Hammer_Left", "PB_Triceps_Left", "PB_Wrist_Curl_Left", "PB_Hand_Grip_Left",
+    [["Bodyweight_Squat", 3, 12, LENT], ["Platform_Hamstring_Slides", 3, 10], ["PB_Calf_Raise_Wall", 3, 15], ["PB_Side_Leg_Raise", 2, 15],
+      ["PB_Hammer_Left", 3, 10, LENT], ["PB_Triceps_Left", 3, 10], ["PB_Wrist_Curl_Left", 3, 10, LENT], ["PB_Wrist_Ext_Left", 2, 10, LENT], ["PB_Hand_Grip_Left", 3, 12]],
+    [["Bodyweight_Squat", 3, 12, "descends en 3 s, pause 2 s en bas"], ["Platform_Hamstring_Slides", 3, 12], ["PB_Calf_Raise_Wall", 3, 20], ["PB_Side_Leg_Raise", 2, 18],
+      ["PB_Hammer_Left", 3, 12, LENT], ["PB_Triceps_Left", 3, 12], ["PB_Wrist_Curl_Left", 3, 12, LENT], ["PB_Wrist_Ext_Left", 3, 10, LENT], ["PB_Hand_Grip_Left", 3, 15]],
+    [["Bodyweight_Squat", 4, 12, "descends en 3 s, pause 2 s en bas"], ["Platform_Hamstring_Slides", 3, 14], ["PB_Calf_Raise_Wall", 3, 20, "pause 2 s en haut"], ["PB_Side_Leg_Raise", 2, 20],
+      ["PB_Hammer_Left", 3, 10, LOURD], ["PB_Triceps_Left", 3, 10, "un peu plus lourd si c'était facile"], ["PB_Wrist_Curl_Left", 3, 10, LOURD], ["PB_Wrist_Ext_Left", 3, 12, LENT], ["PB_Hand_Grip_Left", 3, 12, "serre plus fort"]],
   ],
 };
+/** Étape 0, 1 ou 2 : on monte toutes les 6 séances validées (environ 2 semaines). `reste` : séances avant l'étape suivante. */
+export function etapeConvalescence(faites: number): { etape: 0 | 1 | 2; reste: number | null } {
+  const etape = Math.min(2, Math.floor(faites / 6)) as 0 | 1 | 2;
+  return { etape, reste: etape === 2 ? null : Math.ceil((etape + 1) * 6 - faites) };
+}
 
 /** Bras blessé : jambes en sécurité, dans cet ordre (pas de squat sur une jambe, fentes, mollets sur une jambe ni bonds). */
 export const ARM_SAFE_LEGS = [
@@ -151,10 +166,10 @@ export function prescribe(e: Exercise, style: DoseStyle, step: number, stage = 1
 /** Équivalents : même schéma de mouvement (même muscle), matériel disponible. */
 export function alternatives(ex: Exercise, location: string | null | undefined, profile: Pick<Profile, "home_equipment">, template?: string): Exercise[] {
   // Exercice d'une séance de convalescence ouvert seul : remplacements pris dans sa séance (jamais d'haltère main droite)
-  template ??= Object.keys(FIXED_SESSIONS).find((k) => ex.id.startsWith("PB_") && FIXED_SESSIONS[k].some((i) => (typeof i === "string" ? i : i[0]) === ex.id));
+  template ??= Object.keys(FIXED_SESSIONS).find((k) => ex.id.startsWith("PB_") && FIXED_SESSIONS[k].flat().some((i) => i[0] === ex.id));
   if (template && FIXED_SESSIONS[template]) {
     // Remplacement dans la même famille (jambes par jambes, bras gauche par bras gauche), sans risque
-    return FIXED_SESSIONS[template].map((item) => BY_ID.get(typeof item === "string" ? item : item[0])!)
+    return [...new Set(FIXED_SESSIONS[template].flat().map((i) => i[0]))].map((id) => BY_ID.get(id)!)
       .filter((e) => e && e.id !== ex.id && e.pattern === ex.pattern);
   }
   if (template === "jambes") return ARM_SAFE_LEGS.filter((id) => id !== ex.id).map((id) => BY_ID.get(id)!).filter(Boolean);
@@ -172,7 +187,7 @@ export function sideHint(e: Exercise): string | null {
 
 export function dose(e: Exercise): string {
   const per = e.side ? " par côté" : "";
-  return (e.seconds ? `${e.sets} × ${e.seconds} s${per}` : `${e.sets} séries × ${e.reps} reps${per}`) + (e.lest ? ` · lest ${String(e.lest).replace(".", ",")} kg` : "");
+  return (e.seconds ? `${e.sets} × ${e.seconds} s${per}` : `${e.sets} séries × ${e.reps} reps${per}`) + (e.lest ? ` · lest ${String(e.lest).replace(".", ",")} kg` : "") + (e.consigne ? ` · ${e.consigne}` : "");
 }
 
 /** Estimation 1RM (Epley) pour suivre la charge sur un exercice. */

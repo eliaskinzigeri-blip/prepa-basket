@@ -18,7 +18,7 @@ vi.mock("../../state/app", () => ({
   latest: (ms: { kind: string; value: number }[], kind: string) => ({ value: ms.find((m) => m.kind === kind)?.value ?? null, prev: null, at: null, source: null }),
 }));
 vi.mock("../../lib/data", () => ({ saveSession: (p: unknown) => save(p), checkRecords: async () => [] }));
-vi.mock("../../lib/exercises", () => ({ exercisesFor: () => [{ id: "x", equipment: ["banc", "halteres"] }] }));
+vi.mock("../../lib/exercises", () => ({ exercisesFor: () => [{ id: "x", equipment: ["banc", "halteres"] }], FIXED_SESSIONS: {} }));
 
 import RowerConnect, { RowerDiagnostic } from "./RowerConnect";
 import RowerLive from "./RowerLive";

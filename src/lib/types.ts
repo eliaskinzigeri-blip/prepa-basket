@@ -159,6 +159,8 @@ export interface Exercise {
   anim?: string;
   /** Difficulté 1 (débutant) à 3 (avancé) : débloquée selon le niveau du joueur. */
   level: 1 | 2 | 3;
+  /** Façon de faire la répétition (« descends en 3 s ») ou de choisir la charge, affichée avec la dose. */
+  consigne?: string;
   /** Lest conseillé (kg) quand le joueur a dépassé le niveau max. */
   lest?: number;
   /** Vidéo YouTube de démonstration (à la place des photos quand elles ne montrent pas le mouvement). */
