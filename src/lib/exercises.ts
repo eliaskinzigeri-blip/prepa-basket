@@ -98,7 +98,7 @@ const LENT = "descends en 3 s", LOURD = "descends en 3 s, un peu plus lourd si c
 /**
  * Séances fixes pendant la convalescence du poignet droit, en trois étapes (5 à 6 semaines) :
  * - abdos : la routine choisie par le joueur (dead bug, reverse crunch, battements de jambes, pont fessier) ;
- * - jambes_gauche : jambes au poids du corps, deux pieds au sol ou allongé (aucun risque de chute, rien dans les mains),
+ * - jambes_gauche : jambes au poids du corps, allongé ou debout avec la main gauche au mur (jamais couché sur le côté droit : bras plâtré),
  *   puis bras et avant-bras gauches assis, haltère dans la main gauche seulement, et hand grip main gauche.
  * Le poignet gauche est travaillé dans les deux sens, descente lente : l'entraînement du côté valide limite la perte de force
  * du même muscle côté plâtré (Andrushko 2018, Magnus 2013, Zincirci 2026). Aucune étude sur les moins de 18 ans : doses prudentes.
