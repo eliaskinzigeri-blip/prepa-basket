@@ -9,13 +9,13 @@ import {
   AccountKind, SecurityError, createSessionHandle, finishLoginManually, loginCredentials, loginToken, news,
   securityCheckPIN, securitySave, securitySource,
 } from "npm:pawnote@1.6.2";
+import { analyser, ia, imagePart, type Json } from "./meal.ts";
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
-type Json = Record<string, any>;
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { ...cors, "Content-Type": "application/json" } });
 
 // Le connecteur PRONOTE n'est ouvert qu'à ces comptes (le collège de Naël).
@@ -47,210 +47,14 @@ async function geminiViaNoteFlow(system: string, parts: Json[]): Promise<Json> {
   throw new Error("Réponse illisible de l'IA");
 }
 
-// ---------- IA ----------
-const MODELS = ["gemini-flash-latest", "gemini-2.5-flash", "gemini-flash-lite-latest", "gemini-2.5-flash-lite"];
-
-// Groq (API compatible OpenAI) : clé GROQ_API_KEY dans les secrets de la fonction. Modèle avec vision pour les photos.
-const GROQ_MODELS = (Deno.env.get("GROQ_MODELS") ?? "qwen/qwen3.8-27b,meta-llama/llama-4-scout-17b-16e-instruct").split(",");
-
-async function groq(key: string, system: string, parts: Json[]): Promise<Json> {
-  if (parts.some((p) => p.inlineData && !String(p.inlineData.mimeType).startsWith("image/"))) throw new Error("Cette IA lit les photos, pas les PDF.");
-  const content: Json[] = [];
-  for (const p of parts) {
-    if (p.text) content.push({ type: "text", text: p.text });
-    else if (p.inlineData) content.push({ type: "image_url", image_url: { url: `data:${p.inlineData.mimeType};base64,${p.inlineData.data}` } });
-  }
-  let last = "Service IA indisponible";
-  for (const model of GROQ_MODELS) {
-    const res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
-      method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}` },
-      body: JSON.stringify({
-        model, temperature: 0.2, response_format: { type: "json_object" },
-        messages: [{ role: "system", content: `${system}\nRéponds uniquement par un objet JSON valide.` }, { role: "user", content }],
-      }),
-      signal: AbortSignal.timeout(45000),
-    }).catch(() => null);
-    if (!res) continue;
-    if (res.status === 429) throw new Error("Trop de demandes à l'IA, réessaie dans une minute.");
-    if (res.status === 401 || res.status === 403) throw new Error("NO_AI_KEY");
-    if (!res.ok) { const body = (await res.text().catch(() => "")).slice(0, 200); console.error("groq", model, res.status, body); last = `Groq ${model} ${res.status} ${body}`; continue; }
-    const data = await res.json();
-    const parsed = parseJson(data.choices?.[0]?.message?.content ?? "");
-    if (parsed) return parsed;
-    last = "Réponse illisible de l'IA";
-  }
-  throw new Error(last);
-}
-
-const HEDGE_MS = 10000;
-
-/** IA : Groq d'abord (le plus rapide) ; s'il échoue ou ne répond pas en 10 s, Gemini part en parallèle et la première réponse réussie gagne. */
-async function gemini(system: string, parts: Json[]): Promise<Json> {
-  const groqKey = Deno.env.get("GROQ_API_KEY"), geminiKey = Deno.env.get("GEMINI_API_KEY");
-  if (!groqKey && !geminiKey) return await geminiViaNoteFlow(system, parts);
-  if (!geminiKey) return await groq(groqKey!, system, parts);
-  if (!groqKey) return await geminiDirect(geminiKey, system, parts);
-  const viaGroq = () => groq(groqKey, system, parts);
-  const viaGemini = () => geminiDirect(geminiKey, system, parts);
-  const [first, second] = [viaGroq, viaGemini];
-  return await new Promise<Json>((resolve, reject) => {
-    const errors: unknown[] = [];
-    let launched = false, settled = false;
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    const ok = (r: Json) => { if (!settled) { settled = true; clearTimeout(timer); resolve(r); } };
-    const ko = (e: unknown) => {
-      errors.push(e);
-      launchSecond(); // Groq a échoué avant les 10 s : Gemini part tout de suite
-      if (errors.length >= 2 && !settled) { settled = true; clearTimeout(timer); reject(new Error(errors.map((e) => (e as Error)?.message ?? String(e)).join(" | "))); }
-    };
-    const launchSecond = () => { if (!launched) { launched = true; second().then(ok, ko); } };
-    first().then(ok, ko);
-    timer = setTimeout(launchSecond, HEDGE_MS);
-  });
-}
-
-async function geminiDirect(key: string, system: string, parts: Json[]): Promise<Json> {
-  let last = "Service IA indisponible";
-  for (const model of MODELS) {
-    const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json", "x-goog-api-key": key },
-      body: JSON.stringify({
-        systemInstruction: { parts: [{ text: system }] },
-        contents: [{ role: "user", parts }],
-        generationConfig: { responseMimeType: "application/json", temperature: 0.2 },
-      }),
-      signal: AbortSignal.timeout(45000),
-    }).catch(() => null);
-    if (!res) continue;
-    if (res.status === 429) throw new Error("Trop de demandes à l'IA, réessaie dans une minute.");
-    if (!res.ok) { const body = (await res.text().catch(() => "")).slice(0, 200); console.error("gemini", model, res.status, body); last = `Gemini ${model} ${res.status} ${body}`; continue; }
-    const data = await res.json();
-    const text = data.candidates?.[0]?.content?.parts?.map((p: Json) => p.text ?? "").join("") ?? "";
-    const parsed = parseJson(text);
-    if (parsed) return parsed;
-    last = "Réponse illisible de l'IA";
-  }
-  throw new Error(last);
-}
-
-function parseJson(raw: string): Json | null {
-  const s = raw.replace(/<think>[\s\S]*?<\/think>/gi, "").trim().replace(/^```json\s*/i, "").replace(/^```\s*/i, "").replace(/\s*```$/i, "");
-  try { return JSON.parse(s); } catch { /* on cherche l'objet */ }
-  const m = s.match(/\{[\s\S]*\}/);
-  try { return m ? JSON.parse(m[0]) : null; } catch { return null; }
-}
-
-/** data:image/jpeg;base64,… → partie Gemini. */
-function imagePart(dataUrl: string): Json | null {
-  const m = /^data:(image\/[\w+.-]+);base64,(.+)$/.exec(dataUrl ?? "");
-  return m ? { inlineData: { mimeType: m[1], data: m[2] } } : null;
-}
+/** Réponse de l'IA seule (idées de repas, frigo) : Groq, puis Gemini en secours. */
+const gemini = async (system: string, parts: Json[]): Promise<Json> => (await ia(system, parts, geminiViaNoteFlow)).r;
 
 /** Phrase de profil du mangeur, d'après son profil réel (âge, poids, taille). */
 function athleteOf(p: Json | null): string {
   const age = p?.birth_date ? Math.floor((Date.now() - Date.parse(p.birth_date)) / 31557600000) : null;
   const bits = [Number(p?.weight_kg) > 0 ? `environ ${Math.round(Number(p.weight_kg))} kg` : "", Number(p?.height_cm) > 0 ? `${Math.round(Number(p.height_cm))} cm` : ""].filter(Boolean);
   return `Le mangeur est un garçon${age && age > 8 && age < 25 ? ` de ${age} ans` : " adolescent"}, basketteur, en pleine croissance${bits.length ? ` (${bits.join(", ")})` : ""}. Adapte les portions et les repères à sa taille et à son poids.`;
-}
-
-// Consigne du scan, d'après la recherche du 10/11/2026 (rapport « Reconnaître et peser un plat en photo ») :
-// - sur une photo seule, les LLM se trompent d'environ 25 à 35 % sur les calories et sous-estiment les grosses
-//   portions (ACETADA 2025, Fridolfsson 2025) ;
-// - le poids est le levier principal : avec les vrais grammes, l'erreur est à peu près divisée par deux (ODU 2025).
-//   L'IA donne donc pour chaque aliment des GRAMMES et ses valeurs POUR 100 g (CIQUAL) ; les macros = grammes × valeurs,
-//   et le joueur peut corriger les grammes ;
-// - le contexte (heure du repas, lieu) réduit l'erreur (ACETADA) ; décomposer le plat et ajouter l'huile, le beurre
-//   et les sauces cachés améliore les grammes (Open-KNEAD 2026) ; les assiettes et couverts servent d'échelle.
-const mealSystem = (ATHLETE: string) => `Tu es diététicien et tu estimes ce que contient un repas en photo (et/ou décrit), aliment par aliment.
-${ATHLETE}
-
-Méthode, à suivre dans l'ordre (raisonne en silence, ne rends que le JSON) :
-0. Si le mangeur donne une RECETTE ou des QUANTITÉS (g, ml, nombre d'œufs, cuillères, « toute la boîte »…), ce sont des faits mesurés,
-   bien plus fiables que la photo : reprends CHAQUE ingrédient avec sa quantité exacte, tel qu'il a été pesé (cru : farine, lait, œufs…),
-   avec ses valeurs CIQUAL pour 100 g de l'ingrédient cru. Ajoute seulement ce que la recette ne dit pas mais que la photo montre ou que
-   la cuisson impose (matière grasse de la poêle, garniture en plus, couche de pâte à tartiner plus épaisse que prévu).
-   Sauf s'il précise n'en avoir mangé qu'une partie, compte toute la recette. La photo ne sert alors qu'à vérifier, jamais à réduire.
-   Une image peut être une capture d'écran de recette, de liste d'ingrédients ou d'étiquette nutritionnelle : lis-la, ses quantités
-   font foi comme ci-dessus (ce n'est pas une photo du plat).
-1. Identifie chaque aliment visible séparément (féculent, viande ou poisson, légumes, sauce, pain, laitage, dessert, boisson).
-   Ajoute les ingrédients cachés probables : huile ou beurre de cuisson, sauce, fromage râpé, vinaigrette, sucre.
-2. Prends une échelle : assiette plate standard ≈ 26 cm de diamètre, assiette creuse ≈ 22 cm, plateau de cantine ≈ 46 × 32 cm,
-   fourchette ≈ 19 cm, cuillère à soupe ≈ 15 ml, verre ≈ 20 cl, pot de yaourt 125 g, tranche de pain de mie ≈ 25 g, baguette entière ≈ 250 g.
-   S'il y a plusieurs photos du plat, ce sont des angles du MÊME repas : utilise la vue de biais pour l'épaisseur, ne compte rien deux fois.
-3. Estime la surface et l'épaisseur de chaque aliment, donc son volume, puis son poids avec sa densité (aliment cuit, tel que servi).
-   COMPTE les unités (nombre de nuggets, de tranches, de morceaux, de pâtes en tas…) au lieu de deviner une masse globale, puis multiplie
-   par les repères ci-dessous. Vu de dessus, une photo aplatit les épaisseurs : un tas de riz, de pâtes ou de purée est plus épais qu'il ne paraît.
-   Les modèles sous-estiment souvent les grosses assiettes : vérifie que le poids est cohérent avec une assiette d'ado affamé.
-   REPÈRES (aliments cuits, tels que servis, en grammes) :
-   - Féculents : pâtes, riz, semoule = 1 louche pleine ≈ 100 g ; assiette de cantine bien servie 200-300 g ; purée 1 louche ≈ 150 g ;
-     pomme de terre moyenne ≈ 120 g ; frites petite barquette 100 g, moyenne 150 g ; pain : tranche de baguette 20 g, quart de baguette 60 g.
-   - Viandes et poissons : steak haché 100-125 g ; blanc de poulet ou escalope 120-150 g ; cuisse de poulet ≈ 110 g de chair ; filet de poisson 120-150 g ;
-     saucisse 70 g ; nugget 18-20 g ; tranche de jambon 40 g ; œuf entier 55 g, omelette de 2 œufs 130 g.
-   - Légumes cuits : portion 150-200 g ; salade verte (bol) 60 g ; tomate 120 g ; carottes râpées (portion) 80 g.
-   - Fruits : pomme, poire, orange 150-180 g ; banane pelée 120 g ; clémentine 70 g ; kiwi 75 g ; poignée de raisin 80 g ; compote (pot) 100 g.
-   - Laitages : yaourt 125 g ; fromage blanc (pot) 100 g ; portion de fromage 30 g ; verre de lait 200 ml.
-   - Plats : part de pizza (1/6 de 30 cm) 110 g, pizza entière 450-550 g ; burger complet 200-250 g ; kebab ou sandwich 250-300 g ;
-     demi-baguette jambon-beurre 130 g ; lasagnes ou gratin, portion 300-350 g ; portion de soupe 250 ml.
-   - Sucré et gras : carré de chocolat 6 g, tablette 100 g ; biscuit sec 8 g ; cuillère à café de pâte à tartiner 12 g ; bol de céréales 40 g (+ 150 ml de lait) ;
-     huile ou beurre : cuillère à café 5 g, cuillère à soupe 10-12 g.
-   CONTRÔLE : un plat complet pour un ado de cet âge pèse en général 350-600 g (plus s'il est grand et lourd) de solide. Si ta somme est sous 250 g pour une assiette bien remplie,
-   tu sous-estimes : revois chaque aliment à la hausse. Les liquides sont en ml.
-4. Pour chaque aliment, donne ses valeurs pour 100 g telles que dans la table CIQUAL de l'ANSES (aliment cuit si cuit).
-   Ne calcule pas les totaux, ils sont calculés à partir des grammes.
-
-Réponds STRICTEMENT en JSON :
-{"reperes":"une phrase : l'échelle utilisée et ce que tu as compté (ex. « assiette 26 cm, 8 nuggets, 1 louche de riz »)","dish":"nom du plat en français","confidence":"low|medium|high","portion_estimate":"poids total et repère, ex. « environ 450 g, assiette bien remplie »",
- "foods":[{"name":"aliment précis (ex. « pâtes cuites », « huile d'olive »)","grams":<poids en g, ou ml pour une boisson>,"unit":"g|ml",
-   "per100":{"kcal":<n>,"protein_g":<n>,"carbs_g":<n>,"fat_g":<n>},"hidden":<true si invisible mais probable>}],
- "notes":"une remarque courte et bienveillante : ce qui est incertain (ex. quantité d'huile) ou ce qui manque pour bien récupérer"}
-confidence = high si les quantités sont données ou si tout est visible avec une échelle claire, low si l'assiette est coupée, floue ou cachée.
-Si l'entrée ne montre pas de nourriture : {"error":"Aucun plat détecté sur la photo."}.`;
-
-const n = (x: unknown) => { const v = Number(x); return Number.isFinite(v) && v >= 0 ? v : 0; };
-
-/** Aliment de l'IA → grammes + valeurs pour 100 g → calories et macros (cohérents avec les grammes). */
-function food(f: Json): Json | null {
-  const name = String(f.name ?? "").trim();
-  if (!name) return null;
-  const grams = Math.round(n(f.grams ?? f.quantity));
-  const p = f.per100 ?? {};
-  if (grams > 0 && p && typeof p === "object" && n(p.kcal) > 0) {
-    const per100 = { kcal: n(p.kcal), protein_g: n(p.protein_g), carbs_g: n(p.carbs_g), fat_g: n(p.fat_g) };
-    const k = grams / 100, r = (x: number) => Math.round(x * k * 10) / 10;
-    return { name, quantity: grams, unit: f.unit === "ml" ? "ml" : "g", per100, hidden: !!f.hidden,
-      calories: Math.round(per100.kcal * k), protein_g: r(per100.protein_g), carbs_g: r(per100.carbs_g), fat_g: r(per100.fat_g) };
-  }
-  // Ancien format (macros directes)
-  return { name, quantity: grams || undefined, unit: f.unit, calories: Math.round(n(f.calories)), protein_g: n(f.protein_g), carbs_g: n(f.carbs_g), fat_g: n(f.fat_g) };
-}
-
-function totals(foods: Json[]) {
-  const sum = (k: string) => Math.round(foods.reduce((s, f) => s + (Number(f[k]) || 0), 0) * 10) / 10;
-  return { calories: Math.round(sum("calories")), protein_g: sum("protein_g"), carbs_g: sum("carbs_g"), fat_g: sum("fat_g") };
-}
-
-const PLACES: Record<string, string> = { cantine: "à la cantine du collège (France)", maison: "à la maison, fait maison (France)", dehors: "à l'extérieur (restaurant, snack, boulangerie)" };
-
-async function analyzeMeal(b: Json, athlete: string) {
-  // Jusqu'à 3 photos du même repas (ex. vue de dessus + vue de biais) ; « image » seule reste acceptée.
-  const imgs = (Array.isArray(b.images) ? b.images : [b.image]).slice(0, 3).map(imagePart).filter(Boolean) as Json[];
-  const desc = String(b.description ?? "").slice(0, 1500).trim();
-  if (!imgs.length && desc.length < 3) return json({ error: "Prends une photo ou décris ton plat." }, 400);
-  const what = imgs.length > 1 ? `ces ${imgs.length} images du MÊME repas (photos du plat, ou capture de la recette suivie)` : imgs.length ? "ce repas en photo" : `ce repas décrit : « ${desc} »`;
-  const context = [
-    b.meal ? `Repas : ${String(b.meal).slice(0, 40)}` : "",
-    b.taken_at ? `Pris le ${String(b.taken_at).slice(0, 40)}` : "",
-    PLACES[b.place] ? `Lieu : ${PLACES[b.place]}` : "",
-    imgs.length && desc ? `Précisions du mangeur (recette ou quantités : à respecter exactement) : ${desc}` : "",
-  ].filter(Boolean).join("\n");
-  const parts: Json[] = [{ text: `Analyse ${what}.${context ? "\n" + context : ""}` }, ...imgs];
-  const r = await gemini(mealSystem(athlete), parts);
-  if (r.error) return json({ error: r.error }, 422);
-  const foods = (Array.isArray(r.foods) ? r.foods : []).map(food).filter(Boolean) as Json[];
-  if (!foods.length) return json({ error: "L'IA n'a reconnu aucun aliment. Reprends la photo avec l'assiette entière, bien éclairée." }, 422);
-  return json({ dish: r.dish, confidence: r.confidence, portion_estimate: r.portion_estimate, notes: r.notes, foods, ...totals(foods) });
 }
 
 const FRIDGE_SYSTEM = `Tu es un assistant culinaire. À partir d'une photo d'un frigo ou d'un placard, ou d'un texte libre, liste les ingrédients alimentaires identifiables.
@@ -430,7 +234,7 @@ Deno.serve(async (req) => {
 
   try {
     switch (b.action) {
-      case "analyze_meal": return await analyzeMeal(b, await athlete());
+      case "analyze_meal": { const { status, body } = await analyser(b, await athlete(), { sansCle: geminiViaNoteFlow }); return json(body, status); }
       case "analyze_fridge": return await analyzeFridge(b);
       case "suggest": return await suggest(b, await athlete());
     }

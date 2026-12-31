@@ -330,3 +330,7 @@ a.pb-glass.pb-li:active{background:var(--bg-700)}
 /* Joueur à regarder sur le terrain */
 @keyframes halo{50%{opacity:.35}}
 .halo{animation:halo .9s ease-in-out infinite}
+/* Scan : nom de l'aliment = bouton « ce n'est pas ça » */
+.scan-nom{font:inherit;text-align:left;padding:4px 0;min-height:44px}
+.scan-nom:active{opacity:.7}
+.scan-auto{display:block;color:var(--heat)}

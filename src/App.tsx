@@ -32,7 +32,8 @@ const RowerPreview = lazy(() => import("./screens/rower/RowerPreview"));
 const RowerTestIntro = lazy(() => import("./screens/rower/RowerPreview").then((m) => ({ default: m.RowerTestIntro })));
 const RowerLive = lazy(() => import("./screens/rower/RowerLive"));
 const Nutrition = lazy(() => import("./screens/Nutrition"));
-const MealScan = lazy(() => import("./screens/Nutrition").then((m) => ({ default: m.MealScan })));
+const MealScan = lazy(() => import("./screens/MealScan").then((m) => ({ default: m.MealScan })));
+const Vaisselle = lazy(() => import("./screens/Vaisselle"));
 const MealIdeas = lazy(() => import("./screens/Nutrition").then((m) => ({ default: m.MealIdeas })));
 const PronoteLink = lazy(() => import("./screens/Nutrition").then((m) => ({ default: m.PronoteLink })));
 const Scale = lazy(() => import("./screens/Scale"));
@@ -156,6 +157,7 @@ export function App() {
           <Route path="/pesee" element={<Scale />} />
           <Route path="/nutrition" element={<Nutrition />} />
           <Route path="/nutrition/scan" element={<MealScan />} />
+          <Route path="/nutrition/vaisselle" element={<Vaisselle />} />
           <Route path="/nutrition/idees" element={<MealIdeas />} />
           <Route path="/nutrition/pronote" element={<PronoteLink />} />
           <Route path="/profil" element={<Profile />} />

@@ -9,6 +9,7 @@ import { supabase } from "../lib/supabase";
 import { TrackfitGuide } from "../components/TrackfitGuide";
 import { addDays, ago, mondayOf, today } from "../lib/format";
 import { clearVideos } from "../vision/media";
+import { effacerPhotos } from "../lib/scans";
 import { profileErrors, StepBasket, StepFfbb, StepPlaces, StepPriorities, StepProfile, StepWeek, type Draft, type StepProps } from "./onboarding/steps";
 import { slotsToWeek, weekToSlots } from "./onboarding/week";
 
@@ -136,6 +137,8 @@ function AccountSettings() {
 
   async function remove() {
     setBusy(true);
+    const { data: qui } = await supabase.auth.getUser();
+    if (qui.user) await effacerPhotos(qui.user.id).catch(() => undefined);
     const { error } = await supabase.rpc("delete_my_account");
     if (error) { setBusy(false); return setError("La suppression a échoué. Réessaie."); }
     await clearVideos();
