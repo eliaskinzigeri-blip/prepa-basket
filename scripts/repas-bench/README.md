@@ -23,5 +23,5 @@ Compare Qwen (Groq) et Calorie Lens, avec et sans « Ma vaisselle ». Rien ici n
 Écarts non significatifs entre les trois premiers. Avec le vrai poids : Qwen 21 %, Calorie Lens 40 %.
 Donc Qwen se trompe surtout sur les quantités, Calorie Lens surtout sur les aliments.
 Temps : Qwen environ 1,9 s (réseau compris côté Groq), Calorie Lens 1,5 s sur le processeur du banc (pas mesuré sur iPhone).
-Le poids par la surface est réglé sur les 135 repas de `reglage`. L'essai de la consigne v2 (`qwen-mini*.jsonl`, 8 repas de
-`reglage`, avec vaisselle) est trop petit pour conclure.
+Le poids par la surface est réglé sur les 135 repas de `reglage`. Consigne v2 : 8 repas de `reglage` mesurés
+(`qwen-mini-v2.jsonl`), mais un seul en v1 (quota épuisé) : pas encore de comparaison possible.
