@@ -11,13 +11,17 @@ Compare Qwen (Groq) et Calorie Lens, avec et sans « Ma vaisselle ». Rien ici n
 - Limites Groq gratuites pour Qwen : 8 000 jetons/min, 200 000 jetons/jour, 100 demandes/jour ; environ 4 100 jetons par scan.
 - `meal-v1.ts` : première consigne, celle des mesures de `qwen-test.jsonl`.
 
-## Mesures au 31/12 (consigne v1, Qwen incomplet : 16 petits repas sur 30)
+## Mesures finales au 01/01/2027 (consigne v1, 30 repas de test)
 
-| Version | Erreur sur ces 16 repas | Marge 95 % |
-|---|---|---|
-| Qwen seul | 39 % (139 kcal) | 24 à 63 % |
-| Qwen + vaisselle | 51 % (180 kcal) | 31 à 80 % |
-| Calorie Lens seul | 77 % (270 kcal) | 71 à 82 % |
-| Calorie Lens recadré sur l'assiette + vaisselle | 34 % (120 kcal) | 25 à 44 % |
+| Version | Erreur moyenne | Marge 95 % | Sans les 3 repas de plus de 2 000 kcal |
+|---|---|---|---|
+| Calorie Lens recadré + vaisselle | 369 kcal, 44 % | 31 à 53 % | 32 % |
+| Qwen + vaisselle | 407 kcal, 48 % | 34 à 60 % | 35 % |
+| Qwen seul | 424 kcal, 50 % | 37 à 60 % | 38 % |
+| Calorie Lens seul | 708 kcal, 84 % | 79 à 87 % | 80 % |
 
-Sur les 30 repas : Calorie Lens seul 84 %, + vaisselle 44 % (photo entière), avec le vrai poids 40 %.
+Écarts non significatifs entre les trois premiers. Avec le vrai poids : Qwen 21 %, Calorie Lens 40 %.
+Donc Qwen se trompe surtout sur les quantités, Calorie Lens surtout sur les aliments.
+Temps : Qwen environ 1,9 s (réseau compris côté Groq), Calorie Lens 1,5 s sur le processeur du banc (pas mesuré sur iPhone).
+Le poids par la surface est réglé sur les 135 repas de `reglage`. L'essai de la consigne v2 (`qwen-mini*.jsonl`, 8 repas de
+`reglage`, avec vaisselle) est trop petit pour conclure.

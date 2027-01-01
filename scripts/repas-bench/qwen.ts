@@ -6,7 +6,7 @@ const A = "Le mangeur est un garçon de 13 ans, basketteur, en pleine croissance
 const V: Vaisselle[] = [{ type: "assiette", nom: "assiette blanche", diametre: 27.5, fond: 17, profondeur: 2 }];
 const F = `qwen-${Deno.args[0]}${V1 ? "" : "-v2"}.jsonl`, faits = new Set((() => { try { return Deno.readTextFileSync(F).trim().split("\n").map((l) => { const x = JSON.parse(l); return x.dish + x.mode; }); } catch { return []; } })());
 const pause = (ms: number) => new Promise((r) => setTimeout(r, ms));
-for (const d of ids) for (const mode of ["seul", "vaisselle"]) {
+for (const d of ids) for (const mode of Deno.env.get("MODES")?.split(",") ?? ["seul", "vaisselle"]) {
   if (faits.has(d + mode)) continue;
   const b = Deno.readFileSync(`img/${d}.jpg`); let s = ""; for (let i = 0; i < b.length; i += 8192) s += String.fromCharCode(...b.subarray(i, i + 8192));
   const content = [{ type: "text", text: "Analyse ce repas en photo." }, { type: "image_url", image_url: { url: "data:image/jpeg;base64," + btoa(s) } }];
